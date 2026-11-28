@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.127
+
+- Room light lists also keep "eFilm" capitalised.
+
 ## 1.0.126
 
 - Light names keep "eFilm" capitalised.

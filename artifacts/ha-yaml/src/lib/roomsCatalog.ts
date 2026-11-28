@@ -64,8 +64,12 @@ export function lightName(s: HAState): string {
     .replace(/^(Bedroom \d Suite|Master Suite|Great Room|Exterior|Equipment\/Utility)\s+/i, "")
     .replace(/^Bed \d\s+/i, "")
     .trim() || raw;
-  // Lower-case for a calm look, but keep product names as written (eFilm).
-  return (out.charAt(0).toUpperCase() + out.slice(1).toLowerCase()).replace(/\befilm\b/gi, "eFilm");
+  return sentenceCase(out);
+}
+
+// Lower-case for a calm look, but keep product names as written (eFilm).
+function sentenceCase(s: string): string {
+  return (s.charAt(0).toUpperCase() + s.slice(1).toLowerCase()).replace(/\befilm\b/gi, "eFilm");
 }
 
 /** Names for a room's lights with the shared room word removed, so
@@ -81,7 +85,7 @@ export function roomLightNames(lights: HAState[]): Map<string, string> {
   const out = new Map<string, string>();
   lights.forEach((l, i) => {
     const rest = words[i].slice(common).join(" ");
-    out.set(l.entity_id, rest.charAt(0).toUpperCase() + rest.slice(1).toLowerCase());
+    out.set(l.entity_id, sentenceCase(rest));
   });
   return out;
 }
