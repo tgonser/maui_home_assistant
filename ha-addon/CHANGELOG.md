@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.126
+
+- Light names keep "eFilm" capitalised.
+
 ## 1.0.125
 
 - Balancer by day: a restart no longer copies yesterday's 5 PM charge into today.

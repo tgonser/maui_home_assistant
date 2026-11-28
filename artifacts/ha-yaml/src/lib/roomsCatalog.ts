@@ -64,7 +64,8 @@ export function lightName(s: HAState): string {
     .replace(/^(Bedroom \d Suite|Master Suite|Great Room|Exterior|Equipment\/Utility)\s+/i, "")
     .replace(/^Bed \d\s+/i, "")
     .trim() || raw;
-  return out.charAt(0).toUpperCase() + out.slice(1).toLowerCase();
+  // Lower-case for a calm look, but keep product names as written (eFilm).
+  return (out.charAt(0).toUpperCase() + out.slice(1).toLowerCase()).replace(/\befilm\b/gi, "eFilm");
 }
 
 /** Names for a room's lights with the shared room word removed, so
