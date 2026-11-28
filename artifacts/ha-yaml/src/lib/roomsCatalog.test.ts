@@ -8,6 +8,7 @@ const st = (entity_id: string, state: string, friendly: string) =>
 test("lightName drops floor and suite prefixes", () => {
   assert.equal(lightName(st("light.x", "on", "Floor 2 Bedroom 4 Suite Bed 4 Bath Toe Kicks")), "Bath toe kicks");
   assert.equal(lightName(st("light.x", "on", "Floor 1 Great Room Kitchen Island Pendants")), "Kitchen island pendants");
+  assert.equal(lightName(st("light.x", "on", "Floor 1 Entry Front Door eFilm")), "Entry front door eFilm");
 });
 
 test("guests never see the master suite", () => {

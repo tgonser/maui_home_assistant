@@ -798,3 +798,8 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
   Idea: 3–4 PM, charge any system below ~55% from the grid. Est. $10–25/month on top of today's changes (10%
   reserve, aggressive balancer). Check Dec 4: balancer "By day" table + overnight purchases; add it only if the
   house still buys at night.
+- **Light renames (Nov 28, T2), device names in HA:** Front Dr Efilm → "Floor 1 Entry Front Door eFilm";
+  Lower Efilm → "Floor 1 Entry Lower eFilm"; Entry Chandelier → "Floor 1 Entry Flowers"; Upstairs Hall Upper
+  Efilm → "Floor 1 Entry Upper eFilm" and moved to area Floor 1 Entry (entity id unchanged, so the Wall still
+  groups it under Entry & stairs). Noticed, not changed: kitchen countertop names look swapped vs entity ids
+  (`..._lower_countertop` is named "Upper Coutertop", `..._upper_countertop` is "Backsplash").
