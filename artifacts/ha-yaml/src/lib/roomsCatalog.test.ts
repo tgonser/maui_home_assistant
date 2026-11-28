@@ -47,3 +47,11 @@ test("roomLightNames drops the shared room word", () => {
   const bar = roomLightNames([st("light.d", "on", "Floor 1 Bar Bar Artwork"), st("light.e", "on", "Floor 1 Mudroom Downlights")]);
   assert.deepEqual([...bar.values()], ["Bar artwork", "Mudroom downlights"]);
 });
+
+test("room light names keep eFilm", () => {
+  const a = st("light.floor_1_entry_a", "off", "Floor 1 Entry Front Door eFilm");
+  const b = st("light.floor_1_entry_b", "off", "Floor 1 Entry Flowers");
+  const n = roomLightNames([a, b]);
+  assert.equal(n.get("light.floor_1_entry_a"), "Front door eFilm");
+  assert.equal(n.get("light.floor_1_entry_b"), "Flowers");
+});
