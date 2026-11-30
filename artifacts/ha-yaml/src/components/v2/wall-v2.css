@@ -486,3 +486,11 @@
 .v2-balance-table td { text-align: right; padding: 7px 8px; border-top: 1px solid #EFE8DC; font-variant-numeric: tabular-nums; }
 .v2-balance-table th:first-child, .v2-balance-table td:first-child { text-align: left; }
 .v2-balance-table .v2-warn { color: #7A2E14; font-weight: 600; }
+
+/* Long choice lists wrap instead of running off the tablet (wake-up music). */
+.v2-seg-wrap { display: flex; flex-wrap: wrap; border-radius: 18px; }
+.v2-seg-wrap button { height: 36px; padding: 0 14px; font-size: 14px; }
+/* Room music: "Radio" label and station buttons on one compact line. */
+.v2-radio-row { align-items: center; }
+.v2-radio-row .v2-cap { margin-right: 2px; }
+.v2-radio-row button { height: 32px; padding: 0 12px; }

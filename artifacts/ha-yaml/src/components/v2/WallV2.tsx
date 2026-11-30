@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { turnLightsOn } from "@/lib/turnLightsOn";
 import { agoText, lastMotionFromHistory, recentMotion } from "@/lib/motionList";
 import { HOUSE_MODES, MODE_ENTITY, modeGuard } from "@/lib/houseMode";
 import { NO_SWIPE_SELECTOR, swipeDirection } from "@/lib/swipe";
@@ -241,7 +242,7 @@ function HomeScreen({ states, now }: { states: Map<string, HAState>; now: number
     const s = status.get(group);
     if (!s || s.lightIds.length === 0) return;
     setBusy(group);
-    await haCallService("light", s.lightsOn > 0 ? "turn_off" : "turn_on", { entity_id: s.lightIds });
+    if (s.lightsOn > 0) await haCallService("light", "turn_off", { entity_id: s.lightIds }); else await turnLightsOn(states, s.lightIds);
     setBusy(null);
   };
 

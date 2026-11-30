@@ -27,7 +27,7 @@ export function WakeScreen({ states, suite, suiteName }: { states: Map<string, H
   // Guest suites wake to radio stations (no Spotify clashes between rooms);
   // the Master suite also gets the owners' "MA-" Spotify playlists.
   const choices: Array<{ key: string; label: string }> = [
-    ...STATIONS.map((s) => ({ key: s.url, label: s.label })),
+    ...STATIONS.map((s) => ({ key: s.url, label: s.short })),
     ...(suite === "master" ? wakePlaylists(lists).map((pl) => ({ key: pl.uri, label: playlistLabel(pl.title) })) : []),
   ];
   const isStation = isStationUrl(playlist);
@@ -121,7 +121,7 @@ export function WakeScreen({ states, suite, suiteName }: { states: Map<string, H
             {musicOn && choices.length > 0 && (
               <div className="v2-wake-music">
                 <div className="v2-cap">Wake up to music</div>
-                <div className="v2-seg" role="radiogroup" aria-label="Wake-up music">
+                <div className="v2-seg v2-seg-wrap" role="radiogroup" aria-label="Wake-up music">
                   <button type="button" role="radio" aria-checked={!playlist} className={!playlist ? "on" : ""} onClick={() => setPlaylist("")}>None</button>
                   {choices.map((c) => (
                     <button key={c.key} type="button" role="radio" aria-checked={playlist === c.key} className={playlist === c.key ? "on" : ""} onClick={() => setPlaylist(c.key)}>{c.label}</button>

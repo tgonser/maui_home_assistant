@@ -3,6 +3,7 @@ import { haCallService, type HAState } from "@/lib/ha";
 import { GUEST_TEMP, roomLightNames, roomLights, roomsFor, type RoomDef, type TabletRole } from "@/lib/roomsCatalog";
 import { describeNowPlaying, effectivePlayer, LOUD_START, START_VOLUME } from "@/lib/music";
 import { STATIONS } from "@/lib/stations";
+import { turnLightsOn } from "@/lib/turnLightsOn";
 import { shadeView } from "@/lib/shades";
 import { ShadeButtons, ShadeWindow } from "./ShadesScreen";
 
@@ -70,7 +71,7 @@ function RoomPanel({ room, states, guest }: { room: RoomDef; states: Map<string,
               <div className="v2-block-head">
                 <span className="v2-h">Lights</span>
                 <span className="v2-sec-actions">
-                  <button type="button" className="v2-mini" onClick={() => call("light", "turn_on", { entity_id: lights.map((l) => l.entity_id) })}>All on</button>
+                  <button type="button" className="v2-mini" onClick={() => void turnLightsOn(states, lights.map((l) => l.entity_id))}>All on</button>
                   <button type="button" className="v2-mini" disabled={!on.length} onClick={() => call("light", "turn_off", { entity_id: on.map((l) => l.entity_id) })}>All off</button>
                 </span>
               </div>
@@ -81,7 +82,7 @@ function RoomPanel({ room, states, guest }: { room: RoomDef; states: Map<string,
                   const pct = levels[l.entity_id] ?? Math.round((Number(l.attributes.brightness ?? 0) / 255) * 100);
                   return (
                     <div key={l.entity_id} className={`v2-lrow${isOn ? " on" : ""}`}>
-                      <button type="button" className="v2-switch" role="switch" aria-checked={isOn} aria-label={lightName(l)} onClick={() => call("light", isOn ? "turn_off" : "turn_on", { entity_id: l.entity_id })}><i /></button>
+                      <button type="button" className="v2-switch" role="switch" aria-checked={isOn} aria-label={lightName(l)} onClick={() => (isOn ? call("light", "turn_off", { entity_id: l.entity_id }) : turnLightsOn(states, [l.entity_id]))}><i /></button>
                       <span className="v2-lrow-name">{lightName(l)}</span>
                       {dimmable && isOn && (
                         <input type="range" min={1} max={100} value={pct} aria-label={`${lightName(l)} brightness`}
@@ -176,15 +177,15 @@ function MusicBlock({ id, states }: { id: string; states: Map<string, HAState> }
         <b>{v}</b>
       </div>
       <div className="v2-small">{eff.followsName ? `Playing together with ${eff.followsName}` : np.sub}</div>
-      <div className="v2-cap">Radio · commercial-free</div>
-      <div className="v2-sources">
+      <div className="v2-sources v2-radio-row">
+        <span className="v2-cap">Radio</span>
         {STATIONS.map((s) => (
           <button key={s.id} type="button" title={s.sub} className={lead.attributes.media_content_id === s.url ? "on" : ""} onClick={async () => {
             if (eff.followsName) await call("media_player", "unjoin", { entity_id: id });
             // Never start loud (see roomsToTame in lib/music).
             if (Number(st.attributes.volume_level ?? 0) > LOUD_START) await call("media_player", "volume_set", { entity_id: id, volume_level: START_VOLUME });
             await call("media_player", "play_media", { entity_id: id, media_content_id: s.url, media_content_type: "music" });
-          }}>{s.label}</button>
+          }}>{s.short}</button>
         ))}
       </div>
       <PhoneHelp id={id} st={st} />
