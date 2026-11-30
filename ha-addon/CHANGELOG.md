@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.129
+
+- Music starts even quieter: rooms above 10% start at 6%.
+
 ## 1.0.128
 
 - Music never starts loud: starting music from the Wall turns any picked room above 20% down to 12%
