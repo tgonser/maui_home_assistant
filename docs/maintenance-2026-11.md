@@ -807,3 +807,7 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
   `maui_dewpoint_package.yaml` already uses `notify.mobile_app_temp` (fixed Nov 13) but HA still runs an older
   copy. `maui_thermostat_control_health.yaml` also still said `mobile_app_tom` — fixed in the repo.
   INSTALL both packages into HA (no HA browser access from this session on Nov 30).
+- **Nov 30 — quieter music (T2: "11 is plenty loud"):** Wall 1.0.128 starts music at ≤12% (rooms above 20% are
+  turned down at start). `maui_wake.yaml`: voice greeting 0.2 → 0.12, music ramp 0.03 → max 0.15 (was 0.04 →
+  0.32), voice-only fallback 0.25 → 0.15 — all three suites with speakers. INSTALL maui_wake.yaml (with the
+  two notify fixes above) when HA access is back.

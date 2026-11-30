@@ -68,3 +68,18 @@ export function effectivePlayer(states: Map<string, HAState>, id: string): { st:
   }
   return { st: own, leader: id, followsName: null };
 }
+
+// Starting music from the Wall never starts loud: speakers keep their last
+// volume (and Spotify can push its own), so any picked room above 20% is
+// brought down to 12% when music starts. T2: "11 is plenty loud".
+export const START_VOLUME = 0.12;
+export const LOUD_START = 0.2;
+/** Rooms (and their volume now, 0–1) that should be turned down at start. */
+export function roomsToTame(states: Map<string, HAState>, ids: string[]): string[] {
+  return [...new Set(ids)].filter((id) => Number(states.get(id)?.attributes.volume_level ?? 0) > LOUD_START);
+}
+/** Volume to set after Spotify starts: what the room had before (Spotify can
+ *  push its own level), but never more than START_VOLUME if that was loud. */
+export function settleVolume(before: number): number {
+  return before > LOUD_START ? START_VOLUME : before;
+}
