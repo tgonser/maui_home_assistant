@@ -281,7 +281,7 @@ automation maui_wake:
                 target:
                   entity_id: media_player.beach_guest_bed
                 data:
-                  volume_level: 0.12
+                  volume_level: 0.08
                 continue_on_error: true
               - action: tts.speak
                 target:
@@ -295,7 +295,7 @@ automation maui_wake:
             target:
               entity_id: media_player.beach_guest_bed
             data:
-              volume_level: 0.03
+              volume_level: 0.02
             continue_on_error: true
           - action: media_player.select_source
             target:
@@ -328,7 +328,7 @@ automation maui_wake:
                   target:
                     entity_id: media_player.beach_guest_bed
                   data:
-                    volume_level: "{{ [0.03 + 0.01 * repeat.index, 0.15] | min }}"
+                    volume_level: "{{ [0.02 + 0.007 * repeat.index, 0.10] | min }}"
                   continue_on_error: true
       - if:
           - condition: template
@@ -340,7 +340,7 @@ automation maui_wake:
             target:
               entity_id: media_player.beach_guest_bed
             data:
-              volume_level: 0.15
+              volume_level: 0.10
             continue_on_error: true
           - repeat:
               count: 3
@@ -496,7 +496,7 @@ automation maui_wake:
                 target:
                   entity_id: media_player.molokini_guest_bed
                 data:
-                  volume_level: 0.12
+                  volume_level: 0.08
                 continue_on_error: true
               - action: tts.speak
                 target:
@@ -510,7 +510,7 @@ automation maui_wake:
             target:
               entity_id: media_player.molokini_guest_bed
             data:
-              volume_level: 0.03
+              volume_level: 0.02
             continue_on_error: true
           - action: media_player.select_source
             target:
@@ -543,7 +543,7 @@ automation maui_wake:
                   target:
                     entity_id: media_player.molokini_guest_bed
                   data:
-                    volume_level: "{{ [0.03 + 0.01 * repeat.index, 0.15] | min }}"
+                    volume_level: "{{ [0.02 + 0.007 * repeat.index, 0.10] | min }}"
                   continue_on_error: true
       - if:
           - condition: template
@@ -555,7 +555,7 @@ automation maui_wake:
             target:
               entity_id: media_player.molokini_guest_bed
             data:
-              volume_level: 0.15
+              volume_level: 0.10
             continue_on_error: true
           - repeat:
               count: 3
@@ -657,7 +657,7 @@ automation maui_wake:
                 target:
                   entity_id: media_player.master_bed
                 data:
-                  volume_level: 0.12
+                  volume_level: 0.08
                 continue_on_error: true
               - action: tts.speak
                 target:
@@ -671,7 +671,7 @@ automation maui_wake:
             target:
               entity_id: media_player.master_bed
             data:
-              volume_level: 0.03
+              volume_level: 0.02
             continue_on_error: true
           - action: media_player.select_source
             target:
@@ -704,7 +704,7 @@ automation maui_wake:
                   target:
                     entity_id: media_player.master_bed
                   data:
-                    volume_level: "{{ [0.03 + 0.01 * repeat.index, 0.15] | min }}"
+                    volume_level: "{{ [0.02 + 0.007 * repeat.index, 0.10] | min }}"
                   continue_on_error: true
       - if:
           - condition: template
@@ -716,7 +716,7 @@ automation maui_wake:
             target:
               entity_id: media_player.master_bed
             data:
-              volume_level: 0.15
+              volume_level: 0.10
             continue_on_error: true
           - repeat:
               count: 3

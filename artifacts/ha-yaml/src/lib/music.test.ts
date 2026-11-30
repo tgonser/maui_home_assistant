@@ -48,6 +48,7 @@ test("music never starts loud", async () => {
   const st = (v: number) => ({ entity_id: "x", state: "idle", attributes: { volume_level: v }, last_changed: "" }) as never;
   const states = new Map([["media_player.a", st(0.45)], ["media_player.b", st(0.1)]]);
   assert.deepEqual(roomsToTame(states, ["media_player.a", "media_player.b", "media_player.a"]), ["media_player.a"]);
-  assert.equal(settleVolume(0.45), 0.12);
+  assert.equal(settleVolume(0.45), 0.06);
   assert.equal(settleVolume(0.08), 0.08);
+  assert.equal(settleVolume(0.12), 0.06);
 });
