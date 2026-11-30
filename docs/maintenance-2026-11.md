@@ -803,3 +803,7 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
   Efilm → "Floor 1 Entry Upper eFilm" and moved to area Floor 1 Entry (entity id unchanged, so the Wall still
   groups it under Entry & stairs). Noticed, not changed: kitchen countertop names look swapped vs entity ids
   (`..._lower_countertop` is named "Upper Coutertop", `..._upper_countertop` is "Backsplash").
+- **Nov 30 — repair "unknown action notify.mobile_app_tom"** on Maui Dew Point Setpoint Conflict: the repo's
+  `maui_dewpoint_package.yaml` already uses `notify.mobile_app_temp` (fixed Nov 13) but HA still runs an older
+  copy. `maui_thermostat_control_health.yaml` also still said `mobile_app_tom` — fixed in the repo.
+  INSTALL both packages into HA (no HA browser access from this session on Nov 30).
