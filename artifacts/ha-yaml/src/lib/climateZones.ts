@@ -28,7 +28,10 @@ export type ZoneView = {
 const n = (v: unknown) => (Number.isFinite(Number(v)) && v !== null && v !== undefined ? Math.round(Number(v)) : null);
 
 export function zoneViews(states: Map<string, HAState>): ZoneView[] {
-  const openDoorsPause = new Set(
+  // "Door open — AC paused": the real pause list from maui_door_ac.yaml when it
+  // exists, otherwise (older installs) any open door on the map.
+  const real = states.get("sensor.maui_door_paused_climates")?.attributes.climates;
+  const openDoorsPause = new Set(Array.isArray(real) ? (real as string[]) :
     FLOORS.flatMap((f) => f.doors).filter((d) => d.sensor && states.get(d.sensor)?.state === "on").flatMap((d) => d.pauses ?? []),
   );
   return ZONES.map((z) => {

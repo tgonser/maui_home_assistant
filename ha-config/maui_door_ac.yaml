@@ -1,0 +1,157 @@
+# =============================================================================
+# Maui Door-Open AC Pause
+# =============================================================================
+# A room's AC is switched off while its outside door is open, and put back
+# the way it was when the door closes. (T2, Nov 23 + Nov 30 2026.)
+#
+#   Door open 3 min   → that room's AC off (its mode is remembered).
+#   Door closed 2 min → AC back to the remembered mode (setpoint untouched).
+#
+# The Maui Solar-Aware Climate automation skips any thermostat listed in
+# sensor.maui_door_paused_climates, so it never turns a paused AC back on.
+#
+# Doors → thermostats:
+#   Bar slider (alarm zone 6)                         → climate.bar
+#   Boardroom slider (zone 12) / lift-up wall (zone 19) → climate.boardroom
+#   Great Room slider (zone 18) / Kitchen slider (17) → climate.atrium + climate.kitchen
+#     (one open space — either door pauses both, T2 Nov 23)
+#   Beach (Bed 2) slider (zone 9)                     → climate.beach_room
+#   Molokini slider: sensor to be installed (T2, Nov 30) — add when paired.
+#
+# Owner switch: input_boolean.maui_door_pause_enabled (off = never pause).
+# =============================================================================
+
+input_boolean:
+  maui_door_pause_enabled:
+    name: "Door-open AC pause"
+    icon: mdi:door-open
+
+input_text:
+  # JSON {climate: mode} of the ACs this package switched off.
+  maui_door_paused_modes:
+    name: "Door pause — remembered AC modes"
+    max: 255
+
+template:
+  - binary_sensor:
+      - name: Maui Door Open Bar
+        unique_id: maui_door_open_bar
+        device_class: door
+        state: "{{ is_state('binary_sensor.makena_alarm_zone_6', 'on') }}"
+        delay_on: { minutes: 3 }
+        delay_off: { minutes: 2 }
+      - name: Maui Door Open Boardroom
+        unique_id: maui_door_open_boardroom
+        device_class: door
+        state: >-
+          {{ is_state('binary_sensor.makena_alarm_zone_12', 'on')
+             or is_state('binary_sensor.makena_alarm_zone_19', 'on') }}
+        delay_on: { minutes: 3 }
+        delay_off: { minutes: 2 }
+      - name: Maui Door Open Beach
+        unique_id: maui_door_open_beach
+        device_class: door
+        state: "{{ is_state('binary_sensor.makena_alarm_zone_9', 'on') }}"
+        delay_on: { minutes: 3 }
+        delay_off: { minutes: 2 }
+      - name: Maui Door Open Great Room
+        unique_id: maui_door_open_great_room
+        device_class: door
+        state: >-
+          {{ is_state('binary_sensor.makena_alarm_zone_17', 'on')
+             or is_state('binary_sensor.makena_alarm_zone_18', 'on') }}
+        delay_on: { minutes: 3 }
+        delay_off: { minutes: 2 }
+  - sensor:
+      # Thermostats that must stay off right now because a door is open.
+      - name: Maui Door Paused Climates
+        unique_id: maui_door_paused_climates
+        icon: mdi:air-conditioner
+        state: >-
+          {% set ns = namespace(out=[]) %}
+          {% if is_state('input_boolean.maui_door_pause_enabled', 'on') %}
+            {% if is_state('binary_sensor.maui_door_open_bar', 'on') %}{% set ns.out = ns.out + ['climate.bar'] %}{% endif %}
+            {% if is_state('binary_sensor.maui_door_open_boardroom', 'on') %}{% set ns.out = ns.out + ['climate.boardroom'] %}{% endif %}
+            {% if is_state('binary_sensor.maui_door_open_beach', 'on') %}{% set ns.out = ns.out + ['climate.beach_room'] %}{% endif %}
+            {% if is_state('binary_sensor.maui_door_open_great_room', 'on') %}{% set ns.out = ns.out + ['climate.atrium', 'climate.kitchen'] %}{% endif %}
+          {% endif %}
+          {{ ns.out | count }}
+        attributes:
+          climates: >-
+            {% set ns = namespace(out=[]) %}
+            {% if is_state('input_boolean.maui_door_pause_enabled', 'on') %}
+              {% if is_state('binary_sensor.maui_door_open_bar', 'on') %}{% set ns.out = ns.out + ['climate.bar'] %}{% endif %}
+              {% if is_state('binary_sensor.maui_door_open_boardroom', 'on') %}{% set ns.out = ns.out + ['climate.boardroom'] %}{% endif %}
+              {% if is_state('binary_sensor.maui_door_open_beach', 'on') %}{% set ns.out = ns.out + ['climate.beach_room'] %}{% endif %}
+              {% if is_state('binary_sensor.maui_door_open_great_room', 'on') %}{% set ns.out = ns.out + ['climate.atrium', 'climate.kitchen'] %}{% endif %}
+            {% endif %}
+            {{ ns.out }}
+
+automation:
+  - id: maui_door_ac_pause
+    alias: Maui Door-Open AC Pause
+    description: >-
+      Switches a room's AC off while its outside door has been open 3 min and
+      restores it 2 min after the door closes. See maui_door_ac.yaml.
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: sensor.maui_door_paused_climates
+        attribute: climates
+      - trigger: state
+        entity_id: input_boolean.maui_door_pause_enabled
+      - trigger: homeassistant
+        event: start
+      # Safety net: re-check every 10 min.
+      - trigger: time_pattern
+        minutes: "/10"
+    variables:
+      paused: "{{ state_attr('sensor.maui_door_paused_climates', 'climates') or [] }}"
+      saved: "{{ states('input_text.maui_door_paused_modes') | from_json(default={}) }}"
+      # ACs to switch off now: paused and still running.
+      to_off: >-
+        {{ paused | select('has_value') | reject('is_state', 'off') | list }}
+      # ACs to put back: remembered, and their door is no longer open.
+      to_restore: "{{ saved.keys() | reject('in', paused) | list }}"
+      # What to remember afterwards: paused ACs we switched off (old or new).
+      new_saved: >-
+        {% set ns = namespace(d={}) %}
+        {% for c in paused %}
+          {% if c in saved %}{% set ns.d = dict(ns.d, **{c: saved[c]}) %}
+          {% elif states(c) not in ['off', 'unavailable', 'unknown'] %}{% set ns.d = dict(ns.d, **{c: states(c)}) %}{% endif %}
+        {% endfor %}
+        {{ ns.d | to_json }}
+    actions:
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.maui_door_paused_modes
+        data:
+          value: "{{ new_saved }}"
+      - repeat:
+          for_each: "{{ to_off }}"
+          sequence:
+            - action: climate.turn_off
+              target:
+                entity_id: "{{ repeat.item }}"
+              continue_on_error: true
+            - action: logbook.log
+              data:
+                name: Door-open AC pause
+                entity_id: "{{ repeat.item }}"
+                message: "door open — AC off"
+      - repeat:
+          for_each: "{{ to_restore }}"
+          sequence:
+            - condition: template
+              value_template: "{{ is_state(repeat.item, 'off') }}"
+            - action: climate.set_hvac_mode
+              target:
+                entity_id: "{{ repeat.item }}"
+              data:
+                hvac_mode: "{{ saved[repeat.item] }}"
+              continue_on_error: true
+            - action: logbook.log
+              data:
+                name: Door-open AC pause
+                entity_id: "{{ repeat.item }}"
+                message: "door closed — AC back to {{ saved[repeat.item] }}"

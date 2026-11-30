@@ -88,6 +88,9 @@ actions:
       for_each:
         - climate.master_bed_2
       sequence:
+        # Door open (maui_door_ac.yaml): leave this AC off until the door closes.
+        - condition: template
+          value_template: "{{ repeat.item not in door_paused }}"
         - choose:
             # Manual hold active (8h in Owners/Visitors, 2h in Vacation).
             # The hold is respected EXCEPT for the dew-point floor, which is
@@ -139,6 +142,9 @@ actions:
       for_each:
         - climate.sitting
       sequence:
+        # Door open (maui_door_ac.yaml): leave this AC off until the door closes.
+        - condition: template
+          value_template: "{{ repeat.item not in door_paused }}"
         - choose:
             # Manual hold: respected except the dew-point floor (absolute).
             - conditions:
@@ -187,6 +193,9 @@ actions:
         - climate.maui_bar
         - climate.upper_mauka
       sequence:
+        # Door open (maui_door_ac.yaml): leave this AC off until the door closes.
+        - condition: template
+          value_template: "{{ repeat.item not in door_paused }}"
         - choose:
             # Manual hold: respected except the dew-point floor (absolute).
             - conditions:
@@ -245,6 +254,9 @@ actions:
             - climate.bar
             - climate.kitchen
           sequence:
+            # Door open (maui_door_ac.yaml): leave this AC off until the door closes.
+            - condition: template
+              value_template: "{{ repeat.item not in door_paused }}"
             - if:
                 - condition: template
                   value_template: "{{ states(repeat.item) != 'cool' }}"
@@ -284,6 +296,8 @@ actions:
                 entity_id: '{{ repeat.item }}'
               continue_on_error: true
 variables:
+  # Thermostats paused because their door is open (maui_door_ac.yaml).
+  door_paused: "{{ state_attr('sensor.maui_door_paused_climates', 'climates') or [] }}"
   # House mode -> matrix key.
   # NOTE: mode_key and tier are concatenated into entity IDs, so they must
   # render with zero surrounding whitespace — single-line expressions only.
