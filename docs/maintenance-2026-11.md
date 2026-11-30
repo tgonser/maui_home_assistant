@@ -826,3 +826,10 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
 - **Nov 30 (1.0.131):** lights turned on from the Wall come on at 40% (dimmables; on/off lights just on) —
   `lib/lightOn.ts` + `turnLightsOn.ts`, used by room switches, All on, Lights rooms/groups and the house map.
   Lutron keypads/app still use their own levels (set in Lutron). Wake-up music picker wraps; station short names.
+- **Nov 30 — door-open AC pause BUILT (`maui_door_ac.yaml`):** door open 3 min → that room's AC off (mode
+  remembered in input_text.maui_door_paused_modes); closed 2 min → restored. Doors (alarm zones, T2 confirmed
+  by opening them): Bar slider 6 → climate.bar; Boardroom slider 12 + lift-up wall 19 → climate.boardroom;
+  Beach (Bed 2) slider 9 → climate.beach_room; Great Room 18 / Kitchen 17 → climate.atrium + climate.kitchen.
+  Molokini slider: sensor to be added. `maui_solar_aware_climate.yaml` (UI automation id 1781981986844) now
+  skips thermostats in `sensor.maui_door_paused_climates`; JSON pushed from ha-config/generated/.
+  Owner switch input_boolean.maui_door_pause_enabled (turned on at install). Wall 1.0.132 map/climate.

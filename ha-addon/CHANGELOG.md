@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.132
+
+- Door sensors on the map: Beach slider (alarm zone 9) and Boardroom lift-up wall (zone 19).
+- Climate "Door open — AC paused" now follows the real pause (maui_door_ac.yaml), not just an open door.
+
 ## 1.0.131
 
 - Lights turned on from the Wall (single light, "All on", whole rooms/groups) come on at 40%, not 100%.
