@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { haCallService, haWsBatch, type HAState } from "@/lib/ha";
 import { planSpotify, playlistLabel, spotifyEntity, wallPlaylists, type Playlist } from "@/lib/spotify";
 import { usePlaylists } from "./usePlaylists";
-import { describeNowPlaying, effectivePlayer, groupFor, musicGroups, MUSIC_SECTIONS, pickLeader, PLAYER_NAMES } from "@/lib/music";
+import { describeNowPlaying, effectivePlayer, groupFor, musicGroups, MUSIC_SECTIONS, pickLeader, PLAYER_NAMES, roomsToTame, settleVolume, START_VOLUME } from "@/lib/music";
 
 // Music: pick rooms on the left, control them on the right. Tapping a room
 // picks its whole group; picking rooms from different groups offers
@@ -10,6 +10,10 @@ import { describeNowPlaying, effectivePlayer, groupFor, musicGroups, MUSIC_SECTI
 
 const COLORS = ["#0E5A6B", "#B07800", "#7A2E14", "#2E6B3A", "#5B4B8A", "#8A6A00"];
 const call = (service: string, data: Record<string, unknown>) => haCallService("media_player", service, data);
+// Turn down any of these rooms that would start loud (see roomsToTame).
+const tame = async (states: Map<string, HAState>, ids: string[]) => {
+  for (const id of roomsToTame(states, ids)) await call("volume_set", { entity_id: id, volume_level: START_VOLUME });
+};
 
 export function MusicScreen({ states }: { states: Map<string, HAState> }) {
   const groups = useMemo(() => musicGroups(states), [states]);
@@ -153,14 +157,14 @@ function Control({ states, picked, setPicked }: { states: Map<string, HAState>; 
 
       <div className="v2-transport">
         <button type="button" className="v2-round" aria-label="Previous" disabled={busy} onClick={() => act(() => call("media_previous_track", { entity_id: leader }))}>⏮</button>
-        <button type="button" className="v2-round v2-round-big" aria-label={playing ? "Pause" : "Play"} disabled={busy} onClick={() => act(async () => { if (!playing) await groupPicked(); await call(playing ? "media_pause" : "media_play", { entity_id: leader }); })}>{playing ? "⏸" : "▶"}</button>
+        <button type="button" className="v2-round v2-round-big" aria-label={playing ? "Pause" : "Play"} disabled={busy} onClick={() => act(async () => { if (!playing) { await groupPicked(); await tame(states, [leader, ...picked]); } await call(playing ? "media_pause" : "media_play", { entity_id: leader }); })}>{playing ? "⏸" : "▶"}</button>
         <button type="button" className="v2-round" aria-label="Next" disabled={busy} onClick={() => act(() => call("media_next_track", { entity_id: leader }))}>⏭</button>
       </div>
 
       {sources.length > 0 && (
         <div className="v2-sources" role="group" aria-label="Source">
           {sources.map((s) => (
-            <button key={s} type="button" aria-pressed={s === source} className={s === source ? "on" : ""} disabled={busy} onClick={() => act(async () => { await groupPicked(); await call("select_source", { entity_id: leader, source: s }); })}>{s}</button>
+            <button key={s} type="button" aria-pressed={s === source} className={s === source ? "on" : ""} disabled={busy} onClick={() => act(async () => { await groupPicked(); if (!playing) await tame(states, [leader, ...picked]); await call("select_source", { entity_id: leader, source: s }); })}>{s}</button>
           ))}
         </div>
       )}
@@ -222,12 +226,19 @@ function SpotifyPlaylists({ states, picked, groups }: { states: Map<string, HASt
       return;
     }
     setConfirm(null); setBusy(pl.uri); setMsg(null);
+    const rooms = [...new Set([plan.leader, ...plan.joiners, ...picked])];
+    const before = new Map(rooms.map((id) => [id, Number(states.get(id)?.attributes.volume_level ?? START_VOLUME)]));
     await haCallService("media_player", "select_source", { entity_id: sp.entity_id, source: plan.device });
     await new Promise((r) => window.setTimeout(r, 2500));
     const r = await haCallService("media_player", "play_media", { entity_id: sp.entity_id, media_content_id: pl.uri, media_content_type: "playlist" });
     if (r.ok && plan.joiners.length) {
       for (const id of plan.joiners) if ((groupFor(groups, id)?.members.length ?? 1) > 1) await call("unjoin", { entity_id: id });
       await call("join", { entity_id: plan.leader, group_members: plan.joiners });
+    }
+    // Spotify may have pushed its own (loud) volume; bring the rooms down.
+    if (r.ok) {
+      await new Promise((res) => window.setTimeout(res, 1500));
+      for (const id of rooms) await call("volume_set", { entity_id: id, volume_level: settleVolume(before.get(id) ?? START_VOLUME) });
     }
     setBusy(null);
     setMsg(r.ok ? `Playing "${playlistLabel(pl.title)}"${plan.joiners.length ? ` in ${1 + plan.joiners.length} rooms` : ""}.` : `Spotify didn't start: ${r.error}`);

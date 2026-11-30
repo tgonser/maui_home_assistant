@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.128
+
+- Music never starts loud: starting music from the Wall turns any picked room above 20% down to 12%
+  (after Spotify starts, rooms go back to their earlier volume, capped at 12%).
+
 ## 1.0.127
 
 - Room light lists also keep "eFilm" capitalised.
