@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.131
+
+- Lights turned on from the Wall (single light, "All on", whole rooms/groups) come on at 40%, not 100%.
+- Wake-up music choices wrap onto two lines with shorter names; the room "Radio" row is one compact line.
+
 ## 1.0.130
 
 - Radio: commercial-free stations (Mana'o Radio, Radio Paradise, Radio Paradise Mellow, SomaFM Groove Salad)

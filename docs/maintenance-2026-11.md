@@ -823,3 +823,6 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
   in input_text.wake_<suite>_playlist plays on the bedroom speaker; spotify: URIs work as before (Master).
   Bluetooth help removed (Powernodes in the data room are out of range). Spotify Family (≈$21.99/mo vs
   $12.99) remains the option if guests want T2's playlists.
+- **Nov 30 (1.0.131):** lights turned on from the Wall come on at 40% (dimmables; on/off lights just on) —
+  `lib/lightOn.ts` + `turnLightsOn.ts`, used by room switches, All on, Lights rooms/groups and the house map.
+  Lutron keypads/app still use their own levels (set in Lutron). Wake-up music picker wraps; station short names.

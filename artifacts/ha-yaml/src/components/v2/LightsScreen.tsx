@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { turnLightsOn } from "@/lib/turnLightsOn";
 import { haCall, haCallService, type HAState } from "@/lib/ha";
 import { LIGHT_SECTIONS, roomStatus } from "@/lib/houseMap";
 import { buildSceneConfig, PLANNED_SCENES, sceneSlug } from "@/lib/scenes";
@@ -25,17 +26,17 @@ export function LightsScreen({ states, now }: Props) {
         </div>
         <span className="v2-muted">{lit ? `${lit} lights on in ${roomsLit} rooms` : "Everything is off"}</span>
       </div>
-      {tab === "rooms" ? <Rooms status={status} /> : <Scenes states={states} status={status} />}
+      {tab === "rooms" ? <Rooms states={states} status={status} /> : <Scenes states={states} status={status} />}
     </div>
   );
 }
 
-function Rooms({ status }: { status: ReturnType<typeof roomStatus> }) {
+function Rooms({ states, status }: { states: Map<string, HAState>; status: ReturnType<typeof roomStatus> }) {
   const [busy, setBusy] = useState<string | null>(null);
   const toggle = async (key: string, ids: string[], on: boolean) => {
     if (!ids.length) return;
     setBusy(key);
-    await haCallService("light", on ? "turn_on" : "turn_off", { entity_id: ids });
+    if (on) await turnLightsOn(states, ids); else await haCallService("light", "turn_off", { entity_id: ids });
     setBusy(null);
   };
   return (
