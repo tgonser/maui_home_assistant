@@ -811,3 +811,7 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
   turned down at start). `maui_wake.yaml`: voice greeting 0.2 → 0.08, music ramp 2% → max 10% over 5 min (was
   4% → 32%), voice-only fallback 0.25 → 0.10 — all three suites with speakers. INSTALL maui_wake.yaml (with the
   two notify fixes above) when HA access is back.
+- **Installed Nov 30 11:45 AM HST (via Chrome):** maui_wake.yaml, maui_dewpoint_package.yaml,
+  maui_thermostat_control_health.yaml at main c3137b6 (config valid, reloaded); Wall 1.0.129 running. The two
+  "notify.mobile_app_tom…" repairs are stale — both automations now use `notify.mobile_app_temp`; they clear
+  on the next HA restart.
