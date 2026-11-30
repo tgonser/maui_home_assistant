@@ -7,7 +7,7 @@
 # of an expired Honeywell login or integration outage, rather than one device
 # briefly updating.
 #
-# CHANGE notify.mobile_app_tom to the desired mobile notify service. The
+# CHANGE notify.mobile_app_temp to the desired mobile notify service. The
 # persistent notification is always created, so the alert is still visible in
 # Home Assistant if the phone service has a different name.
 # =============================================================================
@@ -82,7 +82,7 @@ actions:
                 thermostats are unavailable ({{ unavailable_names }}). The cooling
                 schedule cannot apply Vacation or peak-cost targets. This is an
                 integration outage, not Suspend mode; reauthenticate Honeywell.
-          - action: notify.mobile_app_tom
+          - action: notify.mobile_app_temp
             continue_on_error: true
             data:
               title: Thermostat control outage
@@ -104,7 +104,7 @@ actions:
           - action: persistent_notification.dismiss
             data:
               notification_id: maui_thermostat_control_outage
-          - action: notify.mobile_app_tom
+          - action: notify.mobile_app_temp
             continue_on_error: true
             data:
               title: Thermostat control restored
