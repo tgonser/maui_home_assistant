@@ -811,3 +811,15 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
   turned down at start). `maui_wake.yaml`: voice greeting 0.2 → 0.08, music ramp 2% → max 10% over 5 min (was
   4% → 32%), voice-only fallback 0.25 → 0.10 — all three suites with speakers. INSTALL maui_wake.yaml (with the
   two notify fixes above) when HA access is back.
+- **Installed Nov 30 11:45 AM HST (via Chrome):** maui_wake.yaml, maui_dewpoint_package.yaml,
+  maui_thermostat_control_health.yaml at main c3137b6 (config valid, reloaded); Wall 1.0.129 running. The two
+  "notify.mobile_app_tom…" repairs are stale — both automations now use `notify.mobile_app_temp`; they clear
+  on the next HA restart.
+- **Nov 30 — radio for guest rooms (1.0.130 + maui_wake.yaml):** Spotify is one account, so guest rooms/alarms
+  using T2's playlists clash with each other and with T2. Guests now get commercial-free internet radio,
+  played straight on each room's Bluesound: Mana'o Radio (https://kmno.streamguys1.com/live), Radio Paradise
+  (http://stream.radioparadise.com/mp3-192), RP Mellow (…/mellow-192), SomaFM Groove Salad
+  (https://ice2.somafm.com/groovesalad-128-mp3) — all tested on the Beach speaker. Wake-up: a stream address
+  in input_text.wake_<suite>_playlist plays on the bedroom speaker; spotify: URIs work as before (Master).
+  Bluetooth help removed (Powernodes in the data room are out of range). Spotify Family (≈$21.99/mo vs
+  $12.99) remains the option if guests want T2's playlists.

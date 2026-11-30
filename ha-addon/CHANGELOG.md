@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.130
+
+- Radio: commercial-free stations (Mana'o Radio, Radio Paradise, Radio Paradise Mellow, SomaFM Groove Salad)
+  in every room's Music block and as wake-up choices. Guest suites wake to radio only; the Master suite also
+  keeps the "MA-" Spotify playlists. Each room plays its own station — no Spotify clashes.
+- "Play from your phone" now explains Wi-Fi (AirPlay / Spotify); Bluetooth doesn't reach the bedrooms.
+
 ## 1.0.129
 
 - Music starts even quieter: rooms above 10% start at 6%.

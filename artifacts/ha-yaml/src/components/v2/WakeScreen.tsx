@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { haCallService, haCameraImage, type HAState } from "@/lib/ha";
 import { playlistLabel, spotifyEntity, wakePlaylists } from "@/lib/spotify";
+import { STATIONS, isStationUrl } from "@/lib/stations";
 import { usePlaylists } from "./usePlaylists";
 import { nextWakeDay, prettyTime, readWake, shiftTime, WAKE_FEATURES, WAKE_PRESETS, wakeId } from "@/lib/wake";
 
@@ -21,9 +22,15 @@ export function WakeScreen({ states, suite, suiteName }: { states: Map<string, H
   const [lights, setLights] = useState(w.enabled ? w.lights : true);
   const [shades, setShades] = useState(w.enabled ? w.shades : f.shades);
   const [voice, setVoice] = useState(w.enabled ? w.voice : f.voice);
-  const [playlist, setPlaylist] = useState(w.music && w.playlist.startsWith("spotify:") ? w.playlist : "");
+  const [playlist, setPlaylist] = useState(w.music && (w.playlist.startsWith("spotify:") || isStationUrl(w.playlist)) ? w.playlist : "");
   const { lists } = usePlaylists(states);
-  const choices = wakePlaylists(lists);
+  // Guest suites wake to radio stations (no Spotify clashes between rooms);
+  // the Master suite also gets the owners' "MA-" Spotify playlists.
+  const choices: Array<{ key: string; label: string }> = [
+    ...STATIONS.map((s) => ({ key: s.url, label: s.label })),
+    ...(suite === "master" ? wakePlaylists(lists).map((pl) => ({ key: pl.uri, label: playlistLabel(pl.title) })) : []),
+  ];
+  const isStation = isStationUrl(playlist);
   const sp = spotifyEntity(states);
   const speakerVisible = !!f.speaker && ((sp?.attributes.source_list as string[] | undefined) ?? []).includes(f.speaker);
   const musicOn = w.musicAvailable && !!f.speaker;
@@ -116,11 +123,11 @@ export function WakeScreen({ states, suite, suiteName }: { states: Map<string, H
                 <div className="v2-cap">Wake up to music</div>
                 <div className="v2-seg" role="radiogroup" aria-label="Wake-up music">
                   <button type="button" role="radio" aria-checked={!playlist} className={!playlist ? "on" : ""} onClick={() => setPlaylist("")}>None</button>
-                  {choices.map((pl) => (
-                    <button key={pl.uri} type="button" role="radio" aria-checked={playlist === pl.uri} className={playlist === pl.uri ? "on" : ""} onClick={() => setPlaylist(pl.uri)}>{playlistLabel(pl.title)}</button>
+                  {choices.map((c) => (
+                    <button key={c.key} type="button" role="radio" aria-checked={playlist === c.key} className={playlist === c.key ? "on" : ""} onClick={() => setPlaylist(c.key)}>{c.label}</button>
                   ))}
                 </div>
-                {playlist && <div className="v2-small">Starts quiet and gets louder over about 5 minutes{voice ? ", right after the good morning" : ""}.{speakerVisible ? "" : " Spotify can't reach this room's speaker right now — if that's still true at wake time, you'll get the voice instead."}</div>}
+                {playlist && <div className="v2-small">Starts quiet and gets louder over about 5 minutes{voice ? ", right after the good morning" : ""}.{isStation ? " Commercial-free radio." : speakerVisible ? "" : " Spotify can't reach this room's speaker right now — if that's still true at wake time, you'll get the voice instead."}</div>}
               </div>
             )}
           </div>
