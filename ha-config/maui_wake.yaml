@@ -264,9 +264,10 @@ automation maui_wake:
       - variables:
           music_ok: >-
             {{ is_state('input_boolean.wake_beach_music', 'on')
-               and states('input_text.wake_beach_playlist') is match('spotify:')
-               and 'Beach Guest Bed' in (state_attr('media_player.spotify_gonzomatic', 'source_list') or [])
-               and not is_state('media_player.spotify_gonzomatic', 'playing') }}
+               and (states('input_text.wake_beach_playlist') is match('https?://')
+                    or (states('input_text.wake_beach_playlist') is match('spotify:')
+                        and 'Beach Guest Bed' in (state_attr('media_player.spotify_gonzomatic', 'source_list') or [])
+                        and not is_state('media_player.spotify_gonzomatic', 'playing'))) }}
       - if:
           - condition: template
             value_template: "{{ music_ok }}"
@@ -297,26 +298,39 @@ automation maui_wake:
             data:
               volume_level: 0.02
             continue_on_error: true
-          - action: media_player.select_source
-            target:
-              entity_id: media_player.spotify_gonzomatic
-            data:
-              source: "Beach Guest Bed"
-            continue_on_error: true
-          - delay: "00:00:03"
-          - action: media_player.play_media
-            target:
-              entity_id: media_player.spotify_gonzomatic
-            data:
-              media_content_id: "{{ states('input_text.wake_beach_playlist') }}"
-              media_content_type: playlist
-            continue_on_error: true
-          - action: media_player.shuffle_set
-            target:
-              entity_id: media_player.spotify_gonzomatic
-            data:
-              shuffle: true
-            continue_on_error: true
+          - if:
+              # A radio station (stream address): play it straight on the bedroom speaker.
+              - condition: template
+                value_template: "{{ states('input_text.wake_beach_playlist') is match('https?://') }}"
+            then:
+              - action: media_player.play_media
+                target:
+                  entity_id: media_player.beach_guest_bed
+                data:
+                  media_content_id: "{{ states('input_text.wake_beach_playlist') }}"
+                  media_content_type: music
+                continue_on_error: true
+            else:
+              - action: media_player.select_source
+                target:
+                  entity_id: media_player.spotify_gonzomatic
+                data:
+                  source: "Beach Guest Bed"
+                continue_on_error: true
+              - delay: "00:00:03"
+              - action: media_player.play_media
+                target:
+                  entity_id: media_player.spotify_gonzomatic
+                data:
+                  media_content_id: "{{ states('input_text.wake_beach_playlist') }}"
+                  media_content_type: playlist
+                continue_on_error: true
+              - action: media_player.shuffle_set
+                target:
+                  entity_id: media_player.spotify_gonzomatic
+                data:
+                  shuffle: true
+                continue_on_error: true
           - repeat:
               count: 12
               sequence:
@@ -479,9 +493,10 @@ automation maui_wake:
       - variables:
           music_ok: >-
             {{ is_state('input_boolean.wake_molokini_music', 'on')
-               and states('input_text.wake_molokini_playlist') is match('spotify:')
-               and 'Molokini Guest Bed' in (state_attr('media_player.spotify_gonzomatic', 'source_list') or [])
-               and not is_state('media_player.spotify_gonzomatic', 'playing') }}
+               and (states('input_text.wake_molokini_playlist') is match('https?://')
+                    or (states('input_text.wake_molokini_playlist') is match('spotify:')
+                        and 'Molokini Guest Bed' in (state_attr('media_player.spotify_gonzomatic', 'source_list') or [])
+                        and not is_state('media_player.spotify_gonzomatic', 'playing'))) }}
       - if:
           - condition: template
             value_template: "{{ music_ok }}"
@@ -512,26 +527,39 @@ automation maui_wake:
             data:
               volume_level: 0.02
             continue_on_error: true
-          - action: media_player.select_source
-            target:
-              entity_id: media_player.spotify_gonzomatic
-            data:
-              source: "Molokini Guest Bed"
-            continue_on_error: true
-          - delay: "00:00:03"
-          - action: media_player.play_media
-            target:
-              entity_id: media_player.spotify_gonzomatic
-            data:
-              media_content_id: "{{ states('input_text.wake_molokini_playlist') }}"
-              media_content_type: playlist
-            continue_on_error: true
-          - action: media_player.shuffle_set
-            target:
-              entity_id: media_player.spotify_gonzomatic
-            data:
-              shuffle: true
-            continue_on_error: true
+          - if:
+              # A radio station (stream address): play it straight on the bedroom speaker.
+              - condition: template
+                value_template: "{{ states('input_text.wake_molokini_playlist') is match('https?://') }}"
+            then:
+              - action: media_player.play_media
+                target:
+                  entity_id: media_player.molokini_guest_bed
+                data:
+                  media_content_id: "{{ states('input_text.wake_molokini_playlist') }}"
+                  media_content_type: music
+                continue_on_error: true
+            else:
+              - action: media_player.select_source
+                target:
+                  entity_id: media_player.spotify_gonzomatic
+                data:
+                  source: "Molokini Guest Bed"
+                continue_on_error: true
+              - delay: "00:00:03"
+              - action: media_player.play_media
+                target:
+                  entity_id: media_player.spotify_gonzomatic
+                data:
+                  media_content_id: "{{ states('input_text.wake_molokini_playlist') }}"
+                  media_content_type: playlist
+                continue_on_error: true
+              - action: media_player.shuffle_set
+                target:
+                  entity_id: media_player.spotify_gonzomatic
+                data:
+                  shuffle: true
+                continue_on_error: true
           - repeat:
               count: 12
               sequence:
@@ -640,9 +668,10 @@ automation maui_wake:
       - variables:
           music_ok: >-
             {{ is_state('input_boolean.wake_master_music', 'on')
-               and states('input_text.wake_master_playlist') is match('spotify:')
-               and 'Master Bed' in (state_attr('media_player.spotify_gonzomatic', 'source_list') or [])
-               and not is_state('media_player.spotify_gonzomatic', 'playing') }}
+               and (states('input_text.wake_master_playlist') is match('https?://')
+                    or (states('input_text.wake_master_playlist') is match('spotify:')
+                        and 'Master Bed' in (state_attr('media_player.spotify_gonzomatic', 'source_list') or [])
+                        and not is_state('media_player.spotify_gonzomatic', 'playing'))) }}
       - if:
           - condition: template
             value_template: "{{ music_ok }}"
@@ -673,26 +702,39 @@ automation maui_wake:
             data:
               volume_level: 0.02
             continue_on_error: true
-          - action: media_player.select_source
-            target:
-              entity_id: media_player.spotify_gonzomatic
-            data:
-              source: "Master Bed"
-            continue_on_error: true
-          - delay: "00:00:03"
-          - action: media_player.play_media
-            target:
-              entity_id: media_player.spotify_gonzomatic
-            data:
-              media_content_id: "{{ states('input_text.wake_master_playlist') }}"
-              media_content_type: playlist
-            continue_on_error: true
-          - action: media_player.shuffle_set
-            target:
-              entity_id: media_player.spotify_gonzomatic
-            data:
-              shuffle: true
-            continue_on_error: true
+          - if:
+              # A radio station (stream address): play it straight on the bedroom speaker.
+              - condition: template
+                value_template: "{{ states('input_text.wake_master_playlist') is match('https?://') }}"
+            then:
+              - action: media_player.play_media
+                target:
+                  entity_id: media_player.master_bed
+                data:
+                  media_content_id: "{{ states('input_text.wake_master_playlist') }}"
+                  media_content_type: music
+                continue_on_error: true
+            else:
+              - action: media_player.select_source
+                target:
+                  entity_id: media_player.spotify_gonzomatic
+                data:
+                  source: "Master Bed"
+                continue_on_error: true
+              - delay: "00:00:03"
+              - action: media_player.play_media
+                target:
+                  entity_id: media_player.spotify_gonzomatic
+                data:
+                  media_content_id: "{{ states('input_text.wake_master_playlist') }}"
+                  media_content_type: playlist
+                continue_on_error: true
+              - action: media_player.shuffle_set
+                target:
+                  entity_id: media_player.spotify_gonzomatic
+                data:
+                  shuffle: true
+                continue_on_error: true
           - repeat:
               count: 12
               sequence:

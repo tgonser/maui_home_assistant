@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { haCallService, type HAState } from "@/lib/ha";
 import { GUEST_TEMP, roomLightNames, roomLights, roomsFor, type RoomDef, type TabletRole } from "@/lib/roomsCatalog";
-import { describeNowPlaying, effectivePlayer } from "@/lib/music";
+import { describeNowPlaying, effectivePlayer, LOUD_START, START_VOLUME } from "@/lib/music";
+import { STATIONS } from "@/lib/stations";
 import { shadeView } from "@/lib/shades";
 import { ShadeButtons, ShadeWindow } from "./ShadesScreen";
 
@@ -175,33 +176,36 @@ function MusicBlock({ id, states }: { id: string; states: Map<string, HAState> }
         <b>{v}</b>
       </div>
       <div className="v2-small">{eff.followsName ? `Playing together with ${eff.followsName}` : np.sub}</div>
+      <div className="v2-cap">Radio · commercial-free</div>
+      <div className="v2-sources">
+        {STATIONS.map((s) => (
+          <button key={s.id} type="button" title={s.sub} className={lead.attributes.media_content_id === s.url ? "on" : ""} onClick={async () => {
+            if (eff.followsName) await call("media_player", "unjoin", { entity_id: id });
+            // Never start loud (see roomsToTame in lib/music).
+            if (Number(st.attributes.volume_level ?? 0) > LOUD_START) await call("media_player", "volume_set", { entity_id: id, volume_level: START_VOLUME });
+            await call("media_player", "play_media", { entity_id: id, media_content_id: s.url, media_content_type: "music" });
+          }}>{s.label}</button>
+        ))}
+      </div>
       <PhoneHelp id={id} st={st} />
     </div>
   );
 }
 
-// How to get music from a phone onto this room's speaker. Bluetooth works
-// on any Wi-Fi (including an isolated guest network); Spotify and AirPlay
-// need the phone on the same network as the speaker.
-function PhoneHelp({ id, st }: { id: string; st: HAState }) {
+// How to get music from a phone onto this room's speaker. The Bluesound
+// players sit in the data room, out of Bluetooth range of the bedrooms, so
+// it's Wi-Fi only: Spotify Connect or AirPlay with the phone on house Wi-Fi.
+function PhoneHelp({ st }: { id: string; st: HAState }) {
   const [open, setOpen] = useState(false);
-  const sources = (st.attributes.source_list as string[] | undefined) ?? [];
-  const hasBt = sources.includes("Bluetooth");
   const speaker = String(st.attributes.friendly_name ?? "this room's speaker");
   if (!open) return <button type="button" className="v2-mini v2-mini-teal" onClick={() => setOpen(true)}>Play from your phone</button>;
   return (
     <div className="v2-phonehelp">
-      {hasBt && (
-        <>
-          <button type="button" className="v2-btn v2-primary" onClick={() => call("media_player", "select_source", { entity_id: id, source: "Bluetooth" })}>Switch speaker to Bluetooth</button>
-          <ol>
-            <li>Tap the button above.</li>
-            <li>On your phone, open Bluetooth settings and pick <b>{speaker}</b>.</li>
-            <li>Play anything — it comes out of this room's speakers. Volume works here or on the phone.</li>
-          </ol>
-        </>
-      )}
-      <p className="v2-small">On the house Wi-Fi you can also use Spotify (tap the speaker icon and choose <b>{speaker}</b>) or AirPlay.</p>
+      <ol>
+        <li>Join the house Wi-Fi on your phone.</li>
+        <li>iPhone: open Control Center, tap AirPlay and pick <b>{speaker}</b>. Spotify: tap the speaker icon and pick <b>{speaker}</b>.</li>
+        <li>Play anything — volume works here or on the phone.</li>
+      </ol>
       <button type="button" className="v2-mini" onClick={() => setOpen(false)}>Done</button>
     </div>
   );
