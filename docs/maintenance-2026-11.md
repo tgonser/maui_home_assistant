@@ -833,3 +833,7 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
   Molokini slider: sensor to be added. `maui_solar_aware_climate.yaml` (UI automation id 1781981986844) now
   skips thermostats in `sensor.maui_door_paused_climates`; JSON pushed from ha-config/generated/.
   Owner switch input_boolean.maui_door_pause_enabled (turned on at install). Wall 1.0.132 map/climate.
+- **Nov 30 — Spotify 500s fixed (1.0.133 + maui_wake.yaml):** HA log `SpotifyNotFoundError: v1/me/player/play`
+  = play sent before the Bluesound woke as Spotify's active device (fixed 2.5–3 s wait). Wall now polls the
+  Spotify entity's `source` (≤10 s) then plays, retries once; wake-up uses wait_template (12 s).
+  Spotify Connect devices seen at 4:58 PM: Back Yard, Beach Guest Bed, Master Bed, Master Sitting Room.

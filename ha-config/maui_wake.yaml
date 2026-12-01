@@ -317,7 +317,11 @@ automation maui_wake:
                 data:
                   source: "Beach Guest Bed"
                 continue_on_error: true
-              - delay: "00:00:03"
+              # Wait until Spotify reports the speaker as its active device (a sleeping
+              # speaker can take several seconds; "play" before then fails).
+              - wait_template: "{{ state_attr('media_player.spotify_gonzomatic', 'source') == 'Beach Guest Bed' }}"
+                timeout: "00:00:12"
+                continue_on_timeout: true
               - action: media_player.play_media
                 target:
                   entity_id: media_player.spotify_gonzomatic
@@ -546,7 +550,11 @@ automation maui_wake:
                 data:
                   source: "Molokini Guest Bed"
                 continue_on_error: true
-              - delay: "00:00:03"
+              # Wait until Spotify reports the speaker as its active device (a sleeping
+              # speaker can take several seconds; "play" before then fails).
+              - wait_template: "{{ state_attr('media_player.spotify_gonzomatic', 'source') == 'Molokini Guest Bed' }}"
+                timeout: "00:00:12"
+                continue_on_timeout: true
               - action: media_player.play_media
                 target:
                   entity_id: media_player.spotify_gonzomatic
@@ -721,7 +729,11 @@ automation maui_wake:
                 data:
                   source: "Master Bed"
                 continue_on_error: true
-              - delay: "00:00:03"
+              # Wait until Spotify reports the speaker as its active device (a sleeping
+              # speaker can take several seconds; "play" before then fails).
+              - wait_template: "{{ state_attr('media_player.spotify_gonzomatic', 'source') == 'Master Bed' }}"
+                timeout: "00:00:12"
+                continue_on_timeout: true
               - action: media_player.play_media
                 target:
                   entity_id: media_player.spotify_gonzomatic

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { haCallService, haWsBatch, type HAState } from "@/lib/ha";
+import { haCall, haCallService, haWsBatch, type HAState } from "@/lib/ha";
 import { planSpotify, playlistLabel, spotifyEntity, wallPlaylists, type Playlist } from "@/lib/spotify";
 import { usePlaylists } from "./usePlaylists";
 import { describeNowPlaying, effectivePlayer, groupFor, musicGroups, MUSIC_SECTIONS, pickLeader, PLAYER_NAMES, roomsToTame, settleVolume, START_VOLUME } from "@/lib/music";
@@ -228,9 +228,26 @@ function SpotifyPlaylists({ states, picked, groups }: { states: Map<string, HASt
     setConfirm(null); setBusy(pl.uri); setMsg(null);
     const rooms = [...new Set([plan.leader, ...plan.joiners, ...picked])];
     const before = new Map(rooms.map((id) => [id, Number(states.get(id)?.attributes.volume_level ?? START_VOLUME)]));
+    // Hand Spotify to the speaker, then wait until Spotify says that speaker is
+    // its active device before pressing play — a sleeping speaker can take
+    // several seconds, and "play" before then fails with "no active device".
     await haCallService("media_player", "select_source", { entity_id: sp.entity_id, source: plan.device });
-    await new Promise((r) => window.setTimeout(r, 2500));
-    const r = await haCallService("media_player", "play_media", { entity_id: sp.entity_id, media_content_id: pl.uri, media_content_type: "playlist" });
+    const ready = async () => {
+      for (let i = 0; i < 10; i++) {
+        await new Promise((res) => window.setTimeout(res, 1000));
+        const st = await haCall<HAState>(`/api/states/${sp.entity_id}`);
+        if (st.ok && st.data.attributes.source === plan.device) return true;
+      }
+      return false;
+    };
+    await ready();
+    let r = await haCallService("media_player", "play_media", { entity_id: sp.entity_id, media_content_id: pl.uri, media_content_type: "playlist" });
+    if (!r.ok) {
+      // One more try: wake the speaker again and give it a few seconds.
+      await haCallService("media_player", "select_source", { entity_id: sp.entity_id, source: plan.device });
+      await new Promise((res) => window.setTimeout(res, 4000));
+      r = await haCallService("media_player", "play_media", { entity_id: sp.entity_id, media_content_id: pl.uri, media_content_type: "playlist" });
+    }
     if (r.ok && plan.joiners.length) {
       for (const id of plan.joiners) if ((groupFor(groups, id)?.members.length ?? 1) > 1) await call("unjoin", { entity_id: id });
       await call("join", { entity_id: plan.leader, group_members: plan.joiners });
@@ -241,7 +258,7 @@ function SpotifyPlaylists({ states, picked, groups }: { states: Map<string, HASt
       for (const id of rooms) await call("volume_set", { entity_id: id, volume_level: settleVolume(before.get(id) ?? START_VOLUME) });
     }
     setBusy(null);
-    setMsg(r.ok ? `Playing "${playlistLabel(pl.title)}"${plan.joiners.length ? ` in ${1 + plan.joiners.length} rooms` : ""}.` : `Spotify didn't start: ${r.error}`);
+    setMsg(r.ok ? `Playing "${playlistLabel(pl.title)}"${plan.joiners.length ? ` in ${1 + plan.joiners.length} rooms` : ""}.` : `Spotify couldn't start on ${plan.device} — the speaker didn't wake up for Spotify. Try once more, or start any song on it from the Spotify app to wake it.`);
   };
 
   return (
