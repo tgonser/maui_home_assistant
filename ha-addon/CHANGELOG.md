@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.133
+
+- Spotify playlists: wait until Spotify confirms the speaker is awake before pressing play (up to ~10 s),
+  retry once, and show a plain message instead of a server error ("no active device").
+
 ## 1.0.132
 
 - Door sensors on the map: Beach slider (alarm zone 9) and Boardroom lift-up wall (zone 19).
