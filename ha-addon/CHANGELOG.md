@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.134
+
+- eFilm (privacy glass) lights turn on at 100% from the Wall; other dimmable lights still start at 40%.
+
 ## 1.0.133
 
 - Spotify playlists: wait until Spotify confirms the speaker is awake before pressing play (up to ~10 s),

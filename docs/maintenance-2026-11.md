@@ -837,3 +837,5 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
   = play sent before the Bluesound woke as Spotify's active device (fixed 2.5–3 s wait). Wall now polls the
   Spotify entity's `source` (≤10 s) then plays, retries once; wake-up uses wait_template (12 s).
   Spotify Connect devices seen at 4:58 PM: Back Yard, Beach Guest Bed, Master Bed, Master Sitting Room.
+- **Dec 2 (1.0.134):** eFilm lights (name contains "eFilm") turn on at 100% from the Wall — part-on leaves the
+  glass cloudy. Everything else still comes on at 40%.

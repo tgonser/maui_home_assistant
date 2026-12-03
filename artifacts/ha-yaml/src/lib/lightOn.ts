@@ -9,9 +9,15 @@ export function isDimmable(s: HAState | undefined): boolean {
   return Array.isArray(modes) && (modes as string[]).some((m) => m !== "onoff");
 }
 
+/** eFilm (switchable privacy glass on a Lutron dimmer) must go fully on —
+ *  part-on leaves the glass cloudy. T2, Dec 2 2026. */
+export function isFullOn(s: HAState | undefined, id: string): boolean {
+  return /efilm/i.test(`${id} ${String(s?.attributes.friendly_name ?? "")}`);
+}
+
 /** Split ids into [dimmable, on/off-only] using their current states. */
 export function splitDimmable(states: Map<string, HAState>, ids: string[]): [string[], string[]] {
   const dim: string[] = [], plain: string[] = [];
-  for (const id of ids) (isDimmable(states.get(id)) ? dim : plain).push(id);
+  for (const id of ids) (isDimmable(states.get(id)) && !isFullOn(states.get(id), id) ? dim : plain).push(id);
   return [dim, plain];
 }
