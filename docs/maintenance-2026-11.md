@@ -848,3 +848,6 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
   powder/pantry/mudroom/utility/outside go off when all indoor motion is quiet 15 min. Bedroom suites (incl.
   Master) untouched until guest-room motion sensors (new UniFi, like BBQ/Bar — T2 installing Dec 4) are added.
   eFilm lights are in the entry/stairs group and go off at night — off = privacy (frosted), T2 confirmed.
+- **Dec 5 — Modern Forms fans added** (built-in `modern_forms`, local Wi-Fi): fan.beach_fan (192.168.1.146),
+  fan.master_bed_fan (.125), fan.boardroom_fan (.45), fan.master_sitting_fan (.150). Devices renamed Beach /
+  Master Bed / Boardroom / Master Sitting. Molokini and Mauka fans not seen on the network. Not yet on the Wall.
