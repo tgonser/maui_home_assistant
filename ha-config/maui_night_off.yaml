@@ -1,0 +1,75 @@
+# =============================================================================
+# Maui Night Lights Off — everything off after 1 AM once the house is quiet
+# =============================================================================
+# (T2, Dec 4 2026) "1 AM shutdown of all lights. If people are moving around in
+# a room, don't shut those off, but once all motion is quiet they should all be off."
+#
+# From 1 AM to 5 AM, every 5 minutes:
+#   • Great room / kitchen lights  → off when kitchen motion has been quiet 15 min
+#   • Bar lights                   → off when bar motion has been quiet 15 min
+#   • Entry, stairs, halls, elevator lights → off when stairs motion quiet 15 min
+#   • Other non-bedroom lights (powder, pantry, mudroom, utility, outside)
+#                                  → off when ALL indoor motion quiet 15 min
+#   • Bedroom suites (Beach, Boardroom, Molokini, Mauka, Master): NOT touched —
+#     no motion sensors there yet, someone may be reading. Add them when the
+#     guest-room motion sensors arrive.
+# Motion-triggered night paths (stairs, sitting, pub, BBQ) keep working: they
+# turn their own lights on and off.
+# =============================================================================
+
+automation:
+  - id: maui_night_lights_off
+    alias: Maui Night Lights Off
+    mode: single
+    triggers:
+      - trigger: time
+        at: "01:00:00"
+      - trigger: time_pattern
+        minutes: "/5"
+    conditions:
+      - condition: time
+        after: "01:00:00"
+        before: "05:00:00"
+    variables:
+      # Lights to switch off now (see the rules at the top).
+      to_off: >-
+        {% macro quiet(ids) -%}
+          {%- set ns = namespace(ok=true) -%}
+          {%- for id in ids -%}
+            {%- set st = states[id] -%}
+            {%- if st is not none and (st.state == 'on' or st.last_changed > now() - timedelta(minutes=15)) -%}
+              {%- set ns.ok = false -%}
+            {%- endif -%}
+          {%- endfor -%}
+          {{- ns.ok -}}
+        {%- endmacro %}
+        {% set kitchen = quiet(['binary_sensor.makena_alarm_zone_2']) == 'True' %}
+        {% set bar = quiet(['binary_sensor.usl_motion_motion']) == 'True' %}
+        {% set stairs = quiet(['binary_sensor.up_stair_motion_motion']) == 'True' %}
+        {% set all_quiet = quiet(['binary_sensor.makena_alarm_zone_2', 'binary_sensor.usl_motion_motion',
+                                  'binary_sensor.up_stair_motion_motion', 'binary_sensor.makena_alarm_zone_5',
+                                  'binary_sensor.usl_motion_sitting']) == 'True' %}
+        {% set ns = namespace(ids=[]) %}
+        {% for s in states.light if s.state == 'on' and s.attributes.entity_id is not defined %}
+          {% set e = s.entity_id %}
+          {% if (kitchen and e.startswith('light.floor_1_great_room_'))
+             or (bar and e.startswith('light.floor_1_bar_'))
+             or (stairs and (e.startswith('light.floor_1_entry_') or e.startswith('light.floor_2_stairs_')
+                             or e.startswith('light.floor_2_upstairs_hall_') or e.startswith('light.floor_1_elevator_')))
+             or (all_quiet and (e.startswith('light.floor_1_powder_') or e.startswith('light.floor_1_pantry_')
+                                or e.startswith('light.floor_1_mudroom_') or e.startswith('light.floor_1_equipment_')
+                                or e.startswith('light.floor_1_exterior_') or e.startswith('light.floor_2_exterior_'))) %}
+            {% set ns.ids = ns.ids + [e] %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.ids }}
+    actions:
+      - condition: template
+        value_template: "{{ to_off | count > 0 }}"
+      - action: light.turn_off
+        target:
+          entity_id: "{{ to_off }}"
+      - action: logbook.log
+        data:
+          name: Night lights off
+          message: "turned off {{ to_off | count }} light(s): {{ to_off | join(', ') }}"
