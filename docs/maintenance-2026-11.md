@@ -843,3 +843,8 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
   as switch.floor_1_entry_bamboo; shown as light.floor_1_entry_bamboo via Switch-as-X so it is in the Wall's
   Entry & stairs lights. `maui_bamboo.yaml`: on at sunset; off after 9 PM once kitchen/sitting x2/bar/stairs
   motion has been quiet 30 min; failsafe off 1 AM. The plug also reports power/energy.
+- **Dec 4 — night lights off (`maui_night_off.yaml`):** 1–5 AM, every 5 min. Great room/kitchen (zone 2),
+  bar (USL bar) and entry/stairs/halls/elevator (UP Sense stairs) go off when their own motion is quiet 15 min;
+  powder/pantry/mudroom/utility/outside go off when all indoor motion is quiet 15 min. Bedroom suites (incl.
+  Master) untouched until guest-room motion sensors (new UniFi, like BBQ/Bar — T2 installing Dec 4) are added.
+  eFilm lights are in the entry/stairs group, so they go off (frosted?) at night — confirm with T2.
