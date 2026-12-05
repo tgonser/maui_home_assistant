@@ -55,3 +55,11 @@ test("room light names keep eFilm", () => {
   assert.equal(n.get("light.floor_1_entry_a"), "Front door eFilm");
   assert.equal(n.get("light.floor_1_entry_b"), "Flowers");
 });
+
+test("fan preset follows the closest speed", async () => {
+  const { fanPreset } = await import("./roomsCatalog.ts");
+  assert.equal(fanPreset(false, 50), null);
+  assert.equal(fanPreset(true, 33), "Low");
+  assert.equal(fanPreset(true, 50), "Medium");
+  assert.equal(fanPreset(true, 83), "High");
+});

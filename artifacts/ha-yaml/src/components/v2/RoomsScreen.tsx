@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { haCallService, type HAState } from "@/lib/ha";
-import { GUEST_TEMP, roomLightNames, roomLights, roomsFor, type RoomDef, type TabletRole } from "@/lib/roomsCatalog";
+import { GUEST_TEMP, roomLightNames, roomLights, roomsFor, type RoomDef, type TabletRole, FAN_SPEEDS, fanPreset } from "@/lib/roomsCatalog";
 import { describeNowPlaying, effectivePlayer, LOUD_START, START_VOLUME } from "@/lib/music";
 import { STATIONS } from "@/lib/stations";
 import { turnLightsOn } from "@/lib/turnLightsOn";
@@ -112,6 +112,7 @@ function RoomPanel({ room, states, guest }: { room: RoomDef; states: Map<string,
               })}
             </div>
           )}
+          {room.fan && <FanBlock id={room.fan} states={states} />}
           {room.media && <MusicBlock id={room.media} states={states} />}
         </div>
       </div>
@@ -149,6 +150,27 @@ function ClimateBlock({ id, states, guest }: { id: string; states: Map<string, H
           <div className="v2-set-val"><span>{target != null ? `${target}°` : "—"}</span><small>{pending != null ? "setting…" : guest ? `${lo}–${hi}°` : "target"}</small></div>
           <button type="button" className="v2-round" aria-label="Warmer" disabled={off || target == null || target >= hi} onClick={() => nudge(1)}>+</button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+function FanBlock({ id, states }: { id: string; states: Map<string, HAState> }) {
+  const st = states.get(id);
+  if (!st || st.state === "unavailable") return null;
+  const on = st.state === "on";
+  const pct = Number(st.attributes.percentage ?? 0);
+  const preset = fanPreset(on, pct);
+  return (
+    <div className="v2-block">
+      <div className="v2-block-head">
+        <span className="v2-h">Ceiling fan</span>
+        <button type="button" className={`v2-mini${on ? " v2-mini-teal" : ""}`} onClick={() => call("fan", on ? "turn_off" : "turn_on", on ? { entity_id: id } : { entity_id: id, percentage: 33 })}>{on ? "On · tap for off" : "Turn on"}</button>
+      </div>
+      <div className="v2-seg v2-fan-seg" role="radiogroup" aria-label="Fan speed">
+        {FAN_SPEEDS.map((s) => (
+          <button key={s.label} type="button" role="radio" aria-checked={preset === s.label} className={preset === s.label ? "on" : ""} onClick={() => call("fan", "turn_on", { entity_id: id, percentage: s.pct })}>{s.label}</button>
+        ))}
       </div>
     </div>
   );

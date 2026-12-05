@@ -494,3 +494,6 @@
 .v2-radio-row { align-items: center; }
 .v2-radio-row .v2-cap { margin-right: 2px; }
 .v2-radio-row button { height: 32px; padding: 0 12px; }
+
+.v2-fan-seg { display: flex; margin-top: 8px; }
+.v2-fan-seg button { flex: 1; height: 38px; }

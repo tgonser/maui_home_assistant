@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.135
+
+- Ceiling fans on the room screens (Beach, Boardroom, Master suite, Master sitting): on/off plus Low / Medium / High.
+
 ## 1.0.134
 
 - eFilm (privacy glass) lights turn on at 100% from the Wall; other dimmable lights still start at 40%.
