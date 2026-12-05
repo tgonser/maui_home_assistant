@@ -847,4 +847,4 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
   bar (USL bar) and entry/stairs/halls/elevator (UP Sense stairs) go off when their own motion is quiet 15 min;
   powder/pantry/mudroom/utility/outside go off when all indoor motion is quiet 15 min. Bedroom suites (incl.
   Master) untouched until guest-room motion sensors (new UniFi, like BBQ/Bar — T2 installing Dec 4) are added.
-  eFilm lights are in the entry/stairs group, so they go off (frosted?) at night — confirm with T2.
+  eFilm lights are in the entry/stairs group and go off at night — off = privacy (frosted), T2 confirmed.
