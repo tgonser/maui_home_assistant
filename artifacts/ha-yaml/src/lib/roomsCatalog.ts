@@ -12,6 +12,7 @@ export type RoomDef = {
   climate?: string;
   shades?: string[];
   media?: string;
+  fan?: string;              // Modern Forms ceiling fan
   guest: boolean;            // false = owners only (master suite)
 };
 
@@ -21,8 +22,8 @@ export const ROOMS: RoomDef[] = [
   { id: "bar", name: "Bar", area: "Ground floor", lights: ["bar", "mud"], climate: "climate.bar", shades: ["cover.floor_1_bar_shade_group_1"], media: "media_player.great_room_tv_bsr", guest: true },
   { id: "entry", name: "Entry & stairs", area: "Ground floor", lights: ["entry", "stair"], guest: true },
   { id: "beach", name: "Beach suite", area: "Ground floor", lights: ["beach", "bath2"], climate: "climate.beach_room",
-    shades: ["cover.floor_1_bedroom_2_suite_bed_2_shade_group_1", "cover.floor_1_bedroom_2_suite_bed_2_bath_shade_group_1"], media: "media_player.beach_guest_bed", guest: true },
-  { id: "boardroom", name: "Boardroom suite", area: "Ground floor", lights: ["boardroom", "bath3"], climate: "climate.boardroom", guest: true },
+    shades: ["cover.floor_1_bedroom_2_suite_bed_2_shade_group_1", "cover.floor_1_bedroom_2_suite_bed_2_bath_shade_group_1"], media: "media_player.beach_guest_bed", fan: "fan.beach_fan", guest: true },
+  { id: "boardroom", name: "Boardroom suite", area: "Ground floor", lights: ["boardroom", "bath3"], climate: "climate.boardroom", fan: "fan.boardroom_fan", guest: true },
   { id: "molokini", name: "Molokini suite", area: "Upstairs", lights: ["molokini", "bath4"], climate: "climate.maui_bar",
     shades: ["cover.floor_2_bedroom_4_suite_bed_4_shade_group_1", "cover.floor_2_bedroom_4_suite_bed_4_bath_shade_group_1"], media: "media_player.molokini_guest_bed", guest: true },
   { id: "mauka", name: "Mauka suite", area: "Upstairs", lights: ["mauka", "bath5"], climate: "climate.upper_mauka",
@@ -30,8 +31,8 @@ export const ROOMS: RoomDef[] = [
   { id: "master", name: "Master suite", area: "Upstairs", lights: ["master", "mbath", "mwic"], climate: "climate.master_bed_2",
     shades: ["cover.floor_2_master_suite_master_bed_shade_group_1", "cover.floor_2_master_suite_master_bath_shade_group_1",
       "cover.floor_2_master_suite_master_bath_floor_2_master_suite_master_bath_shade_group_2", "cover.floor_2_master_suite_closets_floor_2_master_suite_closets_shade_group_1"],
-    media: "media_player.master_bed", guest: false },
-  { id: "sitting", name: "Master sitting", area: "Upstairs", lights: ["sitting"], climate: "climate.sitting", media: "media_player.master_sitting_room", guest: false },
+    media: "media_player.master_bed", fan: "fan.master_bed_fan", guest: false },
+  { id: "sitting", name: "Master sitting", area: "Upstairs", lights: ["sitting"], climate: "climate.sitting", media: "media_player.master_sitting_room", fan: "fan.master_sitting_fan", guest: false },
   { id: "ext_lanai", name: "Great Room lanai", area: "Outside", lights: ["ext_lanai"], media: "media_player.great_room_lanai", guest: true },
   { id: "ext_bbq", name: "BBQ", area: "Outside", lights: ["ext_bbq"], media: "media_player.bbq_lanai", guest: true },
   { id: "ext_master", name: "Master lanais", area: "Outside", lights: ["ext_master"], media: "media_player.master_lanai", guest: false },
@@ -101,4 +102,15 @@ export function parseRole(raw: string | null): TabletRole {
     if (v && v.kind === "guest" && GUEST_SUITE_IDS.includes(v.room)) return v;
   } catch { /* fall through */ }
   return { kind: "owner" };
+}
+
+/** Fan speed presets for the room screens (Modern Forms has 6 speeds). */
+export const FAN_SPEEDS: Array<{ label: string; pct: number }> = [
+  { label: "Low", pct: 33 }, { label: "Medium", pct: 67 }, { label: "High", pct: 100 },
+];
+/** Which preset a fan's current percentage falls in (null when off):
+ *  speeds 1–2 Low, 3–4 Medium, 5–6 High. */
+export function fanPreset(on: boolean, pct: number): string | null {
+  if (!on) return null;
+  return pct <= 40 ? "Low" : pct <= 70 ? "Medium" : "High";
 }

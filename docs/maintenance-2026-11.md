@@ -851,3 +851,6 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
 - **Dec 5 — Modern Forms fans added** (built-in `modern_forms`, local Wi-Fi): fan.beach_fan (192.168.1.146),
   fan.master_bed_fan (.125), fan.boardroom_fan (.45), fan.master_sitting_fan (.150). Devices renamed Beach /
   Master Bed / Boardroom / Master Sitting. Molokini and Mauka fans not seen on the network. Not yet on the Wall.
+- **Dec 5 (1.0.135):** fan controls on room screens (RoomDef.fan). Two new USL Motion sensors (Beach, Molokini —
+  T2) adopted Dec 4 but HA shows no motion entity yet (Protect setup not finished: no motion/tamper/sensitivity
+  entities). Once they report: add to Recent motion (automatic), night-off for those suites, and Molokini door AC.
