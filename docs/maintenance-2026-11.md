@@ -839,3 +839,7 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
   Spotify Connect devices seen at 4:58 PM: Back Yard, Beach Guest Bed, Master Bed, Master Sitting Room.
 - **Dec 2 (1.0.134):** eFilm lights (name contains "eFilm") turn on at 100% from the Wall — part-on leaves the
   glass cloudy. Everything else still comes on at 40%.
+- **Dec 4 — Bamboo light (Entry):** Enbrighten 1-Outlet Micro Plug (Matter, Wi-Fi, "enbrighten-2265"), added by T2
+  as switch.floor_1_entry_bamboo; shown as light.floor_1_entry_bamboo via Switch-as-X so it is in the Wall's
+  Entry & stairs lights. `maui_bamboo.yaml`: on at sunset; off after 9 PM once kitchen/sitting x2/bar/stairs
+  motion has been quiet 30 min; failsafe off 1 AM. The plug also reports power/energy.

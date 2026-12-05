@@ -1,0 +1,70 @@
+# =============================================================================
+# Maui Bamboo light (Entry) — "hippie bamboo" on an Enbrighten Matter plug
+# =============================================================================
+# switch.floor_1_entry_bamboo is shown as light.floor_1_entry_bamboo
+# (Switch-as-X helper), so it is part of the Entry & stairs lights on the Wall.
+#
+#   On at sunset.
+#   Off once everyone has gone to bed: after 9 PM, when the indoor motion
+#   sensors (kitchen, sitting room x2, bar, stairs) have all been quiet for
+#   30 minutes. Safety net: off at 1 AM.   (T2, Dec 4 2026)
+# =============================================================================
+
+automation:
+  - id: maui_bamboo_on_at_sunset
+    alias: Maui Bamboo On at Sunset
+    mode: single
+    triggers:
+      - trigger: sun
+        event: sunset
+    actions:
+      - action: light.turn_on
+        target:
+          entity_id: light.floor_1_entry_bamboo
+
+  - id: maui_bamboo_off_at_bedtime
+    alias: Maui Bamboo Off at Bedtime
+    mode: single
+    triggers:
+      # House quiet for 30 min…
+      - trigger: state
+        entity_id:
+          - binary_sensor.makena_alarm_zone_2       # Kitchen
+          - binary_sensor.makena_alarm_zone_5       # Sitting room (alarm)
+          - binary_sensor.usl_motion_sitting        # Sitting room
+          - binary_sensor.usl_motion_motion         # Bar
+          - binary_sensor.up_stair_motion_motion    # Stairs
+        to: "off"
+        for: { minutes: 30 }
+      # …checked again at 9 PM in case it was already quiet,
+      - trigger: time
+        at: "21:00:00"
+      # and a safety net.
+      - trigger: time
+        at: "01:00:00"
+        id: failsafe
+    conditions:
+      - condition: state
+        entity_id: light.floor_1_entry_bamboo
+        state: "on"
+      - condition: or
+        conditions:
+          - condition: trigger
+            id: failsafe
+          - condition: and
+            conditions:
+              - condition: time
+                after: "21:00:00"
+                before: "05:00:00"
+              # Every sensor off, and none changed in the last 30 minutes.
+              - condition: template
+                value_template: >-
+                  {% set s = expand('binary_sensor.makena_alarm_zone_2', 'binary_sensor.makena_alarm_zone_5',
+                                    'binary_sensor.usl_motion_sitting', 'binary_sensor.usl_motion_motion',
+                                    'binary_sensor.up_stair_motion_motion') %}
+                  {{ s | selectattr('state', 'eq', 'on') | list | count == 0
+                     and s | selectattr('last_changed', 'gt', now() - timedelta(minutes=30)) | list | count == 0 }}
+    actions:
+      - action: light.turn_off
+        target:
+          entity_id: light.floor_1_entry_bamboo
