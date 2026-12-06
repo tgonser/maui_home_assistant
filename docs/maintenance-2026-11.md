@@ -854,3 +854,7 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
 - **Dec 5 (1.0.135):** fan controls on room screens (RoomDef.fan). Two new USL Motion sensors (Beach, Molokini —
   T2) adopted Dec 4 but HA shows no motion entity yet (Protect setup not finished: no motion/tamper/sensitivity
   entities). Once they report: add to Recent motion (automatic), night-off for those suites, and Molokini door AC.
+- **Dec 5 — dew-point warning clears itself:** Beach was set to 65° at 3:21 PM (dew point 67.5°) then switched
+  off at 3:23, but the warning stayed. Phone push now carries a tag; new automation
+  `maui_dewpoint_setpoint_conflict_cleared` dismisses the HA notification and clears the phone notice when the
+  unit goes off or back to ≥ dew point. (Mauka at 67° was still a live conflict at 3:26.)
