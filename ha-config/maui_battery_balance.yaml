@@ -29,6 +29,14 @@
 #     boost and is returned to 10% by 3:30–3:45 PM.
 #   - Every change is written to the logbook ("Maui Battery Balance").
 #
+# System 2 daytime top-up (Dec 8 2026, input_boolean.maui_s2_topup_enabled)
+#   With the house lived in, System 2 carries ~2x System 1's load on less solar, never
+#   charges, and buys 20-30 kWh/day at the 5-9 PM rate. While on, from 9 AM to 3:30 PM
+#   System 2's reserve is held at input_number.maui_s2_topup_target (default 80%) until it
+#   gets there, so it charges from the grid at the daytime rate (~25c) instead of buying at
+#   73c in the evening and 49c overnight. The 3:30 PM stop and the safety resets above
+#   return it to 10%. "Bought during boost" now includes this deliberate daytime charging.
+
 # Base reserve is 10% (T2's setting from Nov 27 2026; was 20%). In a real outage the
 # SPAN panels shed non-essential loads, and storm prep fills to 100% before real storms.
 # To change it, edit `base_reserve` in both automations and the `> 10` checks in the sensors,
@@ -39,6 +47,20 @@ input_boolean:
   maui_balance_enabled:
     name: Maui Battery Balance enabled
     icon: mdi:scale-balance
+  # Dec 8 2026: daytime grid top-up of System 2 (see "System 2 daytime top-up" below).
+  maui_s2_topup_enabled:
+    name: Maui System 2 daytime top-up
+    icon: mdi:battery-charging-high
+
+input_number:
+  maui_s2_topup_target:
+    name: Maui System 2 top-up target
+    icon: mdi:battery-arrow-up
+    min: 20
+    max: 95
+    step: 5
+    unit_of_measurement: "%"
+    mode: box
 
 template:
   - binary_sensor:
@@ -94,6 +116,7 @@ template:
           {% set hm = now().strftime('%H:%M') %}
           {% if is_state('input_boolean.maui_storm_prep_active', 'on') or is_state('input_boolean.maui_storm_prep_pending', 'on') or is_state('sensor.gonser_4680_system_1_storm_watch_active', 'on') or is_state('sensor.4680_system_2_storm_watch_active', 'on') %}Paused (storm prep / Storm Watch)
           {%- elif not is_state('input_boolean.maui_balance_enabled', 'on') %}Off
+          {%- elif r2 > 10 and is_state('input_boolean.maui_s2_topup_enabled', 'on') and '09:00' <= hm < '15:30' %}Topping up System 2 to {{ r2 | int }}% (daytime rate)
           {%- elif r2 > 10 %}Boosting System 2 to {{ r2 | int }}%
           {%- elif r1 > 10 %}Boosting System 1 to {{ r1 | int }}%
           {%- elif '09:00' <= hm < '15:30' %}Watching (no boost needed)
@@ -193,10 +216,38 @@ automation:
       past_window: "{{ now().strftime('%H:%M') >= '15:30' }}"
       importing: "{{ is_state('binary_sensor.maui_house_importing', 'on') }}"
       data_ok: "{{ soc1 >= 0 and soc2 >= 0 and res1 >= 0 and res2 >= 0 }}"
+      topup_on: "{{ is_state('input_boolean.maui_s2_topup_enabled', 'on') }}"
+      topup_target: "{{ states('input_number.maui_s2_topup_target') | float(80) | round(0) | int }}"
     actions:
       - condition: template
         value_template: "{{ data_ok }}"
       - choose:
+          # ---- System 2 daytime top-up (Dec 8 2026) ------------------------------------
+          # Since the house is lived in, System 2's own loads use all its solar and it
+          # buys 20-30 kWh at the 5-9 PM peak rate (73c). Charging it from the grid by day
+          # (~25c) instead saves ~48c per kWh. Holds System 2's reserve at the target until
+          # it gets there; 3:30 PM and the safety resets put it back to 10% before the peak.
+          - conditions:
+              - condition: template
+                value_template: >-
+                  {{ topup_on and not past_window and soc2 < topup_target - 1 }}
+            sequence:
+              - if:
+                  - condition: template
+                    value_template: "{{ res2 < topup_target and ready2 }}"
+                then:
+                  - action: number.set_value
+                    target:
+                      entity_id: number.4680_system_2_backup_reserve
+                    data:
+                      value: "{{ topup_target }}"
+                  - action: logbook.log
+                    data:
+                      name: Maui Battery Balance
+                      entity_id: input_boolean.maui_s2_topup_enabled
+                      message: >-
+                        Daytime top-up: System 2 at {{ soc2 | round(0) }}%, reserve set to
+                        {{ topup_target }}% so it charges at the daytime rate for the evening.
           # ---- A boost is active on System 2: decide whether to stop it ----------------
           - conditions:
               - condition: template

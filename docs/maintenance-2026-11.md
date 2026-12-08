@@ -858,3 +858,11 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
   off at 3:23, but the warning stayed. Phone push now carries a tag; new automation
   `maui_dewpoint_setpoint_conflict_cleared` dismisses the HA notification and clears the phone notice when the
   unit goes off or back to ≥ dew point. (Mauka at 67° was still a live conflict at 3:26.)
+- **Dec 8 — System 2 daytime top-up + water heater schedule.** Since Dec 4 System 2 uses 84–124 kWh/day
+  (System 1 50–83) on 31–42 kWh of solar, never charges above ~16%, and buys 5–29 kWh/day at the 5–9 PM
+  rate; the balancer never starts because System 1 is never full/exporting. Added to the balancer:
+  `input_boolean.maui_s2_topup_enabled` + `input_number.maui_s2_topup_target` (80%) hold System 2's
+  reserve at the target 9 AM–3:30 PM so it charges at the daytime rate; existing 3:30/3:45/4:15/4:40
+  resets return it to 10%. New `maui_water_heater.yaml`: electric backup element (SPAN "Main House Solar
+  Water Heater", System 1 side) only 1–4 PM; helper off = always on. Recorder now keeps that circuit's
+  energy (needs a restart).

@@ -1,0 +1,60 @@
+# =============================================================================
+# Maui Water Heater — electric backup element only in the cheap afternoon window
+# =============================================================================
+#
+# Why (Dec 8 2026): the house has solar hot water; the electric element is only a
+# backup, but it was on all the time, so it reheated the tank overnight (49c/kWh) and
+# during the 5-9 PM peak (73c). The element is on SPAN circuit "Main House Solar
+# Water Heater" (System 1 side).
+#
+# What it does (while input_boolean.maui_water_heater_schedule is on)
+#   The circuit is ON 1:00-4:00 PM (daytime rate; the tank's own thermostat decides
+#   whether the element actually heats) and OFF the rest of the day. Re-checked every
+#   15 min and on restart, so a manual flip in the SPAN app is put back.
+#   Turn the helper off -> circuit stays ON all the time (the old behaviour).
+#   Leave the wall switch ON; Home Assistant does the scheduling.
+# If the tank ever runs cold: widen the window (change the two times below) or add a
+# short morning slot.
+# =============================================================================
+
+input_boolean:
+  maui_water_heater_schedule:
+    name: Maui water heater afternoon-only
+    icon: mdi:water-boiler-auto
+
+automation:
+  - id: maui_water_heater_schedule
+    alias: Maui Water Heater — afternoon-only element
+    mode: queued
+    triggers:
+      - trigger: time
+        at: "13:00:00"
+      - trigger: time
+        at: "16:00:00"
+      - trigger: time_pattern
+        minutes: "/15"
+      - trigger: homeassistant
+        event: start
+      - trigger: state
+        entity_id: input_boolean.maui_water_heater_schedule
+    variables:
+      sw: switch.span_panel_2_main_house_solar_water_heater_breaker
+      want_on: >-
+        {{ not is_state('input_boolean.maui_water_heater_schedule', 'on')
+           or '13:00' <= now().strftime('%H:%M') < '16:00' }}
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ states(sw) in ['on', 'off'] and (states(sw) == 'on') != want_on }}
+    actions:
+      - action: "switch.turn_{{ 'on' if want_on else 'off' }}"
+        target:
+          entity_id: "{{ sw }}"
+      - action: logbook.log
+        data:
+          name: Maui Water Heater
+          entity_id: input_boolean.maui_water_heater_schedule
+          message: >-
+            Electric element {{ 'on' if want_on else 'off' }}
+            ({{ 'schedule off — always on' if not is_state('input_boolean.maui_water_heater_schedule', 'on')
+                else ('1–4 PM window' if want_on else 'outside 1–4 PM') }}).

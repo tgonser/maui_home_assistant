@@ -28,6 +28,8 @@ recorder:
       - sensor.span_panel_current_power
       - sensor.span_panel_2_current_power
       - sensor.span_panel_3_current_power
+      # Dec 8 2026: track the water heater's electric element (see maui_water_heater.yaml).
+      - sensor.span_panel_2_main_house_solar_water_heater_consumed_energy
   exclude:
     entity_globs:
       - sensor.span_panel*
