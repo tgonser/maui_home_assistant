@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.138
+
+- House map: Boardroom slider on the right wall; lift-up wall stays at the bottom.
+
 ## 1.0.137
 
 - House map: Boardroom doors moved to the right walls (lift-up wall at the bottom, slider at the top).
