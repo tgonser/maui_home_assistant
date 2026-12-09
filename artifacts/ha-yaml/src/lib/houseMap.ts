@@ -72,8 +72,8 @@ export const FLOORS: MapFloor[] = [
       v(1430, 265, 340, "binary_sensor.makena_alarm_zone_11", undefined, "door"),
       v(1200, 905, 1000, "binary_sensor.makena_alarm_zone_7", undefined, "door"),
       v(700, 1130, 1290, "binary_sensor.makena_alarm_zone_9", ["climate.beach_room"]), // Beach (Bed 2) slider
-      v(1450, 1130, 1290, "binary_sensor.makena_alarm_zone_19", ["climate.boardroom"]), // Boardroom lift-up wall
-      hz(1300, 1265, 1440, "binary_sensor.makena_alarm_zone_12", ["climate.boardroom"]), // Boardroom slider (Dec 8 2026)
+      hz(1300, 1265, 1440, "binary_sensor.makena_alarm_zone_19", ["climate.boardroom"]), // Boardroom lift-up wall (T2, Dec 8 2026)
+      hz(1100, 1220, 1440, "binary_sensor.makena_alarm_zone_12", ["climate.boardroom"]), // Boardroom slider, opposite side
       v(830, 1330, 1415, undefined, undefined, "door"),
       hz(1420, 1165, 1245, undefined, undefined, "door"),
     ],

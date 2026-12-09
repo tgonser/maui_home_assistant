@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.137
+
+- House map: Boardroom doors moved to the right walls (lift-up wall at the bottom, slider at the top).
+
 ## 1.0.136
 
 - House map: the Boardroom sliding door (alarm zone 12) now shows when open, alongside the lift-up wall.
