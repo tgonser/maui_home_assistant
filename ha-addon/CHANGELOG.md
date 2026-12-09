@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.136
+
+- House map: the Boardroom sliding door (alarm zone 12) now shows when open, alongside the lift-up wall.
+
 ## 1.0.135
 
 - Ceiling fans on the room screens (Beach, Boardroom, Master suite, Master sitting): on/off plus Low / Medium / High.
