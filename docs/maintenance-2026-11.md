@@ -879,3 +879,8 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
 - **Dec 9 — night path lights 10 PM–6 AM.** UI automation "Night Motion - Sitting" (id 1773363010744,
   blueprint night_motion_lights.yaml, binary_sensor.usl_motion_sitting → light.sitting_lights at 20% for 5 min)
   window changed from midnight–7 AM to 10 PM–6 AM. Slider nudges count bedroom sliders only (zones 9, 12, 19).
+- **Dec 9 — guest-room motion sensors live.** `binary_sensor.usl_beach_motion`, `usl_molokini_motion`,
+  `usl_motion_mauka_motion` (tested by T2 3:47–3:51 PM). Night-off now turns off the Beach (bedroom_2),
+  Molokini (bedroom_4) and Mauka (bedroom_5) suites after 30 quiet minutes; Auto Presence counts them; Wall
+  labels them Beach / Molokini / Mauka. Kitchen night light (island pendants 20%, zone 2, 10 PM–6 AM) and BBQ path
+  (after dark, camera keeps on, manual lights left alone; old `automation.bbq_path` disabled) added.

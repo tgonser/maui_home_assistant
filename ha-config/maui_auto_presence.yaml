@@ -34,6 +34,9 @@ triggers:
       - binary_sensor.usl_motion_motion
       - binary_sensor.makena_alarm_zone_2    # EyezOn: kitchen motion
       - binary_sensor.makena_alarm_zone_5    # EyezOn: sitting room motion
+      - binary_sensor.usl_beach_motion       # UniFi, Dec 9 2026
+      - binary_sensor.usl_molokini_motion
+      - binary_sensor.usl_motion_mauka_motion
   - trigger: state
     entity_id: device_tracker.temp
     from: home
@@ -53,6 +56,9 @@ variables:
     - binary_sensor.usl_motion_motion
     - binary_sensor.makena_alarm_zone_2      # EyezOn: kitchen motion
     - binary_sensor.makena_alarm_zone_5      # EyezOn: sitting room motion
+    - binary_sensor.usl_beach_motion
+    - binary_sensor.usl_molokini_motion
+    - binary_sensor.usl_motion_mauka_motion
   has_recent_motion: >-
     {% set cutoff = now().timestamp() - 3600 %}
     {{ expand(motion_sensors) | map(attribute='last_changed')

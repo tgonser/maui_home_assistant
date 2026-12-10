@@ -15,6 +15,8 @@ export function friendlyName(s: HAState): string {
 export function motionSensorLabel(name: string): string {
   const cleaned = name
     .replace(/^USL-Motion_/i, "")
+    .replace(/^USL(?:\s*-?\s*Motion)?\s*-\s*/i, "") // "USL - Molokini", "USL Motion - Mauka"
+    .replace(/^USL-(?=\w)/i, "") // "USL-Beach"
     .replace(/^UP sense\s*-\s*/i, "")
     .replace(/^MOTION\s+/i, "")
     .replace(/\s*Motion\s*$/i, "")

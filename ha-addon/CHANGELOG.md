@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.144
+
+- Recent motion: the new Beach, Molokini and Mauka room sensors show with short names.
+
 ## 1.0.143
 
 - House-wide notices on every tablet (owner and guest): "good time to open the sliders" in the evening and "time to close the sliders" in the morning, shown for 90 minutes; tap OK to dismiss on that tablet.
