@@ -3,7 +3,7 @@
 # (maui_molokini_night_path.yaml): low path lights to the bathroom at 20% on the
 # suite's own motion sensor, 10 PM–6 AM, off after 5 quiet minutes. Only lights that
 # are off are switched on; anything a guest turned up is left alone. (T2, Dec 9 2026)
-#   Beach: suite hall downlights at 5% + bath toe kick at 44% (T2's levels). The toe kick's HA id is
+#   Beach: hall downlights 5%, bath toe kick 44%, bath WC linear 20% (T2's levels). The toe kick's HA id is
 #     light.floor_1_exterior_bed_2_ext_sconces (Lutron name "Bed 2 Bath Toe Kick" —
 #     ids got mixed up in the Lutron import; confirmed by T2 Dec 9 2026).
 #   Mauka: bath toe kick (the suite has no hall light).
@@ -22,10 +22,12 @@ automation:
         after: "22:00:00"
         before: "06:00:00"
     variables:
-      # T2's levels (Dec 9 2026): hall downlights 5%, bath toe kick 44%.
+      # T2's levels, set by hand in the room (Dec 9 2026): hall downlights 5%,
+      # bath toe kick 44%, bath WC linear 20%.
       levels:
         light.floor_1_bedroom_2_suite_bed_2_hall_downlights: 5
         light.floor_1_exterior_bed_2_ext_sconces: 44
+        light.floor_1_bedroom_3_suite_bed_3_bath_vanity_linear: 20
       # Off, or on at (about) our own level — anything else was set by a guest.
       mine: >-
         {% set ns = namespace(ids=[]) %}
