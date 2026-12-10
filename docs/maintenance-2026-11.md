@@ -891,3 +891,6 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
 - **Dec 10 — Bar/Molokini thermostats swapped back.** Wall displays (T2, 5:03 AM): Molokini 77° = `climate.bar`
   (Honeywell name "Molokini"), Bar 74° = `climate.maui_bar` ("Maui-Bar"). Swapped every reference in door-AC pause,
   solar-aware climate (YAML + generated JSON + live automation), and the Wall (climateZones, houseMap, roomsCatalog).
+
+## 2026-12-10 — Fan reset to Auto
+- New `ha-config/maui_fan_reset.yaml`: at 5 PM and 10 PM any thermostat whose fan is not Auto is set back to Auto (fan "On" runs even with the system Off, and no automation touched the fan switch).

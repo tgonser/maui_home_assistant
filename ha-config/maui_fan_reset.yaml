@@ -1,0 +1,37 @@
+# Fan reset — put any thermostat left on fan "On" (or "Circulate") back to Auto.
+#
+# Why: the automations only change mode and temperature, never the fan switch.
+# On Honeywell thermostats fan "On" keeps blowing even when the system is Off,
+# so a fan someone switched on during the day would otherwise run for days.
+# Runs at 5 PM (start of the expensive peak) and 10 PM (bedtime).
+
+automation:
+  - id: maui_fan_reset_to_auto
+    alias: "Maui - Fan reset to Auto (5 PM and 10 PM)"
+    description: "Sets any thermostat whose fan is not on Auto back to Auto."
+    mode: single
+    triggers:
+      - trigger: time
+        at: "17:00:00"
+      - trigger: time
+        at: "22:00:00"
+    variables:
+      targets: >-
+        {{ states.climate
+           | selectattr('attributes.fan_mode', 'defined')
+           | rejectattr('state', 'in', ['unavailable', 'unknown'])
+           | rejectattr('attributes.fan_mode', 'eq', 'auto')
+           | map(attribute='entity_id') | list }}
+    conditions:
+      - condition: template
+        value_template: "{{ targets | count > 0 }}"
+    actions:
+      - action: climate.set_fan_mode
+        target:
+          entity_id: "{{ targets }}"
+        data:
+          fan_mode: auto
+      - action: logbook.log
+        data:
+          name: "Fan reset"
+          message: "Set fan back to Auto: {{ targets | join(', ') }}"
