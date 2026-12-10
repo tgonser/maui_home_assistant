@@ -876,3 +876,6 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
   74; rest good 77, strong 76, excellent 75; dew floor still applies). Solar-aware climate now uses the Fair row instead
   of Good/Strong/Excellent while the System 2 top-up runs and System 2 < 50% (`battery_first`). Auto Presence no longer
   goes to Vacation while T2's phone is home.
+- **Dec 9 — night path lights 10 PM–6 AM.** UI automation "Night Motion - Sitting" (id 1773363010744,
+  blueprint night_motion_lights.yaml, binary_sensor.usl_motion_sitting → light.sitting_lights at 20% for 5 min)
+  window changed from midnight–7 AM to 10 PM–6 AM. Slider nudges count bedroom sliders only (zones 9, 12, 19).
