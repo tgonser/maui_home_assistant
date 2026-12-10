@@ -11,7 +11,7 @@
 # sensor.maui_door_paused_climates, so it never turns a paused AC back on.
 #
 # Doors → thermostats:
-#   Bar slider (alarm zone 6)                         → climate.bar
+#   Bar slider (alarm zone 6)                         → climate.maui_bar
 #   Boardroom slider (zone 12) / lift-up wall (zone 19) → climate.boardroom
 #   Great Room slider (zone 18) / Kitchen slider (17) → climate.atrium + climate.kitchen
 #     (one open space — either door pauses both, T2 Nov 23)
@@ -70,7 +70,7 @@ template:
         state: >-
           {% set ns = namespace(out=[]) %}
           {% if is_state('input_boolean.maui_door_pause_enabled', 'on') %}
-            {% if is_state('binary_sensor.maui_door_open_bar', 'on') %}{% set ns.out = ns.out + ['climate.bar'] %}{% endif %}
+            {% if is_state('binary_sensor.maui_door_open_bar', 'on') %}{% set ns.out = ns.out + ['climate.maui_bar'] %}{% endif %}
             {% if is_state('binary_sensor.maui_door_open_boardroom', 'on') %}{% set ns.out = ns.out + ['climate.boardroom'] %}{% endif %}
             {% if is_state('binary_sensor.maui_door_open_beach', 'on') %}{% set ns.out = ns.out + ['climate.beach_room'] %}{% endif %}
             {% if is_state('binary_sensor.maui_door_open_great_room', 'on') %}{% set ns.out = ns.out + ['climate.atrium', 'climate.kitchen'] %}{% endif %}
@@ -80,7 +80,7 @@ template:
           climates: >-
             {% set ns = namespace(out=[]) %}
             {% if is_state('input_boolean.maui_door_pause_enabled', 'on') %}
-              {% if is_state('binary_sensor.maui_door_open_bar', 'on') %}{% set ns.out = ns.out + ['climate.bar'] %}{% endif %}
+              {% if is_state('binary_sensor.maui_door_open_bar', 'on') %}{% set ns.out = ns.out + ['climate.maui_bar'] %}{% endif %}
               {% if is_state('binary_sensor.maui_door_open_boardroom', 'on') %}{% set ns.out = ns.out + ['climate.boardroom'] %}{% endif %}
               {% if is_state('binary_sensor.maui_door_open_beach', 'on') %}{% set ns.out = ns.out + ['climate.beach_room'] %}{% endif %}
               {% if is_state('binary_sensor.maui_door_open_great_room', 'on') %}{% set ns.out = ns.out + ['climate.atrium', 'climate.kitchen'] %}{% endif %}

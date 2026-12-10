@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.154
+
+- Bar and Molokini thermostats were swapped after the re-pairing: the Wall now controls the right one in each room (climate.maui_bar = Bar, climate.bar = Molokini; checked against the wall displays).
+
 ## 1.0.153
 
 - Room light lists in walking order: the room first (downlights, cove), then hall, bath (downlights, vanity, WC, toe kick), outside, closet. A suite's cove shows as "Bed cove".

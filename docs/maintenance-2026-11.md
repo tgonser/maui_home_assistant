@@ -888,3 +888,6 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
   `light.floor_1_exterior_floor_1_exterior_color_niche_right/_left` (left was `switch.floor_1_exterior_zone_12`).
   Wall 1.0.151 groups them as "Color niches"; the Maui island light (`light.floor_1_equipment_utility_…_maui_island_lts`)
   as "Maui island"; gable lights = "Entry lanai". Mixed-up Lutron ids handled in `LIGHT_FIXUPS` (houseMap.ts).
+- **Dec 10 — Bar/Molokini thermostats swapped back.** Wall displays (T2, 5:03 AM): Molokini 77° = `climate.bar`
+  (Honeywell name "Molokini"), Bar 74° = `climate.maui_bar` ("Maui-Bar"). Swapped every reference in door-AC pause,
+  solar-aware climate (YAML + generated JSON + live automation), and the Wall (climateZones, houseMap, roomsCatalog).

@@ -8,12 +8,12 @@ import { FLOORS } from "./houseMap.ts";
 export const ZONES: Array<{ id: string; name: string; where: string }> = [
   { id: "climate.kitchen", name: "Kitchen", where: "Ground" },
   { id: "climate.atrium", name: "Great Room", where: "Ground" },
-  { id: "climate.bar", name: "Bar", where: "Ground" },
+  { id: "climate.maui_bar", name: "Bar", where: "Ground" },
   { id: "climate.beach_room", name: "Beach", where: "Ground" },
   { id: "climate.boardroom", name: "Boardroom", where: "Ground" },
   { id: "climate.master_bed_2", name: "Master", where: "Upstairs" },
   { id: "climate.sitting", name: "Sitting", where: "Upstairs" },
-  { id: "climate.maui_bar", name: "Molokini", where: "Upstairs" },
+  { id: "climate.bar", name: "Molokini", where: "Upstairs" },
   { id: "climate.upper_mauka", name: "Mauka", where: "Upstairs" },
 ];
 

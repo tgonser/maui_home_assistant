@@ -19,7 +19,7 @@
 #      Groups:  master  = climate.master_bed_2
 #               sitting = climate.sitting
 #               rest    = climate.boardroom, climate.beach_room,
-#                         climate.upper_mauka, climate.maui_bar (Molokini)
+#                         climate.upper_mauka, climate.bar (Molokini)
 #      Atrium / Bar / Kitchen (open-air rooms) are excluded from the matrix
 #      in Owners Home / Visitors (doors open), but in Vacation the doors are
 #      closed, so they follow the rest-group target.
@@ -190,7 +190,7 @@ actions:
       for_each:
         - climate.boardroom
         - climate.beach_room
-        - climate.maui_bar
+        - climate.bar
         - climate.upper_mauka
       sequence:
         # Door open (maui_door_ac.yaml): leave this AC off until the door closes.
@@ -251,7 +251,7 @@ actions:
       - repeat:
           for_each:
             - climate.atrium
-            - climate.bar
+            - climate.maui_bar
             - climate.kitchen
           sequence:
             # Door open (maui_door_ac.yaml): leave this AC off until the door closes.
@@ -286,7 +286,7 @@ actions:
       - repeat:
           for_each:
             - climate.atrium
-            - climate.bar
+            - climate.maui_bar
             - climate.kitchen
           sequence:
             - condition: template
@@ -320,8 +320,8 @@ variables:
   # Rooms usually open to the outside — forced OFF during peak (see below).
   openair_rooms:
     - climate.atrium
-    - climate.bar
     - climate.maui_bar
+    - climate.bar
     - climate.kitchen
   # Dew-point minimum setpoint (the floor) and infiltration hold flag.
   dew_floor: '{{ states(''sensor.maui_dew_point_setpoint_floor'') | int(78) }}'

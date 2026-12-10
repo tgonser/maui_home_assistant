@@ -72,7 +72,7 @@ export const FLOORS: MapFloor[] = [
     doors: [
       hz(540, 760, 1040, "binary_sensor.makena_alarm_zone_17", GREAT_PAUSE),
       v(700, 560, 1090, "binary_sensor.makena_alarm_zone_18", GREAT_PAUSE),
-      v(1075, 360, 540, "binary_sensor.makena_alarm_zone_6", ["climate.bar"]),
+      v(1075, 360, 540, "binary_sensor.makena_alarm_zone_6", ["climate.maui_bar"]),
       v(1430, 265, 340, "binary_sensor.makena_alarm_zone_11", undefined, "door"),
       v(1200, 905, 1000, "binary_sensor.makena_alarm_zone_7", undefined, "door"),
       v(700, 1130, 1290, "binary_sensor.makena_alarm_zone_9", ["climate.beach_room"]), // Beach (Bed 2) slider
@@ -110,7 +110,7 @@ export const FLOORS: MapFloor[] = [
     ],
     doors: [
       hz(545, 640, 930), v(595, 570, 780), v(965, 270, 400), v(1230, 590, 760),
-      v(595, 1150, 1290, undefined, ["climate.maui_bar"]),
+      v(595, 1150, 1290, undefined, ["climate.bar"]),
       v(1335, 1130, 1300, undefined, ["climate.upper_mauka"]),
       v(860, 1340, 1410, undefined, undefined, "door"),
     ],
@@ -192,10 +192,10 @@ export function lightGroup(entityId: string): string | null {
 }
 
 export const ROOM_CLIMATE: Record<string, string> = {
-  kitchen: "climate.kitchen", great: "climate.atrium", bar: "climate.bar",
+  kitchen: "climate.kitchen", great: "climate.atrium", bar: "climate.maui_bar",
   beach: "climate.beach_room", boardroom: "climate.boardroom",
   master: "climate.master_bed_2", sitting: "climate.sitting",
-  molokini: "climate.maui_bar", mauka: "climate.upper_mauka",
+  molokini: "climate.bar", mauka: "climate.upper_mauka",
 };
 
 export const ROOM_MEDIA: Record<string, string> = {

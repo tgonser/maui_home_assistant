@@ -37,7 +37,7 @@ triggers:
       - climate.boardroom
       - climate.beach_room
       - climate.upper_mauka
-      - climate.maui_bar   # Molokini (added Nov 23)
+      - climate.maui_bar   # Bar (thermostat named "Maui-Bar"; climate.bar is Molokini — Dec 10 2026)
 conditions:
   # Only real changes to the mode or target temperature (ignore sensor
   # updates like current_temperature).
