@@ -1,0 +1,102 @@
+# =============================================================================
+# Maui Slider Nudge — phone reminders to open the sliders on cool evenings and
+# close them when the morning warms up (T2, Dec 9 2026)
+# =============================================================================
+# Night air in Mākena is often 68–70°F, cheaper and better than AC. Each sends at
+# most once a day, only in Owners Home / Visitors.
+#   Evening (5–11 PM): outside is 4°F+ cooler than the average indoor room,
+#     outside is 76°F or less, and every slider is closed.
+#   Morning (6:30 AM–noon): a slider is open and outside has warmed to within 1°F
+#     of inside (or is 77°F+), so the open sliders are now letting heat in.
+# Outside = Makena 4 weather station; inside = average of the Maui AC rooms.
+# =============================================================================
+
+template:
+  - sensor:
+      - name: Maui Indoor Average Temperature
+        unique_id: maui_indoor_avg_temp
+        unit_of_measurement: "°F"
+        device_class: temperature
+        state_class: measurement
+        state: >-
+          {% set ids = ['climate.master_bed_2','climate.sitting','climate.atrium','climate.kitchen',
+                        'climate.beach_room','climate.boardroom','climate.upper_mauka','climate.bar','climate.maui_bar'] %}
+          {% set t = expand(ids) | map(attribute='attributes.current_temperature')
+                     | reject('none') | map('float', 0) | select('gt', 40) | list %}
+          {{ (t | sum / t | count) | round(1) if t | count else none }}
+        availability: >-
+          {{ expand(['climate.master_bed_2','climate.sitting','climate.beach_room','climate.boardroom'])
+             | map(attribute='attributes.current_temperature') | reject('none') | list | count > 0 }}
+      - name: Maui Sliders Open
+        unique_id: maui_sliders_open
+        icon: mdi:door-sliding-open
+        # Count of open sliders / big doors (alarm zones).
+        state: >-
+          {{ expand(['binary_sensor.makena_alarm_zone_6','binary_sensor.makena_alarm_zone_9',
+                     'binary_sensor.makena_alarm_zone_12','binary_sensor.makena_alarm_zone_17',
+                     'binary_sensor.makena_alarm_zone_18','binary_sensor.makena_alarm_zone_19'])
+             | selectattr('state','eq','on') | list | count }}
+
+automation:
+  - id: maui_slider_nudge_open
+    alias: Maui Slider Nudge — open (evening)
+    mode: single
+    triggers:
+      - trigger: time_pattern
+        minutes: "/10"
+    conditions:
+      - condition: time
+        after: "17:00:00"
+        before: "23:00:00"
+      - condition: state
+        entity_id: input_select.maui_house_mode
+        state: ["Owners Home", "Visitors"]
+      - condition: template
+        value_template: >-
+          {% set o = states('sensor.makena_4_temperature') | float(none) %}
+          {% set i = states('sensor.maui_indoor_average_temperature') | float(none) %}
+          {% set last = this.attributes.last_triggered %}
+          {{ o is not none and i is not none and o <= i - 4 and o <= 76
+             and states('sensor.maui_sliders_open') | int(0) == 0
+             and (last is none or (last | as_local).date() != now().date()) }}
+    actions:
+      - action: notify.mobile_app_temp
+        continue_on_error: true
+        data:
+          title: "Good time to open the sliders"
+          message: >-
+            It's {{ states('sensor.makena_4_temperature') | float | round(0) | int }}° outside and about
+            {{ states('sensor.maui_indoor_average_temperature') | float | round(0) | int }}° inside.
+            Open rooms pause their AC automatically.
+
+  - id: maui_slider_nudge_close
+    alias: Maui Slider Nudge — close (morning)
+    mode: single
+    triggers:
+      - trigger: time_pattern
+        minutes: "/10"
+    conditions:
+      - condition: time
+        after: "06:30:00"
+        before: "12:00:00"
+      - condition: state
+        entity_id: input_select.maui_house_mode
+        state: ["Owners Home", "Visitors"]
+      - condition: template
+        value_template: >-
+          {% set o = states('sensor.makena_4_temperature') | float(none) %}
+          {% set i = states('sensor.maui_indoor_average_temperature') | float(none) %}
+          {% set last = this.attributes.last_triggered %}
+          {{ o is not none and i is not none and (o >= i - 1 or o >= 77)
+             and states('sensor.maui_sliders_open') | int(0) > 0
+             and (last is none or (last | as_local).date() != now().date()) }}
+    actions:
+      - action: notify.mobile_app_temp
+        continue_on_error: true
+        data:
+          title: "Time to close the sliders"
+          message: >-
+            It's warmed up to {{ states('sensor.makena_4_temperature') | float | round(0) | int }}° outside
+            (about {{ states('sensor.maui_indoor_average_temperature') | float | round(0) | int }}° inside), and
+            {{ states('sensor.maui_sliders_open') }} slider{{ '' if states('sensor.maui_sliders_open') | int(0) == 1 else 's' }}
+            {{ 'is' if states('sensor.maui_sliders_open') | int(0) == 1 else 'are' }} still open.
