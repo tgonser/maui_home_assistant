@@ -1,0 +1,104 @@
+# =============================================================================
+# Maui Beach & Mauka Night Paths — same as the Molokini night path
+# (maui_molokini_night_path.yaml): low path lights to the bathroom at 20% on the
+# suite's own motion sensor, 10 PM–6 AM, off after 5 quiet minutes. Only lights that
+# are off are switched on; anything a guest turned up is left alone. (T2, Dec 9 2026)
+#   Beach: suite hall downlights + bath WC linear (Lutron calls it "Bed 2 Bath WC
+#     LINEAR"; its HA id says bedroom_3 — a naming mix-up in the Lutron import).
+#   Mauka: bath toe kick (the suite has no hall light).
+# =============================================================================
+
+automation:
+  - id: maui_beach_night_path
+    alias: Maui Beach Night Path
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.usl_beach_motion
+        to: "on"
+    conditions:
+      - condition: time
+        after: "22:00:00"
+        before: "06:00:00"
+    variables:
+      path:
+        - light.floor_1_bedroom_2_suite_bed_2_hall_downlights
+        - light.floor_1_bedroom_3_suite_bed_3_bath_vanity_linear
+      # Off, or on at our own low level (20% ≈ brightness 51).
+      mine: >-
+        {{ path | select('is_state', 'off') | list
+           + (expand(path) | selectattr('state', 'eq', 'on')
+              | selectattr('attributes.brightness', 'defined')
+              | selectattr('attributes.brightness', 'le', 60) | map(attribute='entity_id') | list) }}
+    actions:
+      - condition: template
+        value_template: "{{ mine | count > 0 }}"
+      - action: light.turn_on
+        target:
+          entity_id: "{{ mine }}"
+        data:
+          brightness_pct: 20
+      - wait_for_trigger:
+          - trigger: state
+            entity_id: binary_sensor.usl_beach_motion
+            to: "off"
+            for:
+              minutes: 5
+        timeout:
+          minutes: 30
+      - variables:
+          still_mine: >-
+            {{ expand(mine) | selectattr('state', 'eq', 'on')
+               | selectattr('attributes.brightness', 'defined')
+               | selectattr('attributes.brightness', 'le', 60) | map(attribute='entity_id') | list }}
+      - condition: template
+        value_template: "{{ still_mine | count > 0 }}"
+      - action: light.turn_off
+        target:
+          entity_id: "{{ still_mine }}"
+  - id: maui_mauka_night_path
+    alias: Maui Mauka Night Path
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.usl_motion_mauka_motion
+        to: "on"
+    conditions:
+      - condition: time
+        after: "22:00:00"
+        before: "06:00:00"
+    variables:
+      path:
+        - light.floor_2_bedroom_5_suite_bed_5_bath_toe_kick
+      # Off, or on at our own low level (20% ≈ brightness 51).
+      mine: >-
+        {{ path | select('is_state', 'off') | list
+           + (expand(path) | selectattr('state', 'eq', 'on')
+              | selectattr('attributes.brightness', 'defined')
+              | selectattr('attributes.brightness', 'le', 60) | map(attribute='entity_id') | list) }}
+    actions:
+      - condition: template
+        value_template: "{{ mine | count > 0 }}"
+      - action: light.turn_on
+        target:
+          entity_id: "{{ mine }}"
+        data:
+          brightness_pct: 20
+      - wait_for_trigger:
+          - trigger: state
+            entity_id: binary_sensor.usl_motion_mauka_motion
+            to: "off"
+            for:
+              minutes: 5
+        timeout:
+          minutes: 30
+      - variables:
+          still_mine: >-
+            {{ expand(mine) | selectattr('state', 'eq', 'on')
+               | selectattr('attributes.brightness', 'defined')
+               | selectattr('attributes.brightness', 'le', 60) | map(attribute='entity_id') | list }}
+      - condition: template
+        value_template: "{{ still_mine | count > 0 }}"
+      - action: light.turn_off
+        target:
+          entity_id: "{{ still_mine }}"
