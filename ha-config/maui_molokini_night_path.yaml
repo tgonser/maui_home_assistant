@@ -1,0 +1,59 @@
+# =============================================================================
+# Maui Molokini Night Path — low path lights to the bathroom on motion, 10 PM–6 AM
+# (T2, Dec 9 2026; same idea as the master suite's sitting-room path)
+# =============================================================================
+# Sensor: binary_sensor.usl_molokini_motion (UniFi, in the Molokini bedroom).
+# Lights: the suite hall downlights and the bath toe kicks at 20% — not the bed
+# lights, so turning over in bed doesn't light the bed. Only switches on lights that
+# are off, and only switches off lights still at its own low level (anything a guest
+# turned up is left alone). Off after 5 quiet minutes.
+# =============================================================================
+
+automation:
+  - id: maui_molokini_night_path
+    alias: Maui Molokini Night Path
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.usl_molokini_motion
+        to: "on"
+    conditions:
+      - condition: time
+        after: "22:00:00"
+        before: "06:00:00"
+    variables:
+      path:
+        - light.floor_2_bedroom_4_suite_bed_4_hall_downlights
+        - light.floor_2_bedroom_4_suite_bed_4_bath_toe_kicks
+      # Off, or on at our own low level (20% ≈ brightness 51).
+      mine: >-
+        {{ path | select('is_state', 'off') | list
+           + (expand(path) | selectattr('state', 'eq', 'on')
+              | selectattr('attributes.brightness', 'defined')
+              | selectattr('attributes.brightness', 'le', 60) | map(attribute='entity_id') | list) }}
+    actions:
+      - condition: template
+        value_template: "{{ mine | count > 0 }}"
+      - action: light.turn_on
+        target:
+          entity_id: "{{ mine }}"
+        data:
+          brightness_pct: 20
+      - wait_for_trigger:
+          - trigger: state
+            entity_id: binary_sensor.usl_molokini_motion
+            to: "off"
+            for:
+              minutes: 5
+        timeout:
+          minutes: 30
+      - variables:
+          still_mine: >-
+            {{ expand(mine) | selectattr('state', 'eq', 'on')
+               | selectattr('attributes.brightness', 'defined')
+               | selectattr('attributes.brightness', 'le', 60) | map(attribute='entity_id') | list }}
+      - condition: template
+        value_template: "{{ still_mine | count > 0 }}"
+      - action: light.turn_off
+        target:
+          entity_id: "{{ still_mine }}"
