@@ -40,8 +40,8 @@ const num = (s: PoolState | undefined): number | null => {
   return s.state === "" || !Number.isFinite(n) ? null : n;
 };
 
-export type SpeedButton = { label: "Low" | "Medium" | "High"; id: string };
-export type PumpView = { key: string; name: string; id: string; on: boolean; available: boolean; speed: number | null; watts: number | null; label: string; speeds: SpeedButton[] };
+export type SpeedButton = { label: "Low" | "Medium" | "High"; id: string; pct: number | null; active: boolean };
+export type PumpView = { key: string; name: string; id: string; on: boolean; available: boolean; speed: number | null; rpm: number | null; watts: number | null; label: string; speeds: SpeedButton[] };
 
 export function pumpViews(states: PoolStates): PumpView[] {
   const out: PumpView[] = [];
@@ -51,18 +51,27 @@ export function pumpViews(states: PoolStates): PumpView[] {
     const st = states.get(id)!;
     const on = st.state === "on";
     const available = st.state === "on" || st.state === "off";
-    const speed = on && p.speed ? num(states.get(poolId(states, "number", p.speed) ?? "")) : null;
+    const speedSt = p.speed ? states.get(poolId(states, "number", p.speed) ?? "") : undefined;
+    const speed = on ? num(speedSt) : null;
+    const rpmRaw = Number(speedSt?.attributes.omni_current_rpm);
+    const rpm = on && Number.isFinite(rpmRaw) && rpmRaw > 0 ? rpmRaw : null;
     const watts = on && p.power ? num(states.get(poolId(states, "sensor", p.power) ?? "")) : null;
     const bits = [on ? "On" : available ? "Off" : "Not reporting"];
-    if (speed != null && speed > 0) bits.push(`${Math.round(speed)}%`);
+    if (rpm != null) bits.push(`${Math.round(rpm)} RPM`);
+    else if (speed != null && speed > 0) bits.push(`${Math.round(speed)}%`);
     if (watts != null && watts > 0) bits.push(`${Math.round(watts)} W`);
     // Low / Medium / High presets (the same three as the Hayward app) are button entities.
-    const speeds: SpeedButton[] = [];
+    let speeds: SpeedButton[] = [];
     for (const [label, sfx] of [["Low", "low"], ["Medium", "medium"], ["High", "high"]] as const) {
       const bid = poolId(states, "button", `${p.sw}_${sfx}_speed`);
-      if (bid) speeds.push({ label, id: bid });
+      if (!bid) continue;
+      const pv = Number(states.get(bid)!.attributes.speed);
+      const pct = Number.isFinite(pv) && pv > 0 ? pv : null;
+      speeds.push({ label, id: bid, pct, active: on && pct != null && speed != null && Math.round(speed) === Math.round(pct) });
     }
-    out.push({ key: p.key, name: p.name, id, on, available, speed, watts, label: bits.join(" · "), speeds });
+    // A pump whose Low equals its Medium (e.g. edge pump minimum 50%) shows just Medium.
+    speeds = speeds.filter((b, i) => !(b.pct != null && speeds.some((o, j) => j > i && o.pct === b.pct)));
+    out.push({ key: p.key, name: p.name, id, on, available, speed, rpm, watts, label: bits.join(" · "), speeds });
   }
   return out;
 }

@@ -29,15 +29,17 @@ test("only switched-on schedules are listed, earliest first", () => {
 
 test("pumps show speed and power only while running", () => {
   const st = mk([
-    [`switch.${P}pool_pool_filter`, "on"], [`number.${P}pool_pool_filter_speed`, "47"], [`sensor.${P}pool_pool_filter_power`, "233"],
+    [`switch.${P}pool_pool_filter`, "on"], [`number.${P}pool_pool_filter_speed`, "50", { omni_current_rpm: 1600 }], [`sensor.${P}pool_pool_filter_power`, "233"],
     [`switch.${P}spa_spa_pump`, "off"], [`sensor.${P}spa_spa_pump_power`, "0"],
-    [`button.${P}pool_pool_filter_low_speed`, "unknown"], [`button.${P}pool_pool_filter_high_speed`, "unknown"],
+    [`button.${P}pool_pool_filter_low_speed`, "unknown", { speed: 25 }], [`button.${P}pool_pool_filter_medium_speed`, "unknown", { speed: 50 }], [`button.${P}pool_pool_filter_high_speed`, "unknown", { speed: 100 }],
+    [`switch.${P}pool_edge_pump`, "off"], [`button.${P}pool_edge_pump_low_speed`, "unknown", { speed: 50 }], [`button.${P}pool_edge_pump_medium_speed`, "unknown", { speed: 50 }], [`button.${P}pool_edge_pump_high_speed`, "unknown", { speed: 100 }],
   ]);
   const v = pumpViews(st);
-  assert.equal(v[0].label, "On · 47% · 233 W");
-  assert.equal(v[1].label, "Off");
-  assert.deepEqual(v[0].speeds.map((b) => b.label), ["Low", "High"]);
-  assert.deepEqual(v[1].speeds, []);
+  assert.equal(v[0].label, "On · 1600 RPM · 233 W");
+  assert.deepEqual(v[0].speeds.map((b) => `${b.label}${b.active ? "*" : ""}`), ["Low", "Medium*", "High"]);
+  assert.deepEqual(v[1].speeds.map((b) => b.label), ["Medium", "High"]);
+  assert.equal(v[2].label, "Off");
+  assert.deepEqual(v[2].speeds, []);
   assert.equal(poolWatts(st), 233);
 });
 

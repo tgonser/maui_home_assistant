@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.142
+
+- Pool screen: the speed button matching the pump's current speed is highlighted, and running pumps show RPM (as in the Hayward app). The edge pump shows just Med / High (its Low and Medium are the same).
+
 ## 1.0.141
 
 - Pool screen: Low / Med / High speed buttons under each variable-speed pump (filter, edge, spa pump, jets) — the same presets as the Hayward app.

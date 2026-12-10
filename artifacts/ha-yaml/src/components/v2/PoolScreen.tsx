@@ -64,7 +64,7 @@ export function PoolScreen({ states }: { states: Map<string, HAState> }) {
               {p.speeds.length > 0 && (
                 <div className="v2-seg v2-seg-sm v2-pool-speeds" role="group" aria-label={`${p.name} speed`}>
                   {p.speeds.map((b) => (
-                    <button key={b.id} type="button" disabled={busy === b.id} onClick={() => act(b.id, "button", "press", { entity_id: b.id })}>{b.label === "Medium" ? "Med" : b.label}</button>
+                    <button key={b.id} type="button" aria-pressed={b.active} className={b.active ? "on" : ""} disabled={busy === b.id} onClick={() => act(b.id, "button", "press", { entity_id: b.id })}>{b.label === "Medium" ? "Med" : b.label}</button>
                   ))}
                 </div>
               )}
