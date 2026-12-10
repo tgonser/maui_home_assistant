@@ -3,7 +3,7 @@
 # (T2, Dec 9 2026; same idea as the master suite's sitting-room path)
 # =============================================================================
 # Sensor: binary_sensor.usl_molokini_motion (UniFi, in the Molokini bedroom).
-# Lights: the suite hall downlights and the bath toe kicks at 20% — not the bed
+# Lights: the suite hall downlights at 4% and the bath toe kicks at 20% — not the bed
 # lights, so turning over in bed doesn't light the bed. Only switches on lights that
 # are off, and only switches off lights still at its own low level (anything a guest
 # turned up is left alone). Off after 5 quiet minutes.
@@ -22,23 +22,32 @@ automation:
         after: "22:00:00"
         before: "06:00:00"
     variables:
-      path:
-        - light.floor_2_bedroom_4_suite_bed_4_hall_downlights
-        - light.floor_2_bedroom_4_suite_bed_4_bath_toe_kicks
-      # Off, or on at our own low level (20% ≈ brightness 51).
+      # T2's levels (Dec 10 2026): hall downlights 4% (20% was too bright),
+      # bath toe kicks 20%.
+      levels:
+        light.floor_2_bedroom_4_suite_bed_4_hall_downlights: 4
+        light.floor_2_bedroom_4_suite_bed_4_bath_toe_kicks: 20
+      # Off, or on at (about) our own level — anything else was set by a guest.
       mine: >-
-        {{ path | select('is_state', 'off') | list
-           + (expand(path) | selectattr('state', 'eq', 'on')
-              | selectattr('attributes.brightness', 'defined')
-              | selectattr('attributes.brightness', 'le', 60) | map(attribute='entity_id') | list) }}
+        {% set ns = namespace(ids=[]) %}
+        {% for id, pct in levels.items() %}
+          {% set b = state_attr(id, 'brightness') | int(0) %}
+          {% if is_state(id, 'off') or (is_state(id, 'on') and (b - pct * 2.55) | abs <= 8) %}
+            {% set ns.ids = ns.ids + [id] %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.ids }}
     actions:
       - condition: template
         value_template: "{{ mine | count > 0 }}"
-      - action: light.turn_on
-        target:
-          entity_id: "{{ mine }}"
-        data:
-          brightness_pct: 20
+      - repeat:
+          for_each: "{{ mine }}"
+          sequence:
+            - action: light.turn_on
+              target:
+                entity_id: "{{ repeat.item }}"
+              data:
+                brightness_pct: "{{ levels[repeat.item] }}"
       - wait_for_trigger:
           - trigger: state
             entity_id: binary_sensor.usl_molokini_motion
@@ -49,9 +58,14 @@ automation:
           minutes: 30
       - variables:
           still_mine: >-
-            {{ expand(mine) | selectattr('state', 'eq', 'on')
-               | selectattr('attributes.brightness', 'defined')
-               | selectattr('attributes.brightness', 'le', 60) | map(attribute='entity_id') | list }}
+            {% set ns = namespace(ids=[]) %}
+            {% for id in mine %}
+              {% set b = state_attr(id, 'brightness') | int(0) %}
+              {% if is_state(id, 'on') and (b - levels[id] * 2.55) | abs <= 8 %}
+                {% set ns.ids = ns.ids + [id] %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.ids }}
       - condition: template
         value_template: "{{ still_mine | count > 0 }}"
       - action: light.turn_off
