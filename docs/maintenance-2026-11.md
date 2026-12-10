@@ -884,3 +884,7 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
   Molokini (bedroom_4) and Mauka (bedroom_5) suites after 30 quiet minutes; Auto Presence counts them; Wall
   labels them Beach / Molokini / Mauka. Kitchen night light (island pendants 20%, zone 2, 10 PM–6 AM) and BBQ path
   (after dark, camera keeps on, manual lights left alone; old `automation.bbq_path` disabled) added.
+- **Dec 9 — missing outside lights.** Lutron color niches were switches: Switch-as-X made
+  `light.floor_1_exterior_floor_1_exterior_color_niche_right/_left` (left was `switch.floor_1_exterior_zone_12`).
+  Wall 1.0.151 groups them as "Color niches"; the Maui island light (`light.floor_1_equipment_utility_…_maui_island_lts`)
+  as "Maui island"; gable lights = "Entry lanai". Mixed-up Lutron ids handled in `LIGHT_FIXUPS` (houseMap.ts).

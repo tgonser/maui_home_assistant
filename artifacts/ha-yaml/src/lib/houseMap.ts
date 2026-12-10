@@ -161,7 +161,7 @@ export const LIGHT_SECTIONS: Array<{ title: string; groups: Array<[string, strin
     ["mauka", "Mauka"], ["bath5", "Mauka bath"],
   ] },
   { title: "Outside", groups: [
-    ["ext_lanai", "Great Room lanai"], ["ext_entry", "Entry lanai"], ["ext_bbq", "BBQ"], ["ext_master", "Master lanais"], ["ext_suites", "Suite lanais"],
+    ["ext_lanai", "Great Room lanai"], ["ext_niche", "Color niches"], ["ext_entry", "Entry lanai"], ["ext_island", "Maui island"], ["ext_bbq", "BBQ"], ["ext_master", "Master lanais"], ["ext_suites", "Suite lanais"],
   ] },
 ];
 
@@ -173,6 +173,9 @@ const LIGHT_FIXUPS: Record<string, string> = {
   floor_1_bedroom_2_suite_bed_2_bed_linear2: "bath2", // "Bed 2 Bath Ext Tub Downlight"
   floor_1_bedroom_2_suite_bed_2_bath_linear_lighting: "bath3", // "Bed 3 Bath Toe Kick"
   floor_1_bedroom_2_suite_bed_2_hall_downlight1: "stair", // "Floor 2 Elevator Hall Elevator Downlight"
+  floor_1_equipment_utility_floor_1_equipment_utility_maui_island_lts: "ext_island", // "Floor 1 Exterior Maui Island Lts"
+  floor_1_exterior_floor_1_exterior_color_niche_right: "ext_niche", // Lutron switch shown as a light (Switch-as-X)
+  floor_1_exterior_floor_1_exterior_color_niche_left: "ext_niche", // (was switch.floor_1_exterior_zone_12)
 };
 
 export function lightGroup(entityId: string): string | null {

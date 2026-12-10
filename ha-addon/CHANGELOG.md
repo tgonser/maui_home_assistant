@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.151
+
+- Lights → Outside: new "Color niches" (left and right) and "Maui island" tiles.
+
 ## 1.0.150
 
 - Lights whose Home Assistant names were mixed up in the Lutron import now show in the right room: the Beach bath toe kick, WC linear and tub downlight, the Boardroom bath toe kick and the elevator hall downlight.
