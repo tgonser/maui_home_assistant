@@ -13,7 +13,10 @@
 #   • Beach, Molokini, Mauka suites (incl. their baths) → off when that suite's own
 #     UniFi motion sensor has been quiet 30 min (T2, Dec 9 2026: 30 because people
 #     lie still in bed)
-#   • Boardroom and Master suites: NOT touched — no motion sensor of their own yet.
+#   • Master suite (bed, sitting, bath, closets) → off when the upstairs sitting room
+#     has been quiet 30 min (UniFi sitting sensor + alarm zone 5; T2: the sitting room
+#     is the proxy for the master suite)
+#   • Boardroom suite: NOT touched — no motion sensor of its own yet.
 # Motion-triggered night paths (stairs, sitting, pub, BBQ) keep working: they
 # turn their own lights on and off.
 # =============================================================================
@@ -53,6 +56,7 @@ automation:
         {% set beach = quiet(['binary_sensor.usl_beach_motion'], 30) == 'True' %}
         {% set molokini = quiet(['binary_sensor.usl_molokini_motion'], 30) == 'True' %}
         {% set mauka = quiet(['binary_sensor.usl_motion_mauka_motion'], 30) == 'True' %}
+        {% set master = quiet(['binary_sensor.usl_motion_sitting', 'binary_sensor.makena_alarm_zone_5'], 30) == 'True' %}
         {% set ns = namespace(ids=[]) %}
         {% for s in states.light if s.state == 'on' and s.attributes.entity_id is not defined %}
           {% set e = s.entity_id %}
@@ -63,6 +67,7 @@ automation:
              or (beach and e.startswith('light.floor_1_bedroom_2_suite_'))
              or (molokini and e.startswith('light.floor_2_bedroom_4_suite_'))
              or (mauka and e.startswith('light.floor_2_bedroom_5_suite_'))
+             or (master and e.startswith('light.floor_2_master_suite_'))
              or (all_quiet and (e.startswith('light.floor_1_powder_') or e.startswith('light.floor_1_pantry_')
                                 or e.startswith('light.floor_1_mudroom_') or e.startswith('light.floor_1_equipment_')
                                 or e.startswith('light.floor_1_exterior_') or e.startswith('light.floor_2_exterior_'))) %}
