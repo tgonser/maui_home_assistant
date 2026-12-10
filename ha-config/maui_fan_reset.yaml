@@ -1,4 +1,4 @@
-# Fan reset — put any thermostat left on fan "On" (or "Circulate") back to Auto.
+# Fan reset — put any Mākena thermostat left on fan "On" (or "Diffuse") back to Auto.
 #
 # Why: the automations only change mode and temperature, never the fan switch.
 # On Honeywell thermostats fan "On" keeps blowing even when the system is Off,
@@ -16,8 +16,19 @@ automation:
       - trigger: time
         at: "22:00:00"
     variables:
+      # Mākena thermostats only: the Honeywell account also holds other houses'.
+      makena:
+        - climate.atrium
+        - climate.maui_bar
+        - climate.kitchen
+        - climate.beach_room
+        - climate.boardroom
+        - climate.bar
+        - climate.upper_mauka
+        - climate.master_bed_2
+        - climate.sitting
       targets: >-
-        {{ states.climate
+        {{ expand(makena)
            | selectattr('attributes.fan_mode', 'defined')
            | rejectattr('state', 'in', ['unavailable', 'unknown'])
            | rejectattr('attributes.fan_mode', 'eq', 'auto')
