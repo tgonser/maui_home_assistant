@@ -165,9 +165,20 @@ export const LIGHT_SECTIONS: Array<{ title: string; groups: Array<[string, strin
   ] },
 ];
 
+/** Lights whose HA ids were mixed up in the Lutron import: the Lutron (friendly)
+ *  name says where they really are. Checked before LIGHT_RULES. (Dec 9 2026) */
+const LIGHT_FIXUPS: Record<string, string> = {
+  floor_1_exterior_bed_2_ext_sconces: "bath2", // "Bed 2 Bath Toe Kick" (confirmed by T2)
+  floor_1_bedroom_3_suite_bed_3_bath_vanity_linear: "bath2", // "Bed 2 Bath WC LINEAR"
+  floor_1_bedroom_2_suite_bed_2_bed_linear2: "bath2", // "Bed 2 Bath Ext Tub Downlight"
+  floor_1_bedroom_2_suite_bed_2_bath_linear_lighting: "bath3", // "Bed 3 Bath Toe Kick"
+  floor_1_bedroom_2_suite_bed_2_hall_downlight1: "stair", // "Floor 2 Elevator Hall Elevator Downlight"
+};
+
 export function lightGroup(entityId: string): string | null {
   if (!entityId.startsWith("light.")) return null;
   const name = entityId.slice(6);
+  if (LIGHT_FIXUPS[name]) return LIGHT_FIXUPS[name];
   for (const [re, g] of LIGHT_RULES) if (re.test(name)) return g;
   return null;
 }

@@ -10,7 +10,8 @@
 #   • Entry, stairs, halls, elevator lights → off when stairs motion quiet 15 min
 #   • Other non-bedroom lights (powder, pantry, mudroom, utility, outside)
 #                                  → off when ALL indoor motion quiet 15 min
-#   • Beach, Molokini, Mauka suites (incl. their baths) → off when that suite's own
+#   • Beach, Molokini, Mauka suites (incl. their baths; Beach uses an id list where the
+#     Lutron import mixed up ids — see houseMap.ts LIGHT_FIXUPS) → off when that suite's own
 #     UniFi motion sensor has been quiet 30 min (T2, Dec 9 2026: 30 because people
 #     lie still in bed)
 #   • Master suite (bed, sitting, bath, closets) → off when the upstairs sitting room
@@ -64,7 +65,11 @@ automation:
              or (bar and e.startswith('light.floor_1_bar_'))
              or (stairs and (e.startswith('light.floor_1_entry_') or e.startswith('light.floor_2_stairs_')
                              or e.startswith('light.floor_2_upstairs_hall_') or e.startswith('light.floor_1_elevator_')))
-             or (beach and e.startswith('light.floor_1_bedroom_2_suite_'))
+             or (beach and ((e.startswith('light.floor_1_bedroom_2_suite_')
+                             and e not in ['light.floor_1_bedroom_2_suite_bed_2_bath_linear_lighting',
+                                           'light.floor_1_bedroom_2_suite_bed_2_hall_downlight1'])
+                            or e in ['light.floor_1_exterior_bed_2_ext_sconces',
+                                     'light.floor_1_bedroom_3_suite_bed_3_bath_vanity_linear']))
              or (molokini and e.startswith('light.floor_2_bedroom_4_suite_'))
              or (mauka and e.startswith('light.floor_2_bedroom_5_suite_'))
              or (master and e.startswith('light.floor_2_master_suite_'))
