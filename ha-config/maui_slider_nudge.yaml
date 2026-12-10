@@ -8,7 +8,8 @@
 #     outside is 76°F or less, and every slider is closed.
 #   Morning (6:30 AM–noon): a slider is open and outside has warmed to within 1°F
 #     of inside (or is 77°F+), so the open sliders are now letting heat in.
-# Outside = Makena 4 weather station; inside = average of the Maui AC rooms.
+# Outside = Makena 4 weather station; inside = average of the bedroom AC rooms.
+# Only the bedroom sliders count (sleeping spaces); see Maui Sliders Open.
 # =============================================================================
 
 # The same message also shows as a banner on every Wall tablet (owner and guest),
@@ -26,8 +27,8 @@ template:
         device_class: temperature
         state_class: measurement
         state: >-
-          {% set ids = ['climate.master_bed_2','climate.sitting','climate.atrium','climate.kitchen',
-                        'climate.beach_room','climate.boardroom','climate.upper_mauka','climate.bar','climate.maui_bar'] %}
+          {% set ids = ['climate.master_bed_2','climate.beach_room','climate.boardroom',
+                        'climate.upper_mauka','climate.bar'] %}
           {% set t = expand(ids) | map(attribute='attributes.current_temperature')
                      | reject('none') | map('float', 0) | select('gt', 40) | list %}
           {{ (t | sum / t | count) | round(1) if t | count else none }}
@@ -37,11 +38,13 @@ template:
       - name: Maui Sliders Open
         unique_id: maui_sliders_open
         icon: mdi:door-sliding-open
-        # Count of open sliders / big doors (alarm zones).
+        # Bedroom sliders only (T2, Dec 9 2026): the kitchen / great room sliders are
+        # open by day and shut at night by design, the opposite of the bedrooms.
+        # Beach slider (zone 9), Boardroom slider (12) and lift-up wall (19). Add the
+        # Mauka / Molokini / master sliders when their door sensors are installed.
         state: >-
-          {{ expand(['binary_sensor.makena_alarm_zone_6','binary_sensor.makena_alarm_zone_9',
-                     'binary_sensor.makena_alarm_zone_12','binary_sensor.makena_alarm_zone_17',
-                     'binary_sensor.makena_alarm_zone_18','binary_sensor.makena_alarm_zone_19'])
+          {{ expand(['binary_sensor.makena_alarm_zone_9',
+                     'binary_sensor.makena_alarm_zone_12','binary_sensor.makena_alarm_zone_19'])
              | selectattr('state','eq','on') | list | count }}
 
 automation:
@@ -72,11 +75,11 @@ automation:
           entity_id: input_text.maui_wall_notice
         data:
           value: >-
-            It's {{ states('sensor.makena_4_temperature') | float | round(0) | int }}° outside and about {{ states('sensor.maui_indoor_average_temperature') | float | round(0) | int }}° inside — a good time to open the sliders. Rooms with open doors pause their AC.
+            It's {{ states('sensor.makena_4_temperature') | float | round(0) | int }}° outside and about {{ states('sensor.maui_indoor_average_temperature') | float | round(0) | int }}° inside — a good time to open the bedroom sliders. Rooms with open doors pause their AC.
       - action: notify.mobile_app_temp
         continue_on_error: true
         data:
-          title: "Good time to open the sliders"
+          title: "Good time to open the bedroom sliders"
           message: >-
             It's {{ states('sensor.makena_4_temperature') | float | round(0) | int }}° outside and about
             {{ states('sensor.maui_indoor_average_temperature') | float | round(0) | int }}° inside.
@@ -109,13 +112,13 @@ automation:
           entity_id: input_text.maui_wall_notice
         data:
           value: >-
-            It's warmed up to {{ states('sensor.makena_4_temperature') | float | round(0) | int }}° outside — time to close the sliders so the rooms stay cool.
+            It's warmed up to {{ states('sensor.makena_4_temperature') | float | round(0) | int }}° outside — time to close the bedroom sliders so the rooms stay cool.
       - action: notify.mobile_app_temp
         continue_on_error: true
         data:
-          title: "Time to close the sliders"
+          title: "Time to close the bedroom sliders"
           message: >-
             It's warmed up to {{ states('sensor.makena_4_temperature') | float | round(0) | int }}° outside
             (about {{ states('sensor.maui_indoor_average_temperature') | float | round(0) | int }}° inside), and
-            {{ states('sensor.maui_sliders_open') }} slider{{ '' if states('sensor.maui_sliders_open') | int(0) == 1 else 's' }}
+            {{ states('sensor.maui_sliders_open') }} bedroom slider{{ '' if states('sensor.maui_sliders_open') | int(0) == 1 else 's' }}
             {{ 'is' if states('sensor.maui_sliders_open') | int(0) == 1 else 'are' }} still open.
