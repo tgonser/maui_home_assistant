@@ -17,8 +17,10 @@
 
 alias: Maui Auto Presence
 description: >
-  Switches to Owners Home when indoor motion is detected, back to Vacation after
-  one hour of quiet. Never touches Visitors or Suspend.
+  Switches to Owners Home when indoor motion is detected while T2's phone is home.
+  Goes to Vacation only when the phone is away and the house has been quiet for an
+  hour — never just because everyone is asleep (Dec 9 2026). Never touches Visitors
+  or Suspend.
 mode: single
 
 triggers:
@@ -32,15 +34,17 @@ triggers:
       - binary_sensor.usl_motion_motion
       - binary_sensor.makena_alarm_zone_2    # EyezOn: kitchen motion
       - binary_sensor.makena_alarm_zone_5    # EyezOn: sitting room motion
+  - trigger: state
+    entity_id: device_tracker.temp
+    from: home
+    for:
+      minutes: 30
 
 conditions:
   - condition: template
     value_template: >-
       {{ not is_state('input_select.maui_house_mode', 'Visitors') and
          not is_state('input_select.maui_house_mode', 'Suspend') }}
-  - condition: state
-    entity_id: device_tracker.temp
-    state: home
 
 variables:
   motion_sensors:
@@ -58,6 +62,9 @@ actions:
   - if:
       - condition: template
         value_template: "{{ has_recent_motion }}"
+      - condition: state
+        entity_id: device_tracker.temp
+        state: home
     then:
       - condition: not
         conditions:
@@ -79,6 +86,15 @@ actions:
           title: "🏠 Maui Presence Detected"
           message: Motion detected indoors — switching to Owners Home and adjusting AC.
     else:
+      # Dec 9 2026: only when T2's phone is away (it used to flip to Vacation every
+      # night while everyone slept out of the motion sensors' view).
+      - condition: not
+        conditions:
+          - condition: state
+            entity_id: device_tracker.temp
+            state: home
+      - condition: template
+        value_template: "{{ not has_recent_motion }}"
       - condition: state
         entity_id: input_select.maui_house_mode
         state: Owners Home
