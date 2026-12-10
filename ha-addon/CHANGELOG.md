@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.147
+
+- House map: the entry gable lights now light up the Entry lanai (not the Entry hall), and the Entry lanai taps them on/off. Lights screen: new "Entry lanai" group under Outside.
+
 ## 1.0.146
 
 - House map: the Great Room lanai (cove + downlights) and BBQ area now light up when their lights are on, and tap to turn them on or off.

@@ -65,7 +65,7 @@ export const FLOORS: MapFloor[] = [
     outdoor: [
       { name: "Great Room lanai", x0: 480, y0: 540, x1: 690, y1: 1100, group: "ext_lanai" },
       { name: "BBQ", x0: 700, y0: 250, x1: 1065, y1: 535, group: "ext_bbq" },
-      { name: "Entry lanai", x0: 1210, y0: 870, x1: 1455, y1: 1092 },
+      { name: "Entry lanai", x0: 1210, y0: 870, x1: 1455, y1: 1092, group: "ext_entry" },
       { name: "Shower", x0: 748, y0: 1305, x1: 826, y1: 1531 },
       { name: "Shower", x0: 1163, y0: 1424, x1: 1247, y1: 1541 },
     ],
@@ -134,6 +134,7 @@ const LIGHT_RULES: Array<[RegExp, string]> = [
   [/^floor_1_(mudroom|powder_room)_/, "mud"],
   [/^floor_1_pantry_/, "pantry"],
   [/^floor_1_equipment_utility_/, "utility"],
+  [/^floor_1_entry_gable_lights$/, "ext_entry"], // gable lights = entry lanai (T2, Dec 9 2026)
   [/^floor_1_(entry|elevator_hall)_/, "entry"],
   [/^floor_2_(stairs|upstairs_hall)_/, "stair"],
   [/^floor_2_master_suite_master_bath_/, "mbath"],
@@ -160,7 +161,7 @@ export const LIGHT_SECTIONS: Array<{ title: string; groups: Array<[string, strin
     ["mauka", "Mauka"], ["bath5", "Mauka bath"],
   ] },
   { title: "Outside", groups: [
-    ["ext_lanai", "Great Room lanai"], ["ext_bbq", "BBQ"], ["ext_master", "Master lanais"], ["ext_suites", "Suite lanais"],
+    ["ext_lanai", "Great Room lanai"], ["ext_entry", "Entry lanai"], ["ext_bbq", "BBQ"], ["ext_master", "Master lanais"], ["ext_suites", "Suite lanais"],
   ] },
 ];
 
