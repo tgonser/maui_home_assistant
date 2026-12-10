@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.152
+
+- Beach suite: the "Bath ext tub downlight" (controls nothing) is gone, the tub light is named "Exterior tub downlights", and the room light list uses the full height so the last lights (Cove, Hall downlights) are no longer hidden below the fold.
+
 ## 1.0.151
 
 - Lights → Outside: new "Color niches" (left and right) and "Maui island" tiles.
