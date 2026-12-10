@@ -13,7 +13,11 @@ export type MapRoom = {
   /** Rooms that light up together share a group (the stair L). */
   group?: string;
 };
-export type MapOutdoor = { name: string; x0: number; y0: number; x1: number; y1: number };
+export type MapOutdoor = {
+  name: string; x0: number; y0: number; x1: number; y1: number;
+  /** Light group drawn and tappable here (outdoor lights), if any. */
+  group?: string;
+};
 export type MapDoor = {
   /** Alarm/USL contact sensor; absent = drawn only, no sensor yet. */
   sensor?: string;
@@ -59,8 +63,8 @@ export const FLOORS: MapFloor[] = [
       { id: "bath3", name: "Bath 3", x0: 1140, y0: 1300, x1: 1250, y1: 1420, kind: "util" },
     ],
     outdoor: [
-      { name: "Pool lanai", x0: 480, y0: 540, x1: 690, y1: 1100 },
-      { name: "BBQ", x0: 700, y0: 250, x1: 1065, y1: 535 },
+      { name: "Great Room lanai", x0: 480, y0: 540, x1: 690, y1: 1100, group: "ext_lanai" },
+      { name: "BBQ", x0: 700, y0: 250, x1: 1065, y1: 535, group: "ext_bbq" },
       { name: "Entry lanai", x0: 1210, y0: 870, x1: 1455, y1: 1092 },
       { name: "Shower", x0: 748, y0: 1305, x1: 826, y1: 1531 },
       { name: "Shower", x0: 1163, y0: 1424, x1: 1247, y1: 1541 },

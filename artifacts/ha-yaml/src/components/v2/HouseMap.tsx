@@ -49,9 +49,22 @@ function Floor({ floor: f, states, status, inUse, onRoomTap }: Props & { floor: 
           const w = o.x1 - o.x0, h = o.y1 - o.y0;
           const { fs, rot } = fitLabel(o.name, w, h, 30, 20);
           const cx = (o.x0 + o.x1) / 2, cy = (o.y0 + o.y1) / 2;
+          const s = o.group ? status.get(o.group) : undefined;
+          const lit = (s?.lightsOn ?? 0) > 0;
+          const tappable = !!o.group && (s?.lightIds.length ?? 0) > 0;
           return (
-            <g key={i} aria-hidden="true">
-              <rect x={o.x0} y={o.y0} width={w} height={h} rx={20} className="v2-out" />
+            <g
+              key={i}
+              aria-hidden={tappable ? undefined : true}
+              role={tappable ? "button" : undefined}
+              tabIndex={tappable ? 0 : undefined}
+              aria-label={tappable ? `${o.name}, ${s!.lightsOn} of ${s!.lightIds.length} lights on. Tap to turn ${lit ? "off" : "on"}` : undefined}
+              aria-pressed={tappable ? lit : undefined}
+              className={tappable ? "v2-tap" : undefined}
+              onClick={tappable ? () => onRoomTap(o.group!) : undefined}
+              onKeyDown={tappable ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onRoomTap(o.group!); } } : undefined}
+            >
+              <rect x={o.x0} y={o.y0} width={w} height={h} rx={20} className={lit ? "v2-out v2-out-lit" : "v2-out"} />
               <text x={cx} y={cy} fontSize={fs} className="v2-out-label" transform={rot ? `rotate(-90 ${cx} ${cy})` : undefined}>{o.name}</text>
             </g>
           );

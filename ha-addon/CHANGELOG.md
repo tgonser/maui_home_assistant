@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.146
+
+- House map: the Great Room lanai (cove + downlights) and BBQ area now light up when their lights are on, and tap to turn them on or off.
+
 ## 1.0.145
 
 - Ceiling fan controls for the Molokini and Mauka suites.
