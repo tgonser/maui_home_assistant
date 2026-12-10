@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.148
+
+- Full screen sticks: once a tablet is put in full screen it stays that way; after the screen wakes, a reload or a swipe out, the next touch puts it back. Guest tablets hide the Exit button; switch to Owner to turn it off.
+
 ## 1.0.147
 
 - House map: the entry gable lights now light up the Entry lanai (not the Entry hall), and the Entry lanai taps them on/off. Lights screen: new "Entry lanai" group under Outside.

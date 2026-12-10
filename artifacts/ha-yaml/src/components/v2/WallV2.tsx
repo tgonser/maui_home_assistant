@@ -103,7 +103,7 @@ export function WallV2() {
           <LiveDot mode={mode} error={error} />
           {Number.isFinite(outside) && <span className="v2-chip">Outside {Math.round(outside)}°</span>}
           <span className="v2-clock">{hm} <small>{ampm}</small></span>
-          <FullScreenButton />
+          <FullScreenButton guest={role.kind === "guest"} />
           {role.kind === "owner" && <button type="button" className="v2-link" onClick={() => setTabletDlg(true)}>This tablet</button>}
           {role.kind === "owner" && <button type="button" className="v2-gear" aria-label="Settings" title="Settings" onClick={() => setShowSettings(true)}>⚙</button>}
           {role.kind === "guest" && <button type="button" className="v2-link" onClick={() => setTabletDlg(true)}>Owner</button>}
@@ -495,19 +495,35 @@ export function EnergyStrip({ states }: { states: Map<string, HAState> }) {
 // Hides Home Assistant's sidebar and header (and the tablet's bars) where the
 // browser allows it. Inside the HA app this needs the ingress frame to allow
 // full screen; if it doesn't, the button hides itself after a failed try.
-function FullScreenButton() {
+// Sticky (T2, Dec 9 2026): once full screen is chosen on a tablet it is remembered,
+// and the next touch after the screen wakes, the page reloads or someone swipes out
+// puts it back (browsers only allow full screen from a touch). Guest tablets show no
+// "Exit" button while it's on; switch the tablet to Owner to turn it off.
+const FS_KEY = "wall:fullscreen";
+function fsWanted(): boolean { try { return localStorage.getItem(FS_KEY) === "1"; } catch { return false; } }
+function setFsWanted(on: boolean) { try { if (on) localStorage.setItem(FS_KEY, "1"); else localStorage.removeItem(FS_KEY); } catch { /* ignore */ } }
+function enterFullscreen() {
+  return document.documentElement.requestFullscreen({ navigationUI: "hide" });
+}
+function FullScreenButton({ guest }: { guest: boolean }) {
   const [on, setOn] = useState(() => !!document.fullscreenElement);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     const f = () => setOn(!!document.fullscreenElement);
     document.addEventListener("fullscreenchange", f);
-    return () => document.removeEventListener("fullscreenchange", f);
+    // Re-enter on the first touch whenever it's wanted but not on.
+    const back = () => {
+      if (fsWanted() && !document.fullscreenElement && document.fullscreenEnabled) enterFullscreen().catch(() => undefined);
+    };
+    window.addEventListener("pointerdown", back, true);
+    return () => { document.removeEventListener("fullscreenchange", f); window.removeEventListener("pointerdown", back, true); };
   }, []);
   if (failed || !document.fullscreenEnabled) return null;
+  if (guest && on) return null;
   const toggle = async () => {
     try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+      if (document.fullscreenElement) { setFsWanted(false); await document.exitFullscreen(); }
+      else { setFsWanted(true); await enterFullscreen(); }
     } catch {
       setFailed(true);
     }
