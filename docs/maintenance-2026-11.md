@@ -894,3 +894,5 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
 
 ## 2026-12-10 — Fan reset to Auto
 - New `ha-config/maui_fan_reset.yaml`: at 5 PM and 10 PM any thermostat whose fan is not Auto is set back to Auto (fan "On" runs even with the system Off, and no automation touched the fan switch).
+- Fan reset installed (Mākena 9 thermostats only — the Honeywell account also has other houses, e.g. climate.master_bed with fan On). Wall 1.0.155 installed (Energy on guest tablets).
+- Dec 10 check: water heater circuit ~3 Wh/h overnight (bursts gone; ~0.5 kWh since the timer fix vs 10–12 kWh/day). System 2 top-up Dec 9: 9% → 70% by 3 PM; 5–9 PM import 0.2 kWh; midnight–6 AM import ~0.02 kWh (was ~8.6). Pool subpanel: ~155 W with all OmniLogic equipment off; an extra ~180 W 1–6 AM not from OmniLogic. Individual SPAN circuits (AC condensers) aren't recorded, so the kitchen-AC 150 W question can't be checked from history.
