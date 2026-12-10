@@ -56,10 +56,19 @@ export function PoolScreen({ states }: { states: Map<string, HAState> }) {
         <div className="v2-sec-head"><span className="v2-h">Pumps</span></div>
         <div className="v2-pool-grid">
           {pumps.map((p) => (
-            <button key={p.id} type="button" className={`v2-ltile${p.on ? " all" : ""}`} disabled={!p.available || busy === p.id} onClick={() => act(p.id, "switch", p.on ? "turn_off" : "turn_on", { entity_id: p.id })}>
-              <span className="v2-ltile-name">{p.name}</span>
-              <span className="v2-ltile-state">{busy === p.id ? "…" : p.label}</span>
-            </button>
+            <div key={p.id} className="v2-pool-pump">
+              <button type="button" className={`v2-ltile${p.on ? " all" : ""}`} disabled={!p.available || busy === p.id} onClick={() => act(p.id, "switch", p.on ? "turn_off" : "turn_on", { entity_id: p.id })}>
+                <span className="v2-ltile-name">{p.name}</span>
+                <span className="v2-ltile-state">{busy === p.id ? "…" : p.label}</span>
+              </button>
+              {p.speeds.length > 0 && (
+                <div className="v2-seg v2-seg-sm v2-pool-speeds" role="group" aria-label={`${p.name} speed`}>
+                  {p.speeds.map((b) => (
+                    <button key={b.id} type="button" disabled={busy === b.id} onClick={() => act(b.id, "button", "press", { entity_id: b.id })}>{b.label === "Medium" ? "Med" : b.label}</button>
+                  ))}
+                </div>
+              )}
+            </div>
           ))}
         </div>
       </section>

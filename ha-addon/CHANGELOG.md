@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.141
+
+- Pool screen: Low / Med / High speed buttons under each variable-speed pump (filter, edge, spa pump, jets) — the same presets as the Hayward app.
+
 ## 1.0.140
 
 - Pool screen: pump, fire bowl, chlorinator and Spa mode buttons now work (the Wall had been treating pool switches as protected). A message now shows if a control is refused.

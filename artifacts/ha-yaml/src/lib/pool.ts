@@ -40,7 +40,8 @@ const num = (s: PoolState | undefined): number | null => {
   return s.state === "" || !Number.isFinite(n) ? null : n;
 };
 
-export type PumpView = { key: string; name: string; id: string; on: boolean; available: boolean; speed: number | null; watts: number | null; label: string };
+export type SpeedButton = { label: "Low" | "Medium" | "High"; id: string };
+export type PumpView = { key: string; name: string; id: string; on: boolean; available: boolean; speed: number | null; watts: number | null; label: string; speeds: SpeedButton[] };
 
 export function pumpViews(states: PoolStates): PumpView[] {
   const out: PumpView[] = [];
@@ -55,7 +56,13 @@ export function pumpViews(states: PoolStates): PumpView[] {
     const bits = [on ? "On" : available ? "Off" : "Not reporting"];
     if (speed != null && speed > 0) bits.push(`${Math.round(speed)}%`);
     if (watts != null && watts > 0) bits.push(`${Math.round(watts)} W`);
-    out.push({ key: p.key, name: p.name, id, on, available, speed, watts, label: bits.join(" · ") });
+    // Low / Medium / High presets (the same three as the Hayward app) are button entities.
+    const speeds: SpeedButton[] = [];
+    for (const [label, sfx] of [["Low", "low"], ["Medium", "medium"], ["High", "high"]] as const) {
+      const bid = poolId(states, "button", `${p.sw}_${sfx}_speed`);
+      if (bid) speeds.push({ label, id: bid });
+    }
+    out.push({ key: p.key, name: p.name, id, on, available, speed, watts, label: bits.join(" · "), speeds });
   }
   return out;
 }
