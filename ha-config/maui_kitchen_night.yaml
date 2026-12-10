@@ -1,0 +1,55 @@
+# =============================================================================
+# Maui Kitchen Night Light — island pendants at 20% on kitchen motion, 10 PM–6 AM
+# (T2, Dec 9 2026)
+# =============================================================================
+# Only if the pendants are off when someone walks in, so it never dims lights a
+# person turned on themselves. Turns them off after 5 quiet minutes, unless someone
+# has changed the brightness in the meantime (then it leaves them alone).
+# Sensor: alarm zone 2 "Kitchen Motion" (EyezOn). Like other alarm detectors it can
+# ignore repeat motion for a few minutes after it trips.
+# =============================================================================
+
+automation:
+  - id: maui_kitchen_night_light
+    alias: Maui Kitchen Night Light
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.makena_alarm_zone_2
+        to: "on"
+    conditions:
+      - condition: time
+        after: "22:00:00"
+        before: "06:00:00"
+      - condition: or
+        conditions:
+          - condition: state
+            entity_id: light.floor_1_great_room_kitchen_island_pendants
+            state: "off"
+          # Re-trigger while our own low light is still on: keep it going.
+          - condition: template
+            value_template: >-
+              {{ is_state('light.floor_1_great_room_kitchen_island_pendants', 'on')
+                 and (state_attr('light.floor_1_great_room_kitchen_island_pendants', 'brightness') | int(0)) <= 60
+                 and this.attributes.current | int(0) > 0 }}
+    actions:
+      - action: light.turn_on
+        target:
+          entity_id: light.floor_1_great_room_kitchen_island_pendants
+        data:
+          brightness_pct: 20
+      - wait_for_trigger:
+          - trigger: state
+            entity_id: binary_sensor.makena_alarm_zone_2
+            to: "off"
+            for:
+              minutes: 5
+        timeout:
+          minutes: 30
+      # Leave them on if someone turned them up (about 20% = brightness 51).
+      - condition: template
+        value_template: >-
+          {{ (state_attr('light.floor_1_great_room_kitchen_island_pendants', 'brightness') | int(0)) <= 60 }}
+      - action: light.turn_off
+        target:
+          entity_id: light.floor_1_great_room_kitchen_island_pendants
