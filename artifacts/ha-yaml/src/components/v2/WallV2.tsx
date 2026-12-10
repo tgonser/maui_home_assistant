@@ -116,6 +116,7 @@ export function WallV2() {
           </button>
         ))}
       </nav>
+      <WallNotice states={states} now={now} />
       <main className="v2-main" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} key={tab}>
         {tab === "Wake-up" && role.kind === "guest" ? (
           <WakeScreen states={states} suite={role.room} suiteName={ROOMS.find((r) => r.id === role.room)?.name ?? role.room} />
@@ -512,4 +513,26 @@ function FullScreenButton() {
     }
   };
   return <button type="button" className="v2-chip v2-chip-btn" onClick={toggle} aria-pressed={on}>{on ? "Exit full screen" : "Full screen"}</button>;
+}
+
+// House-wide notice (e.g. "good time to open the sliders") set by Home Assistant in
+// input_text.maui_wall_notice. Shows on every tablet for 90 minutes after it changes;
+// each tablet can dismiss it.
+const NOTICE_ID = "input_text.maui_wall_notice";
+const NOTICE_KEY = "wall:notice-dismissed";
+function WallNotice({ states, now }: { states: Map<string, HAState>; now: number }) {
+  const st = states.get(NOTICE_ID);
+  const [dismissed, setDismissed] = useState<string | null>(() => { try { return localStorage.getItem(NOTICE_KEY); } catch { return null; } });
+  if (!st) return null;
+  const text = st.state;
+  const changed = Date.parse(st.last_changed);
+  if (!text || text === "unknown" || text === "unavailable" || !Number.isFinite(changed)) return null;
+  if (now - changed > 90 * 60 * 1000 || dismissed === st.last_changed) return null;
+  const close = () => { setDismissed(st.last_changed); try { localStorage.setItem(NOTICE_KEY, st.last_changed); } catch { /* ignore */ } };
+  return (
+    <div className="v2-notice" role="status">
+      <span>{text}</span>
+      <button type="button" className="v2-mini" onClick={close} aria-label="Dismiss">OK</button>
+    </div>
+  );
 }

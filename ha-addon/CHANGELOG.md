@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.143
+
+- House-wide notices on every tablet (owner and guest): "good time to open the sliders" in the evening and "time to close the sliders" in the morning, shown for 90 minutes; tap OK to dismiss on that tablet.
+
 ## 1.0.142
 
 - Pool screen: the speed button matching the pump's current speed is highlighted, and running pumps show RPM (as in the Hayward app). The edge pump shows just Med / High (its Low and Medium are the same).

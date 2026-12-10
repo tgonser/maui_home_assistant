@@ -11,6 +11,13 @@
 # Outside = Makena 4 weather station; inside = average of the Maui AC rooms.
 # =============================================================================
 
+# The same message also shows as a banner on every Wall tablet (owner and guest),
+# via input_text.maui_wall_notice; the Wall shows it for 90 minutes after it changes.
+input_text:
+  maui_wall_notice:
+    name: Maui Wall notice
+    max: 255
+
 template:
   - sensor:
       - name: Maui Indoor Average Temperature
@@ -60,6 +67,12 @@ automation:
              and states('sensor.maui_sliders_open') | int(0) == 0
              and (last is none or (last | as_local).date() != now().date()) }}
     actions:
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.maui_wall_notice
+        data:
+          value: >-
+            It's {{ states('sensor.makena_4_temperature') | float | round(0) | int }}° outside and about {{ states('sensor.maui_indoor_average_temperature') | float | round(0) | int }}° inside — a good time to open the sliders. Rooms with open doors pause their AC.
       - action: notify.mobile_app_temp
         continue_on_error: true
         data:
@@ -91,6 +104,12 @@ automation:
              and states('sensor.maui_sliders_open') | int(0) > 0
              and (last is none or (last | as_local).date() != now().date()) }}
     actions:
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.maui_wall_notice
+        data:
+          value: >-
+            It's warmed up to {{ states('sensor.makena_4_temperature') | float | round(0) | int }}° outside — time to close the sliders so the rooms stay cool.
       - action: notify.mobile_app_temp
         continue_on_error: true
         data:

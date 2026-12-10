@@ -514,3 +514,4 @@
 .v2-pool-pump { display: flex; flex-direction: column; gap: 6px; }
 .v2-pool-speeds { display: flex; }
 .v2-pool-speeds button { flex: 1; padding: 0 6px; }
+.v2-notice { margin: 8px 28px 0; padding: 10px 14px; border-radius: 14px; background: #E3EEF0; color: #0A4553; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; font-weight: 500; }
