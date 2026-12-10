@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.153
+
+- Room light lists in walking order: the room first (downlights, cove), then hall, bath (downlights, vanity, WC, toe kick), outside, closet. A suite's cove shows as "Bed cove".
+
 ## 1.0.152
 
 - Beach suite: the "Bath ext tub downlight" (controls nothing) is gone, the tub light is named "Exterior tub downlights", and the room light list uses the full height so the last lights (Cove, Hall downlights) are no longer hidden below the fold.

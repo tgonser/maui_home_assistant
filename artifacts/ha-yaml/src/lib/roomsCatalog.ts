@@ -49,12 +49,26 @@ export function roomsFor(role: TabletRole): RoomDef[] {
   return ROOMS.filter((r) => r.guest && (!GUEST_SUITE_IDS.includes(r.id) || r.id === role.room));
 }
 
-/** Every light entity in a room, sorted by name. */
+/** Every light entity in a room, in walking order: the room itself first, then
+ *  the hall, the bath, outside, the closet (T2, Dec 10 2026). Within each part,
+ *  downlights first, then cove / vanity / WC / toe kick; then by name. */
 export function roomLights(states: Map<string, HAState>, room: RoomDef): HAState[] {
   const groups = new Set(room.lights);
   return [...states.values()]
     .filter((s) => { const g = lightGroup(s.entity_id); return g != null && groups.has(g) && s.state !== "unavailable"; })
-    .sort((a, b) => lightName(a).localeCompare(lightName(b)));
+    .sort((a, b) => {
+      const ka = lightOrder(lightName(a)), kb = lightOrder(lightName(b));
+      return ka[0] - kb[0] || ka[1] - kb[1] || lightName(a).localeCompare(lightName(b));
+    });
+}
+
+/** [part, kind] sort key for a light's display name. */
+export function lightOrder(name: string): [number, number] {
+  const n = name.toLowerCase();
+  const part = /^hall\b/.test(n) ? 1 : /^bath\b/.test(n) ? 2 : /^(exterior|ext)\b/.test(n) ? 3 : /^(closet|wic)\b/.test(n) ? 4 : 0;
+  const kinds: Array<[RegExp, number]> = [[/downlight/, 0], [/cove/, 1], [/vanity|sconce/, 2], [/\bwc\b/, 3], [/linear/, 4], [/toe ?kick/, 5]];
+  const kind = kinds.find(([re]) => re.test(n))?.[1] ?? 6;
+  return [part, kind];
 }
 
 /** "Floor 2 Bedroom 4 Suite Bed 4 Bath Toe Kicks" → "Bath toe kicks". */
@@ -65,6 +79,8 @@ export function lightName(s: HAState): string {
     .replace(/^(Bedroom \d Suite|Master Suite|Great Room|Exterior|Equipment\/Utility)\s+/i, "")
     .replace(/^Bed \d\s+/i, "")
     .trim() || raw;
+  // A suite's bare "Cove" is the linear cove over the bed.
+  if (/^cove$/i.test(out) && /Bedroom \d Suite/i.test(raw)) return "Bed cove";
   return sentenceCase(out);
 }
 
