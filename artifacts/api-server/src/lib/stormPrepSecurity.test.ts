@@ -331,3 +331,11 @@ test("the wall's everyday scripts and light scenes run without the PIN", () => {
   assert.equal(isSensitiveStormPrepCall("/api/config/scene/config/wall_evening", { name: "Evening", entities: { "light.a": { state: "on" } } }), false);
   assert.equal(isSensitiveStormPrepCall("/api/config/scene/config/wall_evening", { name: "x", entities: { "light.a": {}, "number.gonser_4680_system_1_backup_reserve": { state: 100 } } }), true);
 });
+
+test("pool equipment switches are everyday wall controls; other switches stay protected", () => {
+  for (const id of ["switch.back_yard_omnilogic_pool_pool_filter", "switch.back_yard_omnilogic_pool_fire_bowl", "switch.back_yard_omnilogic_system_spaon", "switch.back_yard_omnilogic_pool_chlorinator"]) {
+    assert.equal(isSensitiveStormPrepCall("/api/services/switch/turn_on", { entity_id: id }), false, id);
+  }
+  assert.equal(isSensitiveStormPrepCall("/api/services/switch/turn_on", { entity_id: ["switch.back_yard_omnilogic_pool_pool_filter", "switch.4680_system_2_storm_watch"] }), true);
+  assert.equal(isSensitiveStormPrepCall("/api/services/switch/turn_off", { entity_id: "switch.span_panel_2_main_house_solar_water_heater_breaker" }), true);
+});

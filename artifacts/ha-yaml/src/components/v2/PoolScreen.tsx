@@ -7,9 +7,16 @@ import { activeSchedules, careView, FEATURES, heaterViews, poolId, poolWatts, pu
 
 export function PoolScreen({ states }: { states: Map<string, HAState> }) {
   const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
   const act = async (key: string, domain: string, service: string, data: Record<string, unknown>) => {
     setBusy(key);
-    try { await haCallService(domain, service, data); } finally { setBusy(null); }
+    setErr(null);
+    try {
+      const r = await haCallService(domain, service, data);
+      if (!r.ok) setErr(r.status === 403 ? "That control needs the owner PIN." : "The pool controller didn't accept that — try again in a moment.");
+    } catch {
+      setErr("Couldn't reach Home Assistant.");
+    } finally { setBusy(null); }
   };
   const ps = states as unknown as Map<string, { state: string; attributes: Record<string, unknown> }>;
   const pumps = pumpViews(ps);
@@ -28,6 +35,7 @@ export function PoolScreen({ states }: { states: Map<string, HAState> }) {
   const spaOn = spaOnId ? states.get(spaOnId)?.state === "on" : false;
   return (
     <div className="v2-pool">
+      {err && <div className="v2-alert" role="alert">{err}</div>}
       <section className="v2-card v2-pool-sec v2-pool-top" aria-label="Water">
         <div className="v2-pool-temps">
           <div className="v2-stat"><span className="v2-small">Pool</span><span className="v2-pool-temp">{pool != null ? `${Math.round(pool)}°` : "—"}</span></div>

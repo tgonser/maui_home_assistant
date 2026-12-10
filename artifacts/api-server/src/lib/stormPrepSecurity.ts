@@ -28,6 +28,9 @@ const STORM_PREP_NAMESPACE =
   /^(?:input_text|input_boolean|input_datetime|input_number|input_select|timer|script|automation)\.maui_storm_prep_/;
 const LIGHTING_SWITCH_ENTITY =
   /(?:^|[._-])(light|lights|lamp|lamps|sconce|sconces|niche|chandelier|pendant|pendants|downlight|downlights|spotlight|spotlights|cove|lantern|lanterns|vanity)(?:$|[._-])/i;
+// Pool & spa equipment (Hayward OmniLogic pumps, fire bowl, chlorinator, spa
+// mode): everyday controls on the wall's Pool screen, no battery link. Dec 2026.
+const POOL_SWITCH_ENTITY = /^switch\.back_yard_omnilogic_[a-z0-9_]{1,120}$/;
 const BROAD_TARGET_KEYS = ["device_id", "area_id", "floor_id", "label_id"];
 
 export const PROTECTED_STORM_PREP_CONTROL_HELPERS = [
@@ -388,8 +391,9 @@ export function isSensitiveStormPrepCall(
       hasBroadTargetSelector(body) ||
       ids.some(
         (id) =>
-          BATTERY_CONTROL_ENTITY.test(id) ||
-          !LIGHTING_SWITCH_ENTITY.test(id),
+          !POOL_SWITCH_ENTITY.test(id) &&
+          (BATTERY_CONTROL_ENTITY.test(id) ||
+            !LIGHTING_SWITCH_ENTITY.test(id)),
       )
     );
   }

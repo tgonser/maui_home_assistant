@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.140
+
+- Pool screen: pump, fire bowl, chlorinator and Spa mode buttons now work (the Wall had been treating pool switches as protected). A message now shows if a control is refused.
+
 ## 1.0.139
 
 - New Pool screen on owner tablets: pool and spa temperatures, pool/spa heat with target, Spa mode, pumps (speed and power), pool/step/spa lights, fire bowl and waterfall, water care (salt, pH, chlorine, chlorinator on/off with warnings) and the controller's schedules.
