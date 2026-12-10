@@ -40,7 +40,7 @@ export function wantsWallV2(): boolean {
 const NAV = ["Home", "Rooms", "Lights", "Climate", "Shades", "Pool", "Music", "Energy", "Alarm", "Cameras", "Wake-up", "Weather"] as const;
 const OWNER_NAV = ["Home", "Rooms", "Lights", "Climate", "Shades", "Pool", "Music", "Wake-up", "Weather", "Energy", "Alarm", "Cameras"] as const;
 // A guest tablet gets its room (lights, AC, shades, music) and the outdoor cameras.
-const GUEST_NAV = ["Rooms", "Wake-up", "Weather", "Cameras"] as const;
+const GUEST_NAV = ["Rooms", "Wake-up", "Weather", "Cameras", "Energy"] as const;
 type Nav = (typeof NAV)[number];
 const BUILT: Nav[] = ["Home", "Rooms", "Lights", "Music", "Climate", "Shades", "Pool", "Energy", "Alarm", "Cameras"];
 const MAUI_TZ = "Pacific/Honolulu";

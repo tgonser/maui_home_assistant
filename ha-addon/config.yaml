@@ -1,6 +1,6 @@
 name: "Wall Kiosk"
 description: "Solar-aware tablet dashboard for Maui home."
-version: "1.0.154"
+version: "1.0.155"
 slug: "wall_kiosk"
 startup: application
 boot: auto

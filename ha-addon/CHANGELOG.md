@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.155
+- Guest tablets now show the Energy screen (read-only: solar, house use, batteries, grid).
+
 ## 1.0.154
 
 - Bar and Molokini thermostats were swapped after the re-pairing: the Wall now controls the right one in each room (climate.maui_bar = Bar, climate.bar = Molokini; checked against the wall displays).
