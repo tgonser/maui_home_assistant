@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.139
+
+- New Pool screen on owner tablets: pool and spa temperatures, pool/spa heat with target, Spa mode, pumps (speed and power), pool/step/spa lights, fire bowl and waterfall, water care (salt, pH, chlorine, chlorinator on/off with warnings) and the controller's schedules.
+
 ## 1.0.138
 
 - House map: Boardroom slider on the right wall; lift-up wall stays at the bottom.

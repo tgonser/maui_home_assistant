@@ -866,3 +866,9 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
   resets return it to 10%. New `maui_water_heater.yaml`: electric backup element (SPAN "Main House Solar
   Water Heater", System 1 side) only 1–4 PM; helper off = always on. Recorder now keeps that circuit's
   energy (needs a restart).
+- **Dec 9 — pool controller online + Pool screen.** Controller back on the network (192.168.1.10) at 3:31 AM;
+  OmniLogic Local set up (port 10444), 107 entities `*.back_yard_omnilogic_*`. Wall 1.0.139 adds an owner
+  "Pool" tab (`components/v2/PoolScreen.tsx`, logic in `lib/pool.ts`). Old cloud `omnilogic` entry still in
+  setup_error — delete once T2 OKs. Water heater: Intermatic timer now element ON 2 PM / OFF 5 PM (was ON 7:30 PM,
+  no OFF tripper = on all the time); Grundfos ALPHA recirc 5:30–10:30 AM + 5–10 PM, 108→117°F. HA water-heater
+  schedule helper turned off (SPAN refuses unauthenticated control).

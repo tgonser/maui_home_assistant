@@ -497,3 +497,17 @@
 
 .v2-fan-seg { display: flex; margin-top: 8px; }
 .v2-fan-seg button { flex: 1; height: 38px; }
+
+/* Pool screen (Dec 9 2026) */
+.v2-pool { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; overflow: auto; }
+.v2-pool-sec { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.v2-pool-top { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; }
+.v2-pool-temps { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-end; }
+.v2-pool-temp { font-family: Outfit, Inter, sans-serif; font-size: 34px; font-weight: 600; color: var(--teal); line-height: 1.1; }
+.v2-pool-heat { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.v2-pool-heatrow { display: flex; align-items: center; gap: 8px; }
+.v2-pool-set .v2-round { width: 40px; height: 40px; font-size: 20px; }
+.v2-pool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.v2-pool-warn { color: var(--orange); }
+.v2-pool-sched { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 18px; font-size: 14px; }
+.v2-pool-sched li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--line); }

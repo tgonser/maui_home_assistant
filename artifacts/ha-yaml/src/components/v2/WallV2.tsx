@@ -18,6 +18,7 @@ import { RoomsScreen } from "./RoomsScreen";
 import { WakeRinging, WakeScreen } from "./WakeScreen";
 import { SettingsSheet } from "./SettingsSheet";
 import { WeatherScreen } from "./WeatherScreen";
+import { PoolScreen } from "./PoolScreen";
 import { suiteOccupied } from "@/lib/wake";
 import { GUEST_SUITE_IDS, parseRole, ROLE_KEY, ROOMS, type TabletRole } from "@/lib/roomsCatalog";
 import { haStormPrepSecurity, haUnlockStormPrep } from "@/lib/ha";
@@ -36,12 +37,12 @@ export function wantsWallV2(): boolean {
   try { return localStorage.getItem(UI_KEY) !== "classic"; } catch { return true; }
 }
 
-const NAV = ["Home", "Rooms", "Lights", "Climate", "Shades", "Music", "Energy", "Alarm", "Cameras", "Wake-up", "Weather"] as const;
-const OWNER_NAV = ["Home", "Rooms", "Lights", "Climate", "Shades", "Music", "Wake-up", "Weather", "Energy", "Alarm", "Cameras"] as const;
+const NAV = ["Home", "Rooms", "Lights", "Climate", "Shades", "Pool", "Music", "Energy", "Alarm", "Cameras", "Wake-up", "Weather"] as const;
+const OWNER_NAV = ["Home", "Rooms", "Lights", "Climate", "Shades", "Pool", "Music", "Wake-up", "Weather", "Energy", "Alarm", "Cameras"] as const;
 // A guest tablet gets its room (lights, AC, shades, music) and the outdoor cameras.
 const GUEST_NAV = ["Rooms", "Wake-up", "Weather", "Cameras"] as const;
 type Nav = (typeof NAV)[number];
-const BUILT: Nav[] = ["Home", "Rooms", "Lights", "Music", "Climate", "Shades", "Energy", "Alarm", "Cameras"];
+const BUILT: Nav[] = ["Home", "Rooms", "Lights", "Music", "Climate", "Shades", "Pool", "Energy", "Alarm", "Cameras"];
 const MAUI_TZ = "Pacific/Honolulu";
 
 export function WallV2() {
@@ -138,6 +139,8 @@ export function WallV2() {
           <CamerasScreen states={states} />
         ) : tab === "Alarm" ? (
           <AlarmScreen states={states} lastMs={lastMs} />
+        ) : tab === "Pool" ? (
+          <PoolScreen states={states} />
         ) : tab === "Energy" ? (
           <EnergyScreen states={states} />
         ) : tab === "Music" ? (
