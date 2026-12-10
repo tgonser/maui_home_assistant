@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.156
+- Guest tablets: the lowest AC setting follows the humidity floor (72°F, higher on humid days), matching what the house enforces on the wall thermostats.
+
 ## 1.0.155
 - Guest tablets now show the Energy screen (read-only: solar, house use, batteries, grid).
 

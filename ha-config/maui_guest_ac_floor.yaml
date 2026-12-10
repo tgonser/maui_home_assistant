@@ -1,0 +1,76 @@
+# Guest AC floor — guests can't set the guest-suite AC aggressively cold.
+#
+# Applies to the four guest suites only (Beach, Boardroom, Molokini, Mauka),
+# whatever device set it: guest tablet, wall thermostat or the Honeywell app.
+# Lowest allowed = 72°F, or the humidity (dew-point) floor when higher
+# (sensor.maui_dew_point_setpoint_floor, e.g. 74°F at outdoor dew point 65–69).
+# Anything set lower is raised to that minimum within about a minute.
+# The guest tablet already stops at the same minimum (Wall 1.0.156).
+# Note: climate.bar is the Molokini thermostat (ids are swapped in Honeywell).
+
+automation:
+  - id: maui_guest_ac_floor
+    alias: "Maui - Guest suites AC floor (72°F or humidity floor)"
+    description: "Raises a guest-suite AC set below 72°F (or the dew-point floor) back up to it."
+    mode: queued
+    max: 10
+    triggers:
+      - trigger: state
+        entity_id:
+          - climate.beach_room
+          - climate.boardroom
+          - climate.bar
+          - climate.upper_mauka
+        attribute: temperature
+      - trigger: state
+        entity_id:
+          - climate.beach_room
+          - climate.boardroom
+          - climate.bar
+          - climate.upper_mauka
+        to: cool
+      - trigger: state
+        entity_id: sensor.maui_dew_point_setpoint_floor
+      - trigger: time_pattern
+        minutes: "/5"
+    variables:
+      suites:
+        - climate.beach_room
+        - climate.boardroom
+        - climate.bar
+        - climate.upper_mauka
+      floor: >-
+        {% set f = states('sensor.maui_dew_point_setpoint_floor') | int(0) %}
+        {{ [72, [f, 80] | min] | max }}
+      too_cold: >-
+        {{ expand(suites)
+           | selectattr('state', 'eq', 'cool')
+           | selectattr('attributes.temperature', 'defined')
+           | selectattr('attributes.temperature', 'lt', floor | float)
+           | map(attribute='entity_id') | list }}
+    conditions:
+      - condition: template
+        value_template: "{{ too_cold | count > 0 }}"
+    actions:
+      # Give a person a moment to finish adjusting, then look again so a
+      # setting they've since raised is never lowered.
+      - delay: "00:00:20"
+      - variables:
+          still_cold: >-
+            {{ expand(suites)
+               | selectattr('state', 'eq', 'cool')
+               | selectattr('attributes.temperature', 'defined')
+               | selectattr('attributes.temperature', 'lt', floor | float)
+               | map(attribute='entity_id') | list }}
+      - condition: template
+        value_template: "{{ still_cold | count > 0 }}"
+      - action: climate.set_temperature
+        target:
+          entity_id: "{{ still_cold }}"
+        data:
+          temperature: "{{ floor }}"
+        continue_on_error: true
+      - action: logbook.log
+        data:
+          name: "Guest AC floor"
+          message: "Raised {{ still_cold | join(', ') }} to {{ floor }}°F"

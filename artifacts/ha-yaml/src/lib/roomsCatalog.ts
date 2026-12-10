@@ -42,6 +42,17 @@ export const GUEST_SUITE_IDS = ["beach", "boardroom", "molokini", "mauka"];
 /** Guest thermostat range (owners get the full range). */
 export const GUEST_TEMP = { min: 72, max: 80 };
 
+// Lowest AC setting a guest can choose: 72°F, or the house's humidity
+// (dew-point) floor when that is higher. HA enforces the same floor on the
+// wall thermostats (maui_guest_ac_floor.yaml), so the tablet never offers a
+// setting the house would raise again.
+export const DEW_FLOOR_SENSOR = "sensor.maui_dew_point_setpoint_floor";
+export function guestMinTemp(floor: unknown): number {
+  const f = Math.round(Number(floor));
+  if (!Number.isFinite(f) || f <= 0) return GUEST_TEMP.min;
+  return Math.min(GUEST_TEMP.max, Math.max(GUEST_TEMP.min, f));
+}
+
 /** Owners get every room. A guest tablet gets its own suite plus the shared
  *  rooms — never the master suite and never another guest's suite. */
 export function roomsFor(role: TabletRole): RoomDef[] {

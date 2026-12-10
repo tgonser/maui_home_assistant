@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { lightName, parseRole, roomLightNames, roomLights, roomsFor, ROOMS } from "./roomsCatalog.ts";
+import { guestMinTemp as _gmt, lightName, parseRole, roomLightNames, roomLights, roomsFor, ROOMS } from "./roomsCatalog.ts";
 
 const st = (entity_id: string, state: string, friendly: string) =>
   ({ entity_id, state, attributes: { friendly_name: friendly }, last_changed: "", last_updated: "" });
@@ -62,4 +62,12 @@ test("fan preset follows the closest speed", async () => {
   assert.equal(fanPreset(true, 33), "Low");
   assert.equal(fanPreset(true, 50), "Medium");
   assert.equal(fanPreset(true, 83), "High");
+});
+
+test("guest minimum follows the dew floor, never below 72 or above 80", () => {
+  assert.equal(_gmt("74"), 74);
+  assert.equal(_gmt("70"), 72);
+  assert.equal(_gmt("unavailable"), 72);
+  assert.equal(_gmt(undefined), 72);
+  assert.equal(_gmt("85"), 80);
 });

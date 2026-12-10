@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { haCallService, type HAState } from "@/lib/ha";
-import { GUEST_TEMP, roomLightNames, roomLights, roomsFor, type RoomDef, type TabletRole, FAN_SPEEDS, fanPreset } from "@/lib/roomsCatalog";
+import { DEW_FLOOR_SENSOR, GUEST_TEMP, guestMinTemp, roomLightNames, roomLights, roomsFor, type RoomDef, type TabletRole, FAN_SPEEDS, fanPreset } from "@/lib/roomsCatalog";
 import { describeNowPlaying, effectivePlayer, LOUD_START, START_VOLUME } from "@/lib/music";
 import { STATIONS } from "@/lib/stations";
 import { turnLightsOn } from "@/lib/turnLightsOn";
@@ -129,7 +129,7 @@ function ClimateBlock({ id, states, guest }: { id: string; states: Map<string, H
   if (!st) return null;
   const off = st.state === "off";
   const now = Number(st.attributes.current_temperature);
-  const lo = guest ? GUEST_TEMP.min : 60, hi = guest ? GUEST_TEMP.max : 90;
+  const lo = guest ? guestMinTemp(states.get(DEW_FLOOR_SENSOR)?.state) : 60, hi = guest ? GUEST_TEMP.max : 90;
   const nudge = (d: number) => {
     if (target == null) return;
     const next = Math.max(lo, Math.min(hi, target + d));
@@ -147,7 +147,7 @@ function ClimateBlock({ id, states, guest }: { id: string; states: Map<string, H
         <div className="v2-zone-now"><span className="v2-zone-temp">{Number.isFinite(now) ? `${Math.round(now)}°` : "—"}</span><span className="v2-small">in the room</span></div>
         <div className="v2-setpoint">
           <button type="button" className="v2-round" aria-label="Cooler" disabled={off || target == null || target <= lo} onClick={() => nudge(-1)}>−</button>
-          <div className="v2-set-val"><span>{target != null ? `${target}°` : "—"}</span><small>{pending != null ? "setting…" : guest ? `${lo}–${hi}°` : "target"}</small></div>
+          <div className="v2-set-val"><span>{target != null ? `${target}°` : "—"}</span><small>{pending != null ? "setting…" : guest ? (lo > GUEST_TEMP.min ? `${lo}° lowest today (humid)` : `${lo}–${hi}°`) : "target"}</small></div>
           <button type="button" className="v2-round" aria-label="Warmer" disabled={off || target == null || target >= hi} onClick={() => nudge(1)}>+</button>
         </div>
       </div>
