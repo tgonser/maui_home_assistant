@@ -15,26 +15,24 @@
 automation:
   - id: maui_bbq_path_night
     alias: Maui BBQ Path
+    # restart: every new motion / person sighting restarts the 10-minute countdown.
     mode: restart
     triggers:
       - trigger: state
         entity_id: binary_sensor.usl_motion_motion_3
         to: "on"
+      - trigger: state
+        entity_id: binary_sensor.bbq_g6_ptz_person_detected
+        to: "on"
     conditions:
       - condition: state
         entity_id: sun.sun
         state: below_horizon
-      - condition: or
-        conditions:
-          - condition: state
-            entity_id: light.bbq_light_path
-            state: "off"
-          # Re-trigger while our own low light is on: keep it going.
-          - condition: template
-            value_template: >-
-              {{ is_state('light.bbq_light_path', 'on')
-                 and (state_attr('light.bbq_light_path', 'brightness') | int(0)) <= 100
-                 and this.attributes.current | int(0) > 0 }}
+      # Off, or on at our own 35% (brightness 80–95). Anything else was set by a person.
+      - condition: template
+        value_template: >-
+          {% set b = state_attr('light.bbq_light_path', 'brightness') | int(0) %}
+          {{ is_state('light.bbq_light_path', 'off') or (80 <= b <= 95) }}
     actions:
       - action: light.turn_on
         target:
@@ -46,22 +44,14 @@ automation:
              and not is_state('binary_sensor.bbq_g6_ptz_person_detected', 'on') }}
         timeout:
           hours: 4
-      - wait_for_trigger:
-          - trigger: template
-            value_template: >-
-              {{ is_state('binary_sensor.usl_motion_motion_3', 'off')
-                 and not is_state('binary_sensor.bbq_g6_ptz_person_detected', 'on') }}
-            for:
-              minutes: 10
-        timeout:
-          minutes: 11
-      # Someone may have moved again during the 10 minutes: only switch off if it is
-      # still quiet, and only if nobody turned the lights up (35% ≈ brightness 89).
+      - delay:
+          minutes: 10
       - condition: template
         value_template: >-
+          {% set b = state_attr('light.bbq_light_path', 'brightness') | int(0) %}
           {{ is_state('binary_sensor.usl_motion_motion_3', 'off')
              and not is_state('binary_sensor.bbq_g6_ptz_person_detected', 'on')
-             and (state_attr('light.bbq_light_path', 'brightness') | int(0)) <= 100 }}
+             and 80 <= b <= 95 }}
       - action: light.turn_off
         target:
           entity_id: light.bbq_light_path
