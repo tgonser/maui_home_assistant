@@ -74,7 +74,8 @@ function App() {
       <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
         <Switch>
           <Route path="/" component={Home} />
-          <Route path="/wall" component={Wall} />
+          {/* Direct LAN kiosk (port 8099): same choice as under ingress — new Wall unless "Classic view" was picked. */}
+          <Route path="/wall">{() => (wantsWallV2() ? <WallV2 /> : <Wall />)}</Route>
           <Route path="/wall2" component={WallV2} />
           <Route component={NotFound} />
         </Switch>

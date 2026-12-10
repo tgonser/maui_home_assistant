@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.149
+
+- Direct tablet address (port 8099 /wall) now opens the new Wall, like the Home Assistant panel ("Classic view" still switches back).
+
 ## 1.0.148
 
 - Full screen sticks: once a tablet is put in full screen it stays that way; after the screen wakes, a reload or a swipe out, the next touch puts it back. Guest tablets hide the Exit button; switch to Owner to turn it off.
