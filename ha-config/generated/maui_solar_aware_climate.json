@@ -1,425 +1,426 @@
 {
- "id": "1781981986844",
- "alias": "Maui Solar-Aware Climate",
- "description": "Sets AC targets every 15 min from the solar-tier cooling matrix (Poor/Fair/Good/Strong/Excellent x Owners/Visitors/Vacation x Master/Sitting/Rest input_number helpers) — then enforces a dew-point-based minimum setpoint to prevent condensation. Backs off to 84°F during peak pricing (5–9pm); open-air rooms (Atrium, Bar, Kitchen) are forced OFF during peak in Owners Home / Visitors (doors open), but in Vacation the doors are closed so they follow the rest-group target instead. Dew point floor overrides solar pre-cooling; infiltration events suspend aggressive cooling.\n",
- "triggers": [
-  {
-   "trigger": "time_pattern",
-   "minutes": "/15"
-  },
-  {
-   "trigger": "state",
-   "entity_id": "input_select.maui_house_mode"
-  },
-  {
-   "trigger": "state",
-   "entity_id": "sensor.maui_solar_tier"
-  },
-  {
-   "trigger": "state",
-   "entity_id": "sensor.maui_dew_point_setpoint_floor"
-  },
-  {
-   "trigger": "state",
-   "entity_id": "input_boolean.maui_infiltration_active"
-  },
-  {
-   "trigger": "homeassistant",
-   "event": "start"
-  },
-  {
-   "trigger": "time",
-   "at": "17:00:00"
-  },
-  {
-   "trigger": "time",
-   "at": "21:00:00"
-  },
-  {
-   "trigger": "time",
-   "at": "07:00:00"
-  }
- ],
- "conditions": [
-  {
-   "condition": "template",
-   "value_template": "{{ not is_state('input_select.maui_house_mode', 'Suspend') }}"
-  }
- ],
- "actions": [
-  {
-   "repeat": {
-    "for_each": [
-     "climate.master_bed_2"
-    ],
-    "sequence": [
-     {
-      "condition": "template",
-      "value_template": "{{ repeat.item not in door_paused }}"
-     },
-     {
-      "choose": [
-       {
-        "conditions": [
-         {
-          "condition": "template",
-          "value_template": "{{ not is_state('timer.maui_hold_' ~ repeat.item.split('.')[1], 'idle') }}"
-         }
-        ],
-        "sequence": [
-         {
-          "condition": "template",
-          "value_template": "{{ is_state(repeat.item, 'cool')\n   and (state_attr(repeat.item, 'temperature') | int(84)) < (dew_floor | int) }}"
-         },
-         {
-          "action": "climate.set_temperature",
-          "target": {
-           "entity_id": "{{ repeat.item }}"
-          },
-          "data": {
-           "temperature": "{{ dew_floor | int }}"
-          },
-          "continue_on_error": true
-         }
-        ]
-       }
-      ],
-      "default": [
-       {
-        "if": [
-         {
-          "condition": "template",
-          "value_template": "{{ states(repeat.item) != 'cool' }}"
-         }
-        ],
-        "then": [
-         {
-          "action": "climate.set_hvac_mode",
-          "target": {
-           "entity_id": "{{ repeat.item }}"
-          },
-          "data": {
-           "hvac_mode": "cool"
-          },
-          "continue_on_error": true
-         }
-        ]
-       },
-       {
-        "if": [
-         {
-          "condition": "template",
-          "value_template": "{{ (state_attr(repeat.item, 'temperature') | int)\n   != (master_target | int) }}"
-         }
-        ],
-        "then": [
-         {
-          "action": "climate.set_temperature",
-          "target": {
-           "entity_id": "{{ repeat.item }}"
-          },
-          "data": {
-           "temperature": "{{ master_target | int }}"
-          },
-          "continue_on_error": true
-         }
-        ]
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "repeat": {
-    "for_each": [
-     "climate.sitting"
-    ],
-    "sequence": [
-     {
-      "condition": "template",
-      "value_template": "{{ repeat.item not in door_paused }}"
-     },
-     {
-      "choose": [
-       {
-        "conditions": [
-         {
-          "condition": "template",
-          "value_template": "{{ not is_state('timer.maui_hold_' ~ repeat.item.split('.')[1], 'idle') }}"
-         }
-        ],
-        "sequence": [
-         {
-          "condition": "template",
-          "value_template": "{{ is_state(repeat.item, 'cool')\n   and (state_attr(repeat.item, 'temperature') | int(84)) < (dew_floor | int) }}"
-         },
-         {
-          "action": "climate.set_temperature",
-          "target": {
-           "entity_id": "{{ repeat.item }}"
-          },
-          "data": {
-           "temperature": "{{ dew_floor | int }}"
-          },
-          "continue_on_error": true
-         }
-        ]
-       }
-      ],
-      "default": [
-       {
-        "if": [
-         {
-          "condition": "template",
-          "value_template": "{{ states(repeat.item) != 'cool' }}"
-         }
-        ],
-        "then": [
-         {
-          "action": "climate.set_hvac_mode",
-          "target": {
-           "entity_id": "{{ repeat.item }}"
-          },
-          "data": {
-           "hvac_mode": "cool"
-          },
-          "continue_on_error": true
-         }
-        ]
-       },
-       {
-        "if": [
-         {
-          "condition": "template",
-          "value_template": "{{ (state_attr(repeat.item, 'temperature') | int)\n   != (sitting_target | int) }}"
-         }
-        ],
-        "then": [
-         {
-          "action": "climate.set_temperature",
-          "target": {
-           "entity_id": "{{ repeat.item }}"
-          },
-          "data": {
-           "temperature": "{{ sitting_target | int }}"
-          },
-          "continue_on_error": true
-         }
-        ]
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "repeat": {
-    "for_each": [
-     "climate.boardroom",
-     "climate.beach_room",
-     "climate.maui_bar",
-     "climate.upper_mauka"
-    ],
-    "sequence": [
-     {
-      "condition": "template",
-      "value_template": "{{ repeat.item not in door_paused }}"
-     },
-     {
-      "choose": [
-       {
-        "conditions": [
-         {
-          "condition": "template",
-          "value_template": "{{ not is_state('timer.maui_hold_' ~ repeat.item.split('.')[1], 'idle') }}"
-         }
-        ],
-        "sequence": [
-         {
-          "condition": "template",
-          "value_template": "{{ is_state(repeat.item, 'cool')\n   and (state_attr(repeat.item, 'temperature') | int(84)) < (dew_floor | int) }}"
-         },
-         {
-          "action": "climate.set_temperature",
-          "target": {
-           "entity_id": "{{ repeat.item }}"
-          },
-          "data": {
-           "temperature": "{{ dew_floor | int }}"
-          },
-          "continue_on_error": true
-         }
-        ]
-       }
-      ],
-      "default": [
-       {
-        "if": [
-         {
-          "condition": "template",
-          "value_template": "{{ states(repeat.item) != 'cool' }}"
-         }
-        ],
-        "then": [
-         {
-          "action": "climate.set_hvac_mode",
-          "target": {
-           "entity_id": "{{ repeat.item }}"
-          },
-          "data": {
-           "hvac_mode": "cool"
-          },
-          "continue_on_error": true
-         }
-        ]
-       },
-       {
-        "if": [
-         {
-          "condition": "template",
-          "value_template": "{{ (state_attr(repeat.item, 'temperature') | int)\n   != (rest_target | int) }}"
-         }
-        ],
-        "then": [
-         {
-          "action": "climate.set_temperature",
-          "target": {
-           "entity_id": "{{ repeat.item }}"
-          },
-          "data": {
-           "temperature": "{{ rest_target | int }}"
-          },
-          "continue_on_error": true
-         }
-        ]
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "if": [
+  "id": "1781981986844",
+  "alias": "Maui Solar-Aware Climate",
+  "description": "Sets AC targets every 15 min from the solar-tier cooling matrix (Poor/Fair/Good/Strong/Excellent x Owners/Visitors/Vacation x Master/Sitting/Rest input_number helpers) — then enforces a dew-point-based minimum setpoint to prevent condensation. Backs off to 84°F during peak pricing (5–9pm); open-air rooms (Atrium, Bar, Kitchen) are forced OFF during peak in Owners Home / Visitors (doors open), but in Vacation the doors are closed so they follow the rest-group target instead. Dew point floor overrides solar pre-cooling; infiltration events suspend aggressive cooling.\n",
+  "triggers": [
     {
-     "condition": "template",
-     "value_template": "{{ mode_key == 'vacation' }}"
-    }
-   ],
-   "then": [
+      "trigger": "time_pattern",
+      "minutes": "/15"
+    },
     {
-     "repeat": {
-      "for_each": [
-       "climate.atrium",
-       "climate.bar",
-       "climate.kitchen"
-      ],
-      "sequence": [
-       {
-        "condition": "template",
-        "value_template": "{{ repeat.item not in door_paused }}"
-       },
-       {
-        "if": [
-         {
-          "condition": "template",
-          "value_template": "{{ states(repeat.item) != 'cool' }}"
-         }
-        ],
-        "then": [
-         {
-          "action": "climate.set_hvac_mode",
-          "target": {
-           "entity_id": "{{ repeat.item }}"
-          },
-          "data": {
-           "hvac_mode": "cool"
-          },
-          "continue_on_error": true
-         }
-        ]
-       },
-       {
-        "if": [
-         {
-          "condition": "template",
-          "value_template": "{{ (state_attr(repeat.item, 'temperature') | int)\n   != (rest_target | int) }}"
-         }
-        ],
-        "then": [
-         {
-          "action": "climate.set_temperature",
-          "target": {
-           "entity_id": "{{ repeat.item }}"
-          },
-          "data": {
-           "temperature": "{{ rest_target | int }}"
-          },
-          "continue_on_error": true
-         }
-        ]
-       }
-      ]
-     }
-    }
-   ]
-  },
-  {
-   "if": [
+      "trigger": "state",
+      "entity_id": "input_select.maui_house_mode"
+    },
     {
-     "condition": "template",
-     "value_template": "{{ peak and mode_key != 'vacation' }}"
-    }
-   ],
-   "then": [
+      "trigger": "state",
+      "entity_id": "sensor.maui_solar_tier"
+    },
     {
-     "repeat": {
-      "for_each": [
-       "climate.atrium",
-       "climate.bar",
-       "climate.kitchen"
-      ],
-      "sequence": [
-       {
-        "condition": "template",
-        "value_template": "{{ states(repeat.item) != 'off' }}"
-       },
-       {
-        "action": "climate.turn_off",
-        "target": {
-         "entity_id": "{{ repeat.item }}"
-        },
-        "continue_on_error": true
-       }
-      ]
-     }
+      "trigger": "state",
+      "entity_id": "sensor.maui_dew_point_setpoint_floor"
+    },
+    {
+      "trigger": "state",
+      "entity_id": "input_boolean.maui_infiltration_active"
+    },
+    {
+      "trigger": "homeassistant",
+      "event": "start"
+    },
+    {
+      "trigger": "time",
+      "at": "17:00:00"
+    },
+    {
+      "trigger": "time",
+      "at": "21:00:00"
+    },
+    {
+      "trigger": "time",
+      "at": "07:00:00"
     }
-   ]
-  }
- ],
- "variables": {
-  "door_paused": "{{ state_attr('sensor.maui_door_paused_climates', 'climates') or [] }}",
-  "mode_key": "{{ 'owners' if is_state('input_select.maui_house_mode', 'Owners Home') else ('visitors' if is_state('input_select.maui_house_mode', 'Visitors') else 'vacation') }}",
-  "tier_sensor": "{{ states('sensor.maui_solar_tier') | lower | trim }}",
-  "tier_from_kw": "{% set s = states('sensor.maui_solar_smoothed') | float(states('sensor.total_solar') | float(0)) %}{% if s <= 5 %}poor{% elif s <= 10 %}fair{% elif s <= 15 %}good{% elif s <= 20 %}strong{% else %}excellent{% endif %}",
-  "tier_solar": "{{ tier_sensor if tier_sensor in ['poor','fair','good','strong','excellent'] else tier_from_kw }}",
-  "night": "{{ now().hour >= 21 or now().hour < 7 }}",
-  "tier": "{{ 'night' if (night and mode_key != 'vacation') else tier_solar }}",
-  "peak": "{{ 17 <= now().hour < 21 }}",
-  "openair_rooms": [
-   "climate.atrium",
-   "climate.bar",
-   "climate.maui_bar",
-   "climate.kitchen"
   ],
-  "dew_floor": "{{ states('sensor.maui_dew_point_setpoint_floor') | int(78) }}",
-  "infiltration": "{{ is_state('input_boolean.maui_infiltration_active', 'on') }}",
-  "master_base": "{{ states('input_number.maui_ct_' ~ mode_key ~ '_' ~ tier ~ '_master') | int(84) }}",
-  "sitting_base": "{{ states('input_number.maui_ct_' ~ mode_key ~ '_' ~ tier ~ '_sitting') | int(84) }}",
-  "rest_base": "{{ states('input_number.maui_ct_' ~ mode_key ~ '_' ~ tier ~ '_rest') | int(84) }}",
-  "master_target": "{% set t = 84 if peak else master_base | int %} {% set t = [t, dew_floor] | max %} {% if infiltration %}{% set t = t + 2 %}{% endif %} {{ [t, 84] | min }}",
-  "sitting_target": "{% set t = 84 if peak else sitting_base | int %} {% set t = [t, dew_floor] | max %} {% if infiltration %}{% set t = t + 2 %}{% endif %} {{ [t, 84] | min }}",
-  "rest_target": "{% set t = 84 if peak else rest_base | int %} {% set t = [t, dew_floor] | max %} {% if infiltration %}{% set t = t + 2 %}{% endif %} {{ [t, 84] | min }}"
- },
- "mode": "single"
+  "conditions": [
+    {
+      "condition": "template",
+      "value_template": "{{ not is_state('input_select.maui_house_mode', 'Suspend') }}"
+    }
+  ],
+  "actions": [
+    {
+      "repeat": {
+        "for_each": [
+          "climate.master_bed_2"
+        ],
+        "sequence": [
+          {
+            "condition": "template",
+            "value_template": "{{ repeat.item not in door_paused }}"
+          },
+          {
+            "choose": [
+              {
+                "conditions": [
+                  {
+                    "condition": "template",
+                    "value_template": "{{ not is_state('timer.maui_hold_' ~ repeat.item.split('.')[1], 'idle') }}"
+                  }
+                ],
+                "sequence": [
+                  {
+                    "condition": "template",
+                    "value_template": "{{ is_state(repeat.item, 'cool')\n   and (state_attr(repeat.item, 'temperature') | int(84)) < (dew_floor | int) }}"
+                  },
+                  {
+                    "action": "climate.set_temperature",
+                    "target": {
+                      "entity_id": "{{ repeat.item }}"
+                    },
+                    "data": {
+                      "temperature": "{{ dew_floor | int }}"
+                    },
+                    "continue_on_error": true
+                  }
+                ]
+              }
+            ],
+            "default": [
+              {
+                "if": [
+                  {
+                    "condition": "template",
+                    "value_template": "{{ states(repeat.item) != 'cool' }}"
+                  }
+                ],
+                "then": [
+                  {
+                    "action": "climate.set_hvac_mode",
+                    "target": {
+                      "entity_id": "{{ repeat.item }}"
+                    },
+                    "data": {
+                      "hvac_mode": "cool"
+                    },
+                    "continue_on_error": true
+                  }
+                ]
+              },
+              {
+                "if": [
+                  {
+                    "condition": "template",
+                    "value_template": "{{ (state_attr(repeat.item, 'temperature') | int)\n   != (master_target | int) }}"
+                  }
+                ],
+                "then": [
+                  {
+                    "action": "climate.set_temperature",
+                    "target": {
+                      "entity_id": "{{ repeat.item }}"
+                    },
+                    "data": {
+                      "temperature": "{{ master_target | int }}"
+                    },
+                    "continue_on_error": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "repeat": {
+        "for_each": [
+          "climate.sitting"
+        ],
+        "sequence": [
+          {
+            "condition": "template",
+            "value_template": "{{ repeat.item not in door_paused }}"
+          },
+          {
+            "choose": [
+              {
+                "conditions": [
+                  {
+                    "condition": "template",
+                    "value_template": "{{ not is_state('timer.maui_hold_' ~ repeat.item.split('.')[1], 'idle') }}"
+                  }
+                ],
+                "sequence": [
+                  {
+                    "condition": "template",
+                    "value_template": "{{ is_state(repeat.item, 'cool')\n   and (state_attr(repeat.item, 'temperature') | int(84)) < (dew_floor | int) }}"
+                  },
+                  {
+                    "action": "climate.set_temperature",
+                    "target": {
+                      "entity_id": "{{ repeat.item }}"
+                    },
+                    "data": {
+                      "temperature": "{{ dew_floor | int }}"
+                    },
+                    "continue_on_error": true
+                  }
+                ]
+              }
+            ],
+            "default": [
+              {
+                "if": [
+                  {
+                    "condition": "template",
+                    "value_template": "{{ states(repeat.item) != 'cool' }}"
+                  }
+                ],
+                "then": [
+                  {
+                    "action": "climate.set_hvac_mode",
+                    "target": {
+                      "entity_id": "{{ repeat.item }}"
+                    },
+                    "data": {
+                      "hvac_mode": "cool"
+                    },
+                    "continue_on_error": true
+                  }
+                ]
+              },
+              {
+                "if": [
+                  {
+                    "condition": "template",
+                    "value_template": "{{ (state_attr(repeat.item, 'temperature') | int)\n   != (sitting_target | int) }}"
+                  }
+                ],
+                "then": [
+                  {
+                    "action": "climate.set_temperature",
+                    "target": {
+                      "entity_id": "{{ repeat.item }}"
+                    },
+                    "data": {
+                      "temperature": "{{ sitting_target | int }}"
+                    },
+                    "continue_on_error": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "repeat": {
+        "for_each": [
+          "climate.boardroom",
+          "climate.beach_room",
+          "climate.maui_bar",
+          "climate.upper_mauka"
+        ],
+        "sequence": [
+          {
+            "condition": "template",
+            "value_template": "{{ repeat.item not in door_paused }}"
+          },
+          {
+            "choose": [
+              {
+                "conditions": [
+                  {
+                    "condition": "template",
+                    "value_template": "{{ not is_state('timer.maui_hold_' ~ repeat.item.split('.')[1], 'idle') }}"
+                  }
+                ],
+                "sequence": [
+                  {
+                    "condition": "template",
+                    "value_template": "{{ is_state(repeat.item, 'cool')\n   and (state_attr(repeat.item, 'temperature') | int(84)) < (dew_floor | int) }}"
+                  },
+                  {
+                    "action": "climate.set_temperature",
+                    "target": {
+                      "entity_id": "{{ repeat.item }}"
+                    },
+                    "data": {
+                      "temperature": "{{ dew_floor | int }}"
+                    },
+                    "continue_on_error": true
+                  }
+                ]
+              }
+            ],
+            "default": [
+              {
+                "if": [
+                  {
+                    "condition": "template",
+                    "value_template": "{{ states(repeat.item) != 'cool' }}"
+                  }
+                ],
+                "then": [
+                  {
+                    "action": "climate.set_hvac_mode",
+                    "target": {
+                      "entity_id": "{{ repeat.item }}"
+                    },
+                    "data": {
+                      "hvac_mode": "cool"
+                    },
+                    "continue_on_error": true
+                  }
+                ]
+              },
+              {
+                "if": [
+                  {
+                    "condition": "template",
+                    "value_template": "{{ (state_attr(repeat.item, 'temperature') | int)\n   != (rest_target | int) }}"
+                  }
+                ],
+                "then": [
+                  {
+                    "action": "climate.set_temperature",
+                    "target": {
+                      "entity_id": "{{ repeat.item }}"
+                    },
+                    "data": {
+                      "temperature": "{{ rest_target | int }}"
+                    },
+                    "continue_on_error": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "if": [
+        {
+          "condition": "template",
+          "value_template": "{{ mode_key == 'vacation' }}"
+        }
+      ],
+      "then": [
+        {
+          "repeat": {
+            "for_each": [
+              "climate.atrium",
+              "climate.bar",
+              "climate.kitchen"
+            ],
+            "sequence": [
+              {
+                "condition": "template",
+                "value_template": "{{ repeat.item not in door_paused }}"
+              },
+              {
+                "if": [
+                  {
+                    "condition": "template",
+                    "value_template": "{{ states(repeat.item) != 'cool' }}"
+                  }
+                ],
+                "then": [
+                  {
+                    "action": "climate.set_hvac_mode",
+                    "target": {
+                      "entity_id": "{{ repeat.item }}"
+                    },
+                    "data": {
+                      "hvac_mode": "cool"
+                    },
+                    "continue_on_error": true
+                  }
+                ]
+              },
+              {
+                "if": [
+                  {
+                    "condition": "template",
+                    "value_template": "{{ (state_attr(repeat.item, 'temperature') | int)\n   != (rest_target | int) }}"
+                  }
+                ],
+                "then": [
+                  {
+                    "action": "climate.set_temperature",
+                    "target": {
+                      "entity_id": "{{ repeat.item }}"
+                    },
+                    "data": {
+                      "temperature": "{{ rest_target | int }}"
+                    },
+                    "continue_on_error": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "if": [
+        {
+          "condition": "template",
+          "value_template": "{{ peak and mode_key != 'vacation' }}"
+        }
+      ],
+      "then": [
+        {
+          "repeat": {
+            "for_each": [
+              "climate.atrium",
+              "climate.bar",
+              "climate.kitchen"
+            ],
+            "sequence": [
+              {
+                "condition": "template",
+                "value_template": "{{ states(repeat.item) != 'off' }}"
+              },
+              {
+                "action": "climate.turn_off",
+                "target": {
+                  "entity_id": "{{ repeat.item }}"
+                },
+                "continue_on_error": true
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variables": {
+    "door_paused": "{{ state_attr('sensor.maui_door_paused_climates', 'climates') or [] }}",
+    "mode_key": "{{ 'owners' if is_state('input_select.maui_house_mode', 'Owners Home') else ('visitors' if is_state('input_select.maui_house_mode', 'Visitors') else 'vacation') }}",
+    "tier_sensor": "{{ states('sensor.maui_solar_tier') | lower | trim }}",
+    "tier_from_kw": "{% set s = states('sensor.maui_solar_smoothed') | float(states('sensor.total_solar') | float(0)) %}{% if s <= 5 %}poor{% elif s <= 10 %}fair{% elif s <= 15 %}good{% elif s <= 20 %}strong{% else %}excellent{% endif %}",
+    "tier_solar": "{{ tier_sensor if tier_sensor in ['poor','fair','good','strong','excellent'] else tier_from_kw }}",
+    "night": "{{ now().hour >= 21 or now().hour < 7 }}",
+    "battery_first": "{{ is_state('input_boolean.maui_s2_topup_enabled','on') and now().strftime('%H:%M') >= '09:00' and now().strftime('%H:%M') < '15:30' and (states('sensor.4680_system_2_percentage_charged') | float(100)) < 50 }}",
+    "tier": "{{ 'night' if (night and mode_key != 'vacation') else ('fair' if (battery_first and tier_solar in ['good','strong','excellent']) else tier_solar) }}",
+    "peak": "{{ 17 <= now().hour < 21 }}",
+    "openair_rooms": [
+      "climate.atrium",
+      "climate.bar",
+      "climate.maui_bar",
+      "climate.kitchen"
+    ],
+    "dew_floor": "{{ states('sensor.maui_dew_point_setpoint_floor') | int(78) }}",
+    "infiltration": "{{ is_state('input_boolean.maui_infiltration_active', 'on') }}",
+    "master_base": "{{ states('input_number.maui_ct_' ~ mode_key ~ '_' ~ tier ~ '_master') | int(84) }}",
+    "sitting_base": "{{ states('input_number.maui_ct_' ~ mode_key ~ '_' ~ tier ~ '_sitting') | int(84) }}",
+    "rest_base": "{{ states('input_number.maui_ct_' ~ mode_key ~ '_' ~ tier ~ '_rest') | int(84) }}",
+    "master_target": "{% set t = 84 if peak else master_base | int %} {% set t = [t, dew_floor] | max %} {% if infiltration %}{% set t = t + 2 %}{% endif %} {{ [t, 84] | min }}",
+    "sitting_target": "{% set t = 84 if peak else sitting_base | int %} {% set t = [t, dew_floor] | max %} {% if infiltration %}{% set t = t + 2 %}{% endif %} {{ [t, 84] | min }}",
+    "rest_target": "{% set t = 84 if peak else rest_base | int %} {% set t = [t, dew_floor] | max %} {% if infiltration %}{% set t = t + 2 %}{% endif %} {{ [t, 84] | min }}"
+  },
+  "mode": "single"
 }

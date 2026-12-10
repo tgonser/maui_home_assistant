@@ -311,7 +311,11 @@ variables:
   # of the solar tier, so bedrooms can be pre-set for sleeping (e.g. 78°).
   # Vacation always follows the solar tier — no Night row.
   night: '{{ now().hour >= 21 or now().hour < 7 }}'
-  tier: "{{ 'night' if (night and mode_key != 'vacation') else tier_solar }}"
+  # BATTERY FIRST (Dec 9 2026): while the System 2 daytime top-up runs (9 AM–3:30 PM)
+  # and System 2 is below 50%, skip solar pre-cooling (Good/Strong/Excellent use the
+  # Fair row) so the daytime energy goes to System 2's battery first.
+  battery_first: "{{ is_state('input_boolean.maui_s2_topup_enabled','on') and now().strftime('%H:%M') >= '09:00' and now().strftime('%H:%M') < '15:30' and (states('sensor.4680_system_2_percentage_charged') | float(100)) < 50 }}"
+  tier: "{{ 'night' if (night and mode_key != 'vacation') else ('fair' if (battery_first and tier_solar in ['good','strong','excellent']) else tier_solar) }}"
   peak: '{{ 17 <= now().hour < 21 }}'
   # Rooms usually open to the outside — forced OFF during peak (see below).
   openair_rooms:

@@ -872,3 +872,7 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
   setup_error — delete once T2 OKs. Water heater: Intermatic timer now element ON 2 PM / OFF 5 PM (was ON 7:30 PM,
   no OFF tripper = on all the time); Grundfos ALPHA recirc 5:30–10:30 AM + 5–10 PM, 108→117°F. HA water-heater
   schedule helper turned off (SPAN refuses unauthenticated control).
+- **Dec 9 — pre-cooling + battery first.** Owners matrix pre-cool deepened (master/sitting good 75, strong/excellent
+  74; rest good 77, strong 76, excellent 75; dew floor still applies). Solar-aware climate now uses the Fair row instead
+  of Good/Strong/Excellent while the System 2 top-up runs and System 2 < 50% (`battery_first`). Auto Presence no longer
+  goes to Vacation while T2's phone is home.
