@@ -1,0 +1,21 @@
+# =============================================================================
+# Maui Pool Watch — record the pool equipment subpanel's power once a minute
+# =============================================================================
+# Why (Dec 9 2026): with every pool pump off overnight the pool subpanel still drew
+# ~160 W. SPAN circuits are excluded from the recorder (see maui_recorder.yaml), so
+# this copies the reading once a minute into a recorded sensor to see what runs when.
+# =============================================================================
+
+template:
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+    sensor:
+      - name: Maui Pool Subpanel Power
+        unique_id: maui_pool_subpanel_power
+        icon: mdi:pool
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        state: "{{ states('sensor.span_panel_2_pool_subpanel_power') | float(0) | abs | round(0) }}"
+        availability: "{{ has_value('sensor.span_panel_2_pool_subpanel_power') }}"
