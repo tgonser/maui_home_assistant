@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.145
+
+- Ceiling fan controls for the Molokini and Mauka suites.
+
 ## 1.0.144
 
 - Recent motion: the new Beach, Molokini and Mauka room sensors show with short names.
