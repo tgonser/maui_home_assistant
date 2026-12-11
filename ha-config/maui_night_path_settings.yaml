@@ -1,0 +1,32 @@
+# Night path settings — one on/off switch per suite, plus shared start/end times.
+#
+# Used by: Maui Beach / Molokini / Mauka Night Path (package YAML) and the
+# "Night Motion - Sitting" UI automation (master suite: sitting room, bath hall,
+# master bath). The suite switches show on each room's Wall panel (guests can
+# switch off their own suite); the times are in the Wall's owner Settings.
+# No `initial:` values, so settings survive restarts (set once after install:
+# switches on, 22:00 → 06:00).
+
+input_boolean:
+  maui_night_path_beach:
+    name: Night path — Beach suite
+    icon: mdi:weather-night
+  maui_night_path_molokini:
+    name: Night path — Molokini suite
+    icon: mdi:weather-night
+  maui_night_path_mauka:
+    name: Night path — Mauka suite
+    icon: mdi:weather-night
+  maui_night_path_master:
+    name: Night path — Master suite
+    icon: mdi:weather-night
+
+input_datetime:
+  maui_night_path_start:
+    name: Night path — starts
+    has_date: false
+    has_time: true
+  maui_night_path_end:
+    name: Night path — ends
+    has_date: false
+    has_time: true

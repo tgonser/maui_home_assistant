@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.157
+- Night path lights: an on/off switch on the Beach, Molokini, Mauka and Master suite panels (guests can switch off their own suite), and the start/end times in owner Settings.
+
 ## 1.0.156
 - Guest tablets: the lowest AC setting follows the humidity floor (72°F, higher on humid days), matching what the house enforces on the wall thermostats.
 

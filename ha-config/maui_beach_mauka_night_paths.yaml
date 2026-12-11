@@ -1,7 +1,7 @@
 # =============================================================================
 # Maui Beach & Mauka Night Paths — same as the Molokini night path
 # (maui_molokini_night_path.yaml): low path lights to the bathroom at 20% on the
-# suite's own motion sensor, 10 PM–6 AM, off after 5 quiet minutes. Only lights that
+# suite's own motion sensor, night-path hours (owner Settings; default 10 PM–6 AM), when the suite's switch is on, off after 5 quiet minutes. Only lights that
 # are off are switched on; anything a guest turned up is left alone. (T2, Dec 9 2026)
 #   Beach: hall downlights 5%, bath toe kick 34%, bath WC linear 20% (T2's levels). The toe kick's HA id is
 #     light.floor_1_exterior_bed_2_ext_sconces (Lutron name "Bed 2 Bath Toe Kick" —
@@ -18,9 +18,12 @@ automation:
         entity_id: binary_sensor.usl_beach_motion
         to: "on"
     conditions:
+      - condition: state
+        entity_id: input_boolean.maui_night_path_beach
+        state: "on"
       - condition: time
-        after: "22:00:00"
-        before: "06:00:00"
+        after: input_datetime.maui_night_path_start
+        before: input_datetime.maui_night_path_end
     variables:
       # T2's levels, set by hand in the room (Dec 9 2026): hall downlights 5%,
       # bath toe kick 34%, bath WC linear 20%.
@@ -80,9 +83,12 @@ automation:
         entity_id: binary_sensor.usl_motion_mauka_motion
         to: "on"
     conditions:
+      - condition: state
+        entity_id: input_boolean.maui_night_path_mauka
+        state: "on"
       - condition: time
-        after: "22:00:00"
-        before: "06:00:00"
+        after: input_datetime.maui_night_path_start
+        before: input_datetime.maui_night_path_end
     variables:
       path:
         - light.floor_2_bedroom_5_suite_bed_5_bath_toe_kick

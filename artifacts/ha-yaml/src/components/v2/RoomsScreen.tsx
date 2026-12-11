@@ -3,6 +3,7 @@ import { haCallService, type HAState } from "@/lib/ha";
 import { DEW_FLOOR_SENSOR, GUEST_TEMP, guestMinTemp, roomLightNames, roomLights, roomsFor, type RoomDef, type TabletRole, FAN_SPEEDS, fanPreset } from "@/lib/roomsCatalog";
 import { describeNowPlaying, effectivePlayer, LOUD_START, START_VOLUME } from "@/lib/music";
 import { STATIONS } from "@/lib/stations";
+import { NIGHT_PATH_END, NIGHT_PATH_START, NIGHT_PATH_SWITCH, nightPathHours } from "@/lib/nightPath";
 import { turnLightsOn } from "@/lib/turnLightsOn";
 import { shadeView } from "@/lib/shades";
 import { ShadeButtons, ShadeWindow } from "./ShadesScreen";
@@ -94,6 +95,7 @@ function RoomPanel({ room, states, guest }: { room: RoomDef; states: Map<string,
               </div>
             </div>
           )}
+          {NIGHT_PATH_SWITCH[room.id] && <NightPathBlock id={NIGHT_PATH_SWITCH[room.id]} states={states} />}
         </div>
         <div className="v2-room-col">
           {room.climate && <ClimateBlock id={room.climate} states={states} guest={guest} />}
@@ -117,6 +119,22 @@ function RoomPanel({ room, states, guest }: { room: RoomDef; states: Map<string,
         </div>
       </div>
     </section>
+  );
+}
+
+// The suite's late-night path lights (low hall and bath lights on motion).
+function NightPathBlock({ id, states }: { id: string; states: Map<string, HAState> }) {
+  const st = states.get(id);
+  if (!st || st.state === "unavailable") return null;
+  const on = st.state === "on";
+  const hours = nightPathHours(states.get(NIGHT_PATH_START)?.state, states.get(NIGHT_PATH_END)?.state);
+  return (
+    <div className="v2-block">
+      <div className="v2-lrow">
+        <button type="button" className="v2-switch" role="switch" aria-checked={on} aria-label="Night path lights" onClick={() => call("input_boolean", on ? "turn_off" : "turn_on", { entity_id: id })}><i /></button>
+        <span className="v2-lrow-name">Night path lights <small className="v2-muted">{on ? `low hall and bath lights when you get up, ${hours}` : "off: no lights on motion at night"}</small></span>
+      </div>
+    </div>
   );
 }
 

@@ -1,5 +1,5 @@
 # =============================================================================
-# Maui Molokini Night Path — low path lights to the bathroom on motion, 10 PM–6 AM
+# Maui Molokini Night Path — low path lights to the bathroom on motion, night-path hours (owner Settings; default 10 PM–6 AM), when the suite's switch is on
 # (T2, Dec 9 2026; same idea as the master suite's sitting-room path)
 # =============================================================================
 # Sensor: binary_sensor.usl_molokini_motion (UniFi, in the Molokini bedroom).
@@ -18,9 +18,12 @@ automation:
         entity_id: binary_sensor.usl_molokini_motion
         to: "on"
     conditions:
+      - condition: state
+        entity_id: input_boolean.maui_night_path_molokini
+        state: "on"
       - condition: time
-        after: "22:00:00"
-        before: "06:00:00"
+        after: input_datetime.maui_night_path_start
+        before: input_datetime.maui_night_path_end
     variables:
       # T2's levels (Dec 10 2026): hall downlights 4% (20% was too bright),
       # bath toe kicks 20%.
