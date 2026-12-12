@@ -16,6 +16,7 @@
 #   Great Room slider (zone 18) / Kitchen slider (17) → climate.atrium + climate.kitchen
 #     (one open space — either door pauses both, T2 Nov 23)
 #   Beach (Bed 2) slider (zone 9)                     → climate.beach_room
+#   Mauka door (UniFi USL Mauka Door, Dec 11)        → climate.upper_mauka
 #   Molokini slider: sensor to be installed (T2, Nov 30) — add when paired.
 #
 # Owner switch: input_boolean.maui_door_pause_enabled (off = never pause).
@@ -54,6 +55,12 @@ template:
         state: "{{ is_state('binary_sensor.makena_alarm_zone_9', 'on') }}"
         delay_on: { minutes: 3 }
         delay_off: { minutes: 2 }
+      - name: Maui Door Open Mauka
+        unique_id: maui_door_open_mauka
+        device_class: door
+        state: "{{ is_state('binary_sensor.usl_mauka_door_contact', 'on') }}"
+        delay_on: { minutes: 3 }
+        delay_off: { minutes: 2 }
       - name: Maui Door Open Great Room
         unique_id: maui_door_open_great_room
         device_class: door
@@ -73,6 +80,7 @@ template:
             {% if is_state('binary_sensor.maui_door_open_bar', 'on') %}{% set ns.out = ns.out + ['climate.maui_bar'] %}{% endif %}
             {% if is_state('binary_sensor.maui_door_open_boardroom', 'on') %}{% set ns.out = ns.out + ['climate.boardroom'] %}{% endif %}
             {% if is_state('binary_sensor.maui_door_open_beach', 'on') %}{% set ns.out = ns.out + ['climate.beach_room'] %}{% endif %}
+            {% if is_state('binary_sensor.maui_door_open_mauka', 'on') %}{% set ns.out = ns.out + ['climate.upper_mauka'] %}{% endif %}
             {% if is_state('binary_sensor.maui_door_open_great_room', 'on') %}{% set ns.out = ns.out + ['climate.atrium', 'climate.kitchen'] %}{% endif %}
           {% endif %}
           {{ ns.out | count }}
@@ -83,6 +91,7 @@ template:
               {% if is_state('binary_sensor.maui_door_open_bar', 'on') %}{% set ns.out = ns.out + ['climate.maui_bar'] %}{% endif %}
               {% if is_state('binary_sensor.maui_door_open_boardroom', 'on') %}{% set ns.out = ns.out + ['climate.boardroom'] %}{% endif %}
               {% if is_state('binary_sensor.maui_door_open_beach', 'on') %}{% set ns.out = ns.out + ['climate.beach_room'] %}{% endif %}
+            {% if is_state('binary_sensor.maui_door_open_mauka', 'on') %}{% set ns.out = ns.out + ['climate.upper_mauka'] %}{% endif %}
               {% if is_state('binary_sensor.maui_door_open_great_room', 'on') %}{% set ns.out = ns.out + ['climate.atrium', 'climate.kitchen'] %}{% endif %}
             {% endif %}
             {{ ns.out }}

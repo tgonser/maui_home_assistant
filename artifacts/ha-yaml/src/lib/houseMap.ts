@@ -111,7 +111,7 @@ export const FLOORS: MapFloor[] = [
     doors: [
       hz(545, 640, 930), v(595, 570, 780), v(965, 270, 400), v(1230, 590, 760),
       v(595, 1150, 1290, undefined, ["climate.bar"]),
-      v(1335, 1130, 1300, undefined, ["climate.upper_mauka"]),
+      v(1335, 1130, 1300, "binary_sensor.usl_mauka_door_contact", ["climate.upper_mauka"]), // Mauka door (UniFi, Dec 11)
       v(860, 1340, 1410, undefined, undefined, "door"),
     ],
   },

@@ -40,11 +40,12 @@ template:
         icon: mdi:door-sliding-open
         # Bedroom sliders only (T2, Dec 9 2026): the kitchen / great room sliders are
         # open by day and shut at night by design, the opposite of the bedrooms.
-        # Beach slider (zone 9), Boardroom slider (12) and lift-up wall (19). Add the
-        # Mauka / Molokini / master sliders when their door sensors are installed.
+        # Beach slider (zone 9), Boardroom slider (12), lift-up wall (19) and the Mauka
+        # door (UniFi, Dec 11). Add Molokini / master when their sensors are installed.
         state: >-
           {{ expand(['binary_sensor.makena_alarm_zone_9',
-                     'binary_sensor.makena_alarm_zone_12','binary_sensor.makena_alarm_zone_19'])
+                     'binary_sensor.makena_alarm_zone_12','binary_sensor.makena_alarm_zone_19',
+                     'binary_sensor.usl_mauka_door_contact'])
              | selectattr('state','eq','on') | list | count }}
 
 automation:

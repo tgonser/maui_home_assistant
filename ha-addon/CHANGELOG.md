@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.158
+- House map: the Mauka door now shows open/closed (new UniFi door sensor).
+
 ## 1.0.157
 - Night path lights: an on/off switch on the Beach, Molokini, Mauka and Master suite panels (guests can switch off their own suite), and the start/end times in owner Settings.
 
