@@ -36,6 +36,20 @@
 #   gets there, so it charges from the grid at the daytime rate (~25c) instead of buying at
 #   73c in the evening and 49c overnight. The 3:30 PM stop and the safety resets above
 #   return it to 10%. "Bought during boost" now includes this deliberate daytime charging.
+#
+# Cloudy-day top-up (Dec 12 2026, input_boolean.maui_cloudy_topup_enabled)
+#   On Dec 11 a cloudy afternoon left both systems nearly empty by 9 PM (System 2 only
+#   reached 51%, System 1 peaked at 40%), so the house bought ~3.4 kWh at the 5-9 PM rate
+#   and ~20 kWh overnight. Sunny days have System 1 at 57-100% by 1 PM; that cloudy day
+#   it was 37%. So at 12:30 PM the house checks System 1's charge:
+#   - below input_number.maui_cloudy_day_soc (default 50%) -> it's a cloudy day
+#     (input_boolean.maui_cloudy_day on until midnight), and until 3:30 PM:
+#       * System 1's reserve is held at input_number.maui_s1_topup_target (default 80%)
+#         so it also charges at the daytime rate, and
+#       * System 2's top-up target goes up to 95% (from its usual 80%).
+#   The same 3:30 PM stop and 3:45 / 4:15 / 4:40 PM safety resets apply, so no raised
+#   reserve ever reaches the 5 PM peak. The solar forecast isn't used: it has been
+#   reading about a third of real production.
 
 # Base reserve is 10% (T2's setting from Nov 27 2026; was 20%). In a real outage the
 # SPAN panels shed non-essential loads, and storm prep fills to 100% before real storms.
@@ -51,8 +65,31 @@ input_boolean:
   maui_s2_topup_enabled:
     name: Maui System 2 daytime top-up
     icon: mdi:battery-charging-high
+  # Dec 12 2026: cloudy-day top-up (see "Cloudy-day top-up" above).
+  maui_cloudy_topup_enabled:
+    name: Maui cloudy-day top-up
+    icon: mdi:weather-cloudy-clock
+  maui_cloudy_day:
+    name: Maui cloudy day (set at 12:30 PM)
+    icon: mdi:weather-cloudy
 
 input_number:
+  maui_s1_topup_target:
+    name: Maui System 1 cloudy-day top-up target
+    icon: mdi:battery-arrow-up
+    min: 20
+    max: 95
+    step: 5
+    unit_of_measurement: "%"
+    mode: box
+  maui_cloudy_day_soc:
+    name: Maui cloudy day if System 1 below (12:30 PM)
+    icon: mdi:weather-cloudy-alert
+    min: 20
+    max: 90
+    step: 5
+    unit_of_measurement: "%"
+    mode: box
   maui_s2_topup_target:
     name: Maui System 2 top-up target
     icon: mdi:battery-arrow-up
@@ -116,7 +153,9 @@ template:
           {% set hm = now().strftime('%H:%M') %}
           {% if is_state('input_boolean.maui_storm_prep_active', 'on') or is_state('input_boolean.maui_storm_prep_pending', 'on') or is_state('sensor.gonser_4680_system_1_storm_watch_active', 'on') or is_state('sensor.4680_system_2_storm_watch_active', 'on') %}Paused (storm prep / Storm Watch)
           {%- elif not is_state('input_boolean.maui_balance_enabled', 'on') %}Off
-          {%- elif r2 > 10 and is_state('input_boolean.maui_s2_topup_enabled', 'on') and '09:00' <= hm < '15:30' %}Topping up System 2 to {{ r2 | int }}% (daytime rate)
+          {%- elif r1 > 10 and r2 > 10 and is_state('input_boolean.maui_cloudy_day', 'on') and '09:00' <= hm < '15:30' %}Cloudy day: topping up System 1 to {{ r1 | int }}% and System 2 to {{ r2 | int }}% (daytime rate)
+          {%- elif r1 > 10 and is_state('input_boolean.maui_cloudy_day', 'on') and '09:00' <= hm < '15:30' %}Cloudy day: topping up System 1 to {{ r1 | int }}% (daytime rate)
+          {%- elif r2 > 10 and is_state('input_boolean.maui_s2_topup_enabled', 'on') and '09:00' <= hm < '15:30' %}Topping up System 2 to {{ r2 | int }}% (daytime rate){{ ' — cloudy day' if is_state('input_boolean.maui_cloudy_day', 'on') else '' }}
           {%- elif r2 > 10 %}Boosting System 2 to {{ r2 | int }}%
           {%- elif r1 > 10 %}Boosting System 1 to {{ r1 | int }}%
           {%- elif '09:00' <= hm < '15:30' %}Watching (no boost needed)
@@ -217,10 +256,38 @@ automation:
       importing: "{{ is_state('binary_sensor.maui_house_importing', 'on') }}"
       data_ok: "{{ soc1 >= 0 and soc2 >= 0 and res1 >= 0 and res2 >= 0 }}"
       topup_on: "{{ is_state('input_boolean.maui_s2_topup_enabled', 'on') }}"
-      topup_target: "{{ states('input_number.maui_s2_topup_target') | float(80) | round(0) | int }}"
+      cloudy: >-
+        {{ is_state('input_boolean.maui_cloudy_topup_enabled', 'on')
+           and is_state('input_boolean.maui_cloudy_day', 'on') }}
+      # Cloudy day: System 2 aims for 95% instead of its usual target.
+      topup_target: >-
+        {{ max_reserve if cloudy
+           else states('input_number.maui_s2_topup_target') | float(80) | round(0) | int }}
+      s1_target: "{{ states('input_number.maui_s1_topup_target') | float(80) | round(0) | int }}"
+      # Cloudy day: hold System 1's reserve at its target until it gets there (by 3:30 PM).
+      s1_topup: "{{ cloudy and not past_window and soc1 < s1_target - 1 }}"
     actions:
       - condition: template
         value_template: "{{ data_ok }}"
+      # ---- Cloudy-day top-up of System 1 (Dec 12 2026) --------------------------------
+      # Runs alongside everything below; the "System 1 boost active" branch leaves the
+      # reserve alone while s1_topup is true.
+      - if:
+          - condition: template
+            value_template: "{{ s1_topup and res1 < s1_target and ready1 }}"
+        then:
+          - action: number.set_value
+            target:
+              entity_id: number.gonser_4680_system_1_backup_reserve
+            data:
+              value: "{{ s1_target }}"
+          - action: logbook.log
+            data:
+              name: Maui Battery Balance
+              entity_id: input_boolean.maui_cloudy_topup_enabled
+              message: >-
+                Cloudy day: System 1 at {{ soc1 | round(0) }}%, reserve set to {{ s1_target }}%
+                so it charges at the daytime rate for the evening.
       - choose:
           # ---- System 2 daytime top-up (Dec 8 2026) ------------------------------------
           # Since the house is lived in, System 2's own loads use all its solar and it
@@ -296,7 +363,7 @@ automation:
           # ---- A boost is active on System 1 ------------------------------------------
           - conditions:
               - condition: template
-                value_template: "{{ res1 > base_reserve }}"
+                value_template: "{{ res1 > base_reserve and not s1_topup }}"
             sequence:
               - if:
                   # Target reached but System 2 is still sending spare solar out:
@@ -382,6 +449,43 @@ automation:
                   message: >-
                     System 2 full ({{ soc2 | round(0) }}%) and exporting — System 1 reserve raised
                     to {{ target }}% (charge {{ soc1 | round(0) }}%) to absorb the surplus.
+
+  # ---------------------------------------------------------------------------
+  - id: maui_cloudy_day_check
+    alias: Maui Battery Balance — cloudy-day check
+    description: >
+      At 12:30 PM, marks today as cloudy if System 1 is below the threshold (sunny days it is
+      57-100% by then). Cleared at midnight. See "Cloudy-day top-up" in maui_battery_balance.yaml.
+    mode: single
+    triggers:
+      - trigger: time
+        at: "12:30:00"
+        id: check
+      - trigger: time
+        at: "00:00:00"
+        id: clear
+    actions:
+      - if:
+          - condition: template
+            value_template: >-
+              {{ trigger.id == 'check'
+                 and states('sensor.gonser_4680_system_1_percentage_charged') | float(100)
+                     < states('input_number.maui_cloudy_day_soc') | float(50) }}
+        then:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.maui_cloudy_day
+          - action: logbook.log
+            data:
+              name: Maui Battery Balance
+              entity_id: input_boolean.maui_cloudy_day
+              message: >-
+                Cloudy day: System 1 only {{ states('sensor.gonser_4680_system_1_percentage_charged') | float(0) | round(0) }}%
+                at 12:30 PM — topping up both systems at the daytime rate until 3:30 PM.
+        else:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.maui_cloudy_day
 
   # ---------------------------------------------------------------------------
   - alias: Maui Battery Balance — safety reset
