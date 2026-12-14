@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.159
+- Pool screen: pool/spa heat − / + now change the target right away (shows "setting…" while the Hayward controller catches up, ~10 s), and quick taps add up instead of all sending the same +1.
+
 ## 1.0.158
 - House map: the Mauka door now shows open/closed (new UniFi door sensor).
 

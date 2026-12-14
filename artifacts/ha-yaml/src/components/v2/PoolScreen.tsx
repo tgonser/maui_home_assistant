@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { haCallService, type HAState } from "@/lib/ha";
 import { activeSchedules, careView, FEATURES, heaterViews, poolId, poolWatts, pumpViews, waterTemp, type HeaterView } from "@/lib/pool";
 
@@ -123,16 +123,33 @@ export function PoolScreen({ states }: { states: Map<string, HAState> }) {
 }
 
 function HeaterRow({ hv, busy, act }: { hv: HeaterView; busy: boolean; act: (key: string, domain: string, service: string, data: Record<string, unknown>) => void }) {
-  const set = (t: number) => act(hv.id, "water_heater", "set_temperature", { entity_id: hv.id, temperature: Math.max(hv.min, Math.min(hv.max, t)) });
+  // OmniLogic Local only re-reads the controller every ~10 s, so HA's target lags the tap.
+  // Show the new target straight away, gather quick taps, send once, and drop the local
+  // value when HA catches up (or after 30 s, so a refused change falls back to the truth).
+  const [pending, setPending] = useState<number | null>(null);
+  const sendTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => { if (pending != null && hv.target != null && Math.round(hv.target) === pending) setPending(null); }, [hv.target, pending]);
+  useEffect(() => () => { if (sendTimer.current) clearTimeout(sendTimer.current); if (clearTimer.current) clearTimeout(clearTimer.current); }, []);
+  const shown = pending ?? (hv.target != null ? Math.round(hv.target) : null);
+  const step = (d: number) => {
+    if (shown == null) return;
+    const t = Math.max(hv.min, Math.min(hv.max, shown + d));
+    setPending(t);
+    if (sendTimer.current) clearTimeout(sendTimer.current);
+    sendTimer.current = setTimeout(() => act(hv.id, "water_heater", "set_temperature", { entity_id: hv.id, temperature: t }), 700);
+    if (clearTimer.current) clearTimeout(clearTimer.current);
+    clearTimer.current = setTimeout(() => setPending(null), 30_000);
+  };
   return (
     <div className="v2-pool-heatrow">
       <button type="button" className={`v2-mini${hv.on ? " v2-mini-on" : ""}`} disabled={busy} onClick={() => act(hv.id, "water_heater", "set_operation_mode", { entity_id: hv.id, operation_mode: hv.on ? "off" : "on" })}>
         {hv.name}: {hv.on ? "On" : "Off"}
       </button>
       <div className="v2-setpoint v2-pool-set">
-        <button type="button" className="v2-round" aria-label={`${hv.name} cooler`} disabled={busy || hv.target == null || hv.target <= hv.min} onClick={() => set((hv.target ?? hv.min) - 1)}>−</button>
-        <div className="v2-set-val"><span>{hv.target != null ? `${Math.round(hv.target)}°` : "—"}</span><small>target</small></div>
-        <button type="button" className="v2-round" aria-label={`${hv.name} warmer`} disabled={busy || hv.target == null || hv.target >= hv.max} onClick={() => set((hv.target ?? hv.min) + 1)}>+</button>
+        <button type="button" className="v2-round" aria-label={`${hv.name} cooler`} disabled={shown == null || shown <= hv.min} onClick={() => step(-1)}>−</button>
+        <div className="v2-set-val"><span>{shown != null ? `${shown}°` : "—"}</span><small>{pending != null ? "setting…" : "target"}</small></div>
+        <button type="button" className="v2-round" aria-label={`${hv.name} warmer`} disabled={shown == null || shown >= hv.max} onClick={() => step(1)}>+</button>
       </div>
     </div>
   );
