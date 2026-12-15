@@ -50,15 +50,25 @@ conditions:
   # Not caused by an automation (automation service calls have a parent id).
   - condition: template
     value_template: '{{ trigger.to_state.context.parent_id is none }}'
-  # Ignore Honeywell cloud echo (added Nov 23): right after the solar
-  # automation or a house-mode change writes setpoints, TCC can briefly report
-  # the OLD value, which looked like a person and started false holds.
+  # Ignore Honeywell cloud echo: right after an automation writes THIS
+  # thermostat, TCC can briefly report the OLD value. An echo can only follow
+  # an automation write to the same entity (from_state carries the
+  # automation's parent context), so anything else counts as a person.
+  # Turning a unit OFF is never an echo (the solar automation never turns these
+  # rooms off), so it always starts a hold.
+  # Dec 14 2026: the old rule ignored ANY change within 4 min of a solar run
+  # (every 15 min) — it dropped T2's manual offs of Master/Sitting at 1:48 and
+  # 2:46 PM, and the 2:00 run turned both back on at 75°.
   - condition: template
     value_template: >-
-      {% set sa = state_attr('automation.maui_solar_aware_climate', 'last_triggered') %}
+      {% if trigger.to_state.state == 'off' %}true
+      {% else %}
+      {% set f = trigger.from_state %}
       {% set hm = states.input_select.maui_house_mode.last_changed %}
-      {{ (sa is none or (now() - sa).total_seconds() > 240)
-         and (now() - hm).total_seconds() > 240 }}
+      {% set echo = f.context.parent_id is not none
+                    and (now() - f.last_updated).total_seconds() < 240 %}
+      {{ not echo and (now() - hm).total_seconds() > 240 }}
+      {% endif %}
   # Holds start in Owners Home, Visitors, and Vacation. Suspend = system off.
   - condition: template
     value_template: >-
