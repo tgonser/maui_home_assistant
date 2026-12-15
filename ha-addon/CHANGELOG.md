@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.160
+- House map: the Master makai slider and the Sitting slider now show open/closed (new UniFi door sensors); open, they pause the Master and Sitting ACs.
+
 ## 1.0.159
 - Pool screen: pool/spa heat − / + now change the target right away (shows "setting…" while the Hayward controller catches up, ~10 s), and quick taps add up instead of all sending the same +1.
 
