@@ -19,7 +19,6 @@
 #   Mauka door (UniFi USL Mauka Door, Dec 11)        → climate.upper_mauka
 #   Master makai door (USL Entry - Master Makai, Dec 14) → climate.master_bed_2
 #   Sitting room door (USL Entry - Sitting, Dec 14)     → climate.sitting
-#     (entity ids below are best guesses from the device names — confirm in HA)
 #   Molokini slider: sensor to be installed (T2, Nov 30) — add when paired.
 #
 # Owner switch: input_boolean.maui_door_pause_enabled (off = never pause).
