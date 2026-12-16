@@ -1,41 +1,47 @@
 # =============================================================================
-# Maui Drive Lights — someone on foot at the garage → drive lights white
+# Maui Drive Lights — help people find the house in the dark
 # =============================================================================
-# After dark, when the Garage G5 PTZ camera sees a person, the Luxor "Front
-# drive" group (20) goes to white (colour slot 3) at full brightness. Five
-# minutes after the camera last sees someone, the group goes back to the
-# colour and brightness it had before (so themes such as Christmas keep their
-# colours). (T2, Dec 16 2026)
+# After dark, when someone (or a car) shows up at the garage end:
+#   - G6 Pro Entry (garden gate by the garage): person
+#   - Garage G5 PTZ: person or vehicle
+# the Luxor Front steps (18), Front gate (19) and Front drive (20) groups go
+# white (colour slot 3) at 90%. Five minutes after the last sighting they go
+# back to the colour and brightness they had before, so themes (Christmas
+# etc.) keep their colours. (T2, Dec 16 2026)
 #
-# input_text.maui_drive_saved holds "colour,intensity" while the drive is
-# lit by this automation; empty otherwise. A new sighting while it's lit just
-# restarts the 5-minute timer and doesn't overwrite what was saved.
+# Cars that carry on down the neighbour's driveway may also trigger it; T2 is
+# OK with that. To limit it, set a vehicle detection zone on the Garage G5 PTZ
+# in UniFi Protect that covers only our drive.
+#
+# input_text.maui_drive_saved holds "group:colour:intensity;..." while the
+# lights are on from this automation, empty otherwise. A new sighting while
+# they're on just restarts the 5 minutes and doesn't overwrite what's saved.
 # =============================================================================
 
 input_text:
   maui_drive_saved:
-    name: "Drive lights — saved colour,intensity"
-    max: 20
+    name: "Drive lights — saved colours"
+    max: 100
 
 automation:
   - id: maui_drive_lights_person
-    alias: "Maui Drive Lights (person at garage camera)"
+    alias: "Maui Drive Lights (someone at the garage / garden gate)"
     mode: restart
     trigger:
       - platform: state
-        entity_id: binary_sensor.garage_g5_ptz_person_detected
+        entity_id:
+          - binary_sensor.g6_pro_entry_person_detected
+          - binary_sensor.garage_g5_ptz_person_detected
+          - binary_sensor.garage_g5_ptz_vehicle_detected
         to: "on"
     condition:
       - condition: state
         entity_id: sun.sun
         state: below_horizon
     variables:
-      grp: 20
-      grp_name: "Front drive"
+      groups: {18: "Front steps", 19: "Front gate", 20: "Front drive"}
       white: 3
-      now_g: >
-        {{ (state_attr('sensor.luxor_groups','GroupList') or [])
-           | selectattr('Grp','eq',20) | first | default({'Colr': 6, 'Inten': 0}) }}
+      level: 90
     action:
       - if:
           - condition: template
@@ -43,14 +49,32 @@ automation:
         then:
           - action: input_text.set_value
             target: {entity_id: input_text.maui_drive_saved}
-            data: {value: "{{ now_g.Colr }},{{ now_g.Inten }}"}
-          - action: rest_command.luxor_group_color
-            data: {name: "{{ grp_name }}", group: "{{ grp }}", color: "{{ white }}"}
-          - action: script.luxor_set_group
-            data: {group: "{{ grp }}", intensity: 100}
-      # 5 minutes after the camera stops seeing a person (a new sighting
+            data:
+              value: >
+                {% set gl = state_attr('sensor.luxor_groups','GroupList') or [] %}
+                {% set ns = namespace(out=[]) %}
+                {% for g in groups %}
+                  {% set x = gl | selectattr('Grp','eq', g | int) | first | default({'Colr': 6, 'Inten': 0}) %}
+                  {% set ns.out = ns.out + [g ~ ':' ~ x.Colr ~ ':' ~ x.Inten] %}
+                {% endfor %}
+                {{ ns.out | join(';') }}
+          - repeat:
+              for_each: "{{ groups | list }}"
+              sequence:
+                - action: rest_command.luxor_group_color
+                  data: {name: "{{ groups[repeat.item] }}", group: "{{ repeat.item }}", color: "{{ white }}"}
+                - delay: 1
+                - action: rest_command.luxor_group
+                  data: {group: "{{ repeat.item }}", intensity: "{{ level }}"}
+                - delay: 1
+          - action: homeassistant.update_entity
+            target: {entity_id: sensor.luxor_groups}
+      # 5 minutes after the cameras stop seeing anyone (a new sighting
       # restarts this automation, and with it the 5 minutes)
-      - wait_template: "{{ is_state('binary_sensor.garage_g5_ptz_person_detected', 'off') }}"
+      - wait_template: >
+          {{ is_state('binary_sensor.g6_pro_entry_person_detected', 'off')
+             and is_state('binary_sensor.garage_g5_ptz_person_detected', 'off')
+             and is_state('binary_sensor.garage_g5_ptz_vehicle_detected', 'off') }}
         timeout: "00:30:00"
       - delay: "00:05:00"
       - action: script.maui_drive_restore
@@ -70,17 +94,25 @@ automation:
 
 script:
   maui_drive_restore:
-    alias: "Drive lights — back to saved colour/brightness"
+    alias: "Drive lights — back to saved colours/brightness"
     mode: single
     variables:
-      saved: "{{ states('input_text.maui_drive_saved').split(',') }}"
+      names: {18: "Front steps", 19: "Front gate", 20: "Front drive"}
+      saved: "{{ states('input_text.maui_drive_saved').split(';') | select('search', ':') | list }}"
     sequence:
-      - condition: template
-        value_template: "{{ saved | length == 2 }}"
-      - action: rest_command.luxor_group_color
-        data: {name: "Front drive", group: 20, color: "{{ saved[0] | int(6) }}"}
-      - action: script.luxor_set_group
-        data: {group: 20, intensity: "{{ saved[1] | int(0) }}"}
+      - repeat:
+          for_each: "{{ saved }}"
+          sequence:
+            - variables:
+                p: "{{ repeat.item.split(':') }}"
+            - action: rest_command.luxor_group_color
+              data: {name: "{{ names[p[0] | int] }}", group: "{{ p[0] | int }}", color: "{{ p[1] | int(6) }}"}
+            - delay: 1
+            - action: rest_command.luxor_group
+              data: {group: "{{ p[0] | int }}", intensity: "{{ p[2] | int(0) }}"}
+            - delay: 1
       - action: input_text.set_value
         target: {entity_id: input_text.maui_drive_saved}
         data: {value: ""}
+      - action: homeassistant.update_entity
+        target: {entity_id: sensor.luxor_groups}
