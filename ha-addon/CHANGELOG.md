@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.161
+- Save as scene: new "Only the lights that are on now" option, ticked by default. The scene then just turns those lights on and leaves every other light and the shades alone. Untick it for a full snapshot (also turns off the other lights in the area and sets the shades).
+
 ## 1.0.160
 - House map: the Master makai slider and the Sitting slider now show open/closed (new UniFi door sensors); open, they pause the Master and Sitting ACs.
 

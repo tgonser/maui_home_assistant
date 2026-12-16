@@ -156,10 +156,14 @@ function Scenes({ states, status }: { states: Map<string, HAState>; status: Retu
 function CaptureDialog({ initialName, states, status, onClose }: { initialName: string; states: Map<string, HAState>; status: ReturnType<typeof roomStatus>; onClose: (msg?: string) => void }) {
   const [name, setName] = useState(initialName);
   const [scope, setScope] = useState("house");
+  // Default: remember only the lights that are on. Running it then turns those on
+  // and leaves everything else alone. Unticked = full snapshot (also turns off
+  // the other lights in the area and moves shades), e.g. for "Leave" or "Goodnight".
+  const [onlyOn, setOnlyOn] = useState(true);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  const scopes: Array<[string, string]> = [["house", "Whole house (lights + shades)"], ...LIGHT_SECTIONS.map((s) => [`sec:${s.title}`, s.title] as [string, string]), ...LIGHT_SECTIONS.flatMap((s) => s.groups.filter(([g]) => (status.get(g)?.lightIds.length ?? 0) > 0))];
+  const scopes: Array<[string, string]> = [["house", "Whole house"], ...LIGHT_SECTIONS.map((s) => [`sec:${s.title}`, s.title] as [string, string]), ...LIGHT_SECTIONS.flatMap((s) => s.groups.filter(([g]) => (status.get(g)?.lightIds.length ?? 0) > 0))];
   const ids = useMemo(() => {
     if (scope === "house") {
       const lights = [...status.values()].flatMap((s) => s.lightIds);
@@ -172,7 +176,8 @@ function CaptureDialog({ initialName, states, status, onClose }: { initialName: 
     }
     return status.get(scope)?.lightIds ?? [];
   }, [scope, status, states]);
-  const picked = ids.map((id) => states.get(id)).filter((s): s is HAState => !!s);
+  const area = ids.map((id) => states.get(id)).filter((s): s is HAState => !!s);
+  const picked = onlyOn ? area.filter((s) => s.entity_id.startsWith("light.") && s.state === "on") : area;
   const onCount = picked.filter((s) => s.entity_id.startsWith("light.") && s.state === "on").length;
   const shadeCount = picked.filter((s) => s.entity_id.startsWith("cover.")).length;
   const exists = [...states.values()].some((s) => s.entity_id.startsWith("scene.") && s.attributes.id === sceneSlug(name));
@@ -185,14 +190,14 @@ function CaptureDialog({ initialName, states, status, onClose }: { initialName: 
     const r = await haCall(`/api/config/scene/config/${cfg.id}`, { method: "POST", body: cfg });
     if (!r.ok) { setSaving(false); setErr(`Couldn't save: ${r.error}`); return; }
     await haCallService("scene", "reload", {});
-    onClose(`Saved "${clean}" — ${onCount} lights on${shadeCount ? `, ${shadeCount} shades` : ""}.`);
+    onClose(onlyOn ? `Saved "${clean}" — turns on ${onCount} lights.` : `Saved "${clean}" — ${onCount} lights on${shadeCount ? `, ${shadeCount} shades` : ""}.`);
   };
 
   return (
     <div className="v2-modal" role="dialog" aria-modal="true" aria-label="Save as scene">
       <div className="v2-card v2-modal-card">
         <div className="v2-h">Save as scene</div>
-        <p className="v2-muted">Captures exactly what's on now and at what level. Running the scene later puts it back.</p>
+        <p className="v2-muted">{onlyOn ? "Remembers the lights that are on now and their levels. Running the scene turns those on and leaves everything else alone." : "Full snapshot: running the scene also turns off the other lights in this area and moves the shades back to where they are now."}</p>
         <label className="v2-field">Name
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Dinner" autoFocus />
         </label>
@@ -201,7 +206,11 @@ function CaptureDialog({ initialName, states, status, onClose }: { initialName: 
             {scopes.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
         </label>
-        <div className="v2-muted">{picked.length} lights{shadeCount ? ` and ${shadeCount} shades` : ""} · {onCount} on now{exists ? " · replaces the saved version" : ""}</div>
+        <label className="v2-check">
+          <input type="checkbox" checked={onlyOn} onChange={(e) => setOnlyOn(e.target.checked)} />
+          Only the lights that are on now (leave everything else alone)
+        </label>
+        <div className="v2-muted">{onlyOn ? `${picked.length} lights on now` : `${picked.length - shadeCount} lights${shadeCount ? ` and ${shadeCount} shades` : ""} · ${onCount} on now`}{exists ? " · replaces the saved version" : ""}</div>
         {err && <div className="v2-alert">{err}</div>}
         <div className="v2-modal-actions">
           <button type="button" className="v2-btn" onClick={() => onClose()}>Cancel</button>
