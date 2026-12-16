@@ -33,3 +33,16 @@ test("outside lights get their own groups", () => {
   assert.equal(lightGroup("light.floor_1_lp2_unknown_loads_2_6_2"), "ext_master");
   assert.equal(lightGroup("light.floor_1_lp2_unknown_loads_2_1_1"), null);
 });
+
+test("buildSceneConfig keeps a Luxor theme switch", () => {
+  const c = buildSceneConfig("Party", [
+    { entity_id: "switch.luxor_theme_christmas26", state: "on", attributes: {} } as never,
+    { entity_id: "light.luxor_palm1", state: "on", attributes: { brightness: 255 } } as never,
+  ]);
+  assert.deepEqual(c.entities["switch.luxor_theme_christmas26"], { state: "on" });
+  assert.deepEqual(c.entities["light.luxor_palm1"], { state: "on", brightness: 255 });
+});
+
+test("Luxor yard lights stay out of the room groups", () => {
+  assert.equal(lightGroup("light.luxor_palm1"), null);
+});

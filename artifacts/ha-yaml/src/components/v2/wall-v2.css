@@ -516,3 +516,7 @@
 .v2-pool-speeds button { flex: 1; padding: 0 6px; }
 .v2-notice { margin: 8px 28px 0; padding: 10px 14px; border-radius: 14px; background: #E3EEF0; color: #0A4553; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; font-weight: 500; }
 .v2-out-lit { fill: #FFF1C9; stroke: #E2B93B; stroke-dasharray: none; }
+/* Yard (Luxor) rows: tile + brightness slider */
+.v2-lux-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.v2-lux-row { display: grid; grid-template-columns: 130px 1fr; align-items: center; gap: 10px; }
+.v2-lux-row input[type="range"] { width: 100%; accent-color: var(--teal); }

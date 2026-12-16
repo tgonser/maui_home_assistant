@@ -1,6 +1,14 @@
-# Luxor (FX Luminaire) landscape lighting controller, local API (read-only for now).
-# Controller lxtwo-6577 at 192.168.1.161. Lists groups / themes / colours hourly.
-# (T2, Dec 16 2026)
+# =============================================================================
+# Maui Luxor — FX Luminaire landscape lighting (yard, palms, tub, front)
+# =============================================================================
+# Controller lxtwo-6577 at 192.168.1.161, local JSON API (POST, no login).
+#   - sensor.luxor_groups / _themes: read back every 60 s (colours, name hourly)
+#   - light.luxor_<group>: each of the 21 Luxor groups, on/off + brightness
+#   - switch.luxor_theme_<name>: the Luxor themes
+# Colours are not changed from HA (they're saved on the controller and the
+# themes use them). Luxor's own timers and app keep working. (T2, Dec 16 2026)
+# =============================================================================
+
 rest:
   - resource: "http://192.168.1.161/ControllerName.json"
     method: POST
@@ -13,34 +21,31 @@ rest:
       - name: "Luxor Controller"
         unique_id: maui_luxor_controller
         value_template: "{{ value_json.Status if value_json is defined else 'error' }}"
-        json_attributes_path: "$"
-        json_attributes: ["GroupList","ThemeList","ColorList","ControllerName","Status"]
+        json_attributes: ["ControllerName"]
   - resource: "http://192.168.1.161/GroupListGet.json"
     method: POST
     headers:
       Content-Type: application/json
     payload: "{}"
-    scan_interval: 3600
+    scan_interval: 60
     timeout: 10
     sensor:
       - name: "Luxor Groups"
         unique_id: maui_luxor_groups
         value_template: "{{ value_json.Status if value_json is defined else 'error' }}"
-        json_attributes_path: "$"
-        json_attributes: ["GroupList","ThemeList","ColorList","ControllerName","Status"]
+        json_attributes: ["GroupList"]
   - resource: "http://192.168.1.161/ThemeListGet.json"
     method: POST
     headers:
       Content-Type: application/json
     payload: "{}"
-    scan_interval: 3600
+    scan_interval: 60
     timeout: 10
     sensor:
       - name: "Luxor Themes"
         unique_id: maui_luxor_themes
         value_template: "{{ value_json.Status if value_json is defined else 'error' }}"
-        json_attributes_path: "$"
-        json_attributes: ["GroupList","ThemeList","ColorList","ControllerName","Status"]
+        json_attributes: ["ThemeList"]
   - resource: "http://192.168.1.161/ColorListGet.json"
     method: POST
     headers:
@@ -52,5 +57,418 @@ rest:
       - name: "Luxor Colors"
         unique_id: maui_luxor_colors
         value_template: "{{ value_json.Status if value_json is defined else 'error' }}"
-        json_attributes_path: "$"
-        json_attributes: ["GroupList","ThemeList","ColorList","ControllerName","Status"]
+        json_attributes: ["ColorList"]
+
+rest_command:
+  luxor_group:
+    url: "http://192.168.1.161/IlluminateGroup.json"
+    method: post
+    content_type: "application/json"
+    payload: '{"GroupNumber": {{ group | int }}, "Intensity": {{ intensity | int }}}'
+    timeout: 10
+  luxor_theme:
+    url: "http://192.168.1.161/IlluminateTheme.json"
+    method: post
+    content_type: "application/json"
+    payload: '{"ThemeIndex": {{ theme | int }}, "OnOff": {{ onoff | int }}}'
+    timeout: 10
+
+script:
+  luxor_set_group:
+    alias: "Luxor — set group"
+    mode: queued
+    fields:
+      group: {description: "Luxor group number"}
+      intensity: {description: "0–100"}
+    sequence:
+      - action: rest_command.luxor_group
+        data: {group: "{{ group }}", intensity: "{{ intensity }}"}
+      - delay: 1
+      - action: homeassistant.update_entity
+        target: {entity_id: sensor.luxor_groups}
+  luxor_set_theme:
+    alias: "Luxor — set theme"
+    mode: queued
+    fields:
+      theme: {description: "Luxor theme index"}
+      onoff: {description: "1 on, 0 off"}
+    sequence:
+      - action: rest_command.luxor_theme
+        data: {theme: "{{ theme }}", onoff: "{{ onoff }}"}
+      - delay: 1
+      - action: homeassistant.update_entity
+        target: {entity_id: [sensor.luxor_groups, sensor.luxor_themes]}
+
+template:
+  - light:
+      - name: "Luxor S Front"
+        unique_id: maui_luxor_group_1
+        icon: mdi:outdoor-lamp
+        availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
+        state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',1) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
+        level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',1) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        turn_on:
+          - action: script.luxor_set_group
+            data: {group: 1, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
+        turn_off:
+          - action: script.luxor_set_group
+            data: {group: 1, intensity: 0}
+        set_level:
+          - action: script.luxor_set_group
+            data: {group: 1, intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness > 0 else 0 }}"}
+      - name: "Luxor L Yard Edge Odd"
+        unique_id: maui_luxor_group_2
+        icon: mdi:outdoor-lamp
+        availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
+        state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',2) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
+        level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',2) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        turn_on:
+          - action: script.luxor_set_group
+            data: {group: 2, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
+        turn_off:
+          - action: script.luxor_set_group
+            data: {group: 2, intensity: 0}
+        set_level:
+          - action: script.luxor_set_group
+            data: {group: 2, intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness > 0 else 0 }}"}
+      - name: "Luxor L Yard Edge Even"
+        unique_id: maui_luxor_group_3
+        icon: mdi:outdoor-lamp
+        availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
+        state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',3) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
+        level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',3) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        turn_on:
+          - action: script.luxor_set_group
+            data: {group: 3, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
+        turn_off:
+          - action: script.luxor_set_group
+            data: {group: 3, intensity: 0}
+        set_level:
+          - action: script.luxor_set_group
+            data: {group: 3, intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness > 0 else 0 }}"}
+      - name: "Luxor House Wall wash"
+        unique_id: maui_luxor_group_4
+        icon: mdi:outdoor-lamp
+        availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
+        state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',4) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
+        level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',4) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        turn_on:
+          - action: script.luxor_set_group
+            data: {group: 4, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
+        turn_off:
+          - action: script.luxor_set_group
+            data: {group: 4, intensity: 0}
+        set_level:
+          - action: script.luxor_set_group
+            data: {group: 4, intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness > 0 else 0 }}"}
+      - name: "Luxor Palm1"
+        unique_id: maui_luxor_group_5
+        icon: mdi:outdoor-lamp
+        availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
+        state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',5) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
+        level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',5) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        turn_on:
+          - action: script.luxor_set_group
+            data: {group: 5, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
+        turn_off:
+          - action: script.luxor_set_group
+            data: {group: 5, intensity: 0}
+        set_level:
+          - action: script.luxor_set_group
+            data: {group: 5, intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness > 0 else 0 }}"}
+      - name: "Luxor Palm2"
+        unique_id: maui_luxor_group_6
+        icon: mdi:outdoor-lamp
+        availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
+        state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',6) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
+        level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',6) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        turn_on:
+          - action: script.luxor_set_group
+            data: {group: 6, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
+        turn_off:
+          - action: script.luxor_set_group
+            data: {group: 6, intensity: 0}
+        set_level:
+          - action: script.luxor_set_group
+            data: {group: 6, intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness > 0 else 0 }}"}
+      - name: "Luxor Palm3"
+        unique_id: maui_luxor_group_7
+        icon: mdi:outdoor-lamp
+        availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
+        state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',7) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
+        level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',7) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        turn_on:
+          - action: script.luxor_set_group
+            data: {group: 7, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
+        turn_off:
+          - action: script.luxor_set_group
+            data: {group: 7, intensity: 0}
+        set_level:
+          - action: script.luxor_set_group
+            data: {group: 7, intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness > 0 else 0 }}"}
+      - name: "Luxor Palm4"
+        unique_id: maui_luxor_group_8
+        icon: mdi:outdoor-lamp
+        availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
+        state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',8) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
+        level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',8) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        turn_on:
+          - action: script.luxor_set_group
+            data: {group: 8, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
+        turn_off:
+          - action: script.luxor_set_group
+            data: {group: 8, intensity: 0}
+        set_level:
+          - action: script.luxor_set_group
+            data: {group: 8, intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness > 0 else 0 }}"}
+      - name: "Luxor Palm5"
+        unique_id: maui_luxor_group_9
+        icon: mdi:outdoor-lamp
+        availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
+        state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',9) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
+        level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',9) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        turn_on:
+          - action: script.luxor_set_group
+            data: {group: 9, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
+        turn_off:
+          - action: script.luxor_set_group
+            data: {group: 9, intensity: 0}
+        set_level:
+          - action: script.luxor_set_group
+            data: {group: 9, intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness > 0 else 0 }}"}
+      - name: "Luxor Steps group"
+        unique_id: maui_luxor_group_10
+        icon: mdi:outdoor-lamp
+        availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
+        state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',10) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
+        level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',10) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        turn_on:
+          - action: script.luxor_set_group
+            data: {group: 10, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
+        turn_off:
+          - action: script.luxor_set_group
+            data: {group: 10, intensity: 0}
+        set_level:
+          - action: script.luxor_set_group
+            data: {group: 10, intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness > 0 else 0 }}"}
+      - name: "Luxor Mid tub"
+        unique_id: maui_luxor_group_11
+        icon: mdi:outdoor-lamp
+        availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
+        state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',11) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
+        level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',11) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        turn_on:
+          - action: script.luxor_set_group
+            data: {group: 11, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
+        turn_off:
+          - action: script.luxor_set_group
+            data: {group: 11, intensity: 0}
+        set_level:
+          - action: script.luxor_set_group
+            data: {group: 11, intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness > 0 else 0 }}"}
+      - name: "Luxor Far tub"
+        unique_id: maui_luxor_group_12
+        icon: mdi:outdoor-lamp
+        availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
+        state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',12) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
+        level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',12) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        turn_on:
+          - action: script.luxor_set_group
+            data: {group: 12, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
+        turn_off:
+          - action: script.luxor_set_group
+            data: {group: 12, intensity: 0}
+        set_level:
+          - action: script.luxor_set_group
+            data: {group: 12, intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness > 0 else 0 }}"}
+      - name: "Luxor Hot tub"
+        unique_id: maui_luxor_group_13
+        icon: mdi:outdoor-lamp
+        availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
+        state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',13) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
+        level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',13) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        turn_on:
+          - action: script.luxor_set_group
+            data: {group: 13, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
+        turn_off:
+          - action: script.luxor_set_group
+            data: {group: 13, intensity: 0}
+        set_level:
+          - action: script.luxor_set_group
+            data: {group: 13, intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness > 0 else 0 }}"}
+      - name: "Luxor N Side Yard Group"
+        unique_id: maui_luxor_group_14
+        icon: mdi:outdoor-lamp
+        availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
+        state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',14) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
+        level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',14) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        turn_on:
+          - action: script.luxor_set_group
+            data: {group: 14, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
+        turn_off:
+          - action: script.luxor_set_group
+            data: {group: 14, intensity: 0}
+        set_level:
+          - action: script.luxor_set_group
+            data: {group: 14, intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness > 0 else 0 }}"}
+      - name: "Luxor N side wall"
+        unique_id: maui_luxor_group_15
+        icon: mdi:outdoor-lamp
+        availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
+        state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',15) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
+        level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',15) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        turn_on:
+          - action: script.luxor_set_group
+            data: {group: 15, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
+        turn_off:
+          - action: script.luxor_set_group
+            data: {group: 15, intensity: 0}
+        set_level:
+          - action: script.luxor_set_group
+            data: {group: 15, intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness > 0 else 0 }}"}
+      - name: "Luxor N side path"
+        unique_id: maui_luxor_group_16
+        icon: mdi:outdoor-lamp
+        availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
+        state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',16) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
+        level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',16) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        turn_on:
+          - action: script.luxor_set_group
+            data: {group: 16, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
+        turn_off:
+          - action: script.luxor_set_group
+            data: {group: 16, intensity: 0}
+        set_level:
+          - action: script.luxor_set_group
+            data: {group: 16, intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness > 0 else 0 }}"}
+      - name: "Luxor Uplight bhd wall"
+        unique_id: maui_luxor_group_17
+        icon: mdi:outdoor-lamp
+        availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
+        state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',17) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
+        level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',17) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        turn_on:
+          - action: script.luxor_set_group
+            data: {group: 17, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
+        turn_off:
+          - action: script.luxor_set_group
+            data: {group: 17, intensity: 0}
+        set_level:
+          - action: script.luxor_set_group
+            data: {group: 17, intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness > 0 else 0 }}"}
+      - name: "Luxor Front steps"
+        unique_id: maui_luxor_group_18
+        icon: mdi:outdoor-lamp
+        availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
+        state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',18) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
+        level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',18) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        turn_on:
+          - action: script.luxor_set_group
+            data: {group: 18, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
+        turn_off:
+          - action: script.luxor_set_group
+            data: {group: 18, intensity: 0}
+        set_level:
+          - action: script.luxor_set_group
+            data: {group: 18, intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness > 0 else 0 }}"}
+      - name: "Luxor Front gate"
+        unique_id: maui_luxor_group_19
+        icon: mdi:outdoor-lamp
+        availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
+        state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',19) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
+        level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',19) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        turn_on:
+          - action: script.luxor_set_group
+            data: {group: 19, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
+        turn_off:
+          - action: script.luxor_set_group
+            data: {group: 19, intensity: 0}
+        set_level:
+          - action: script.luxor_set_group
+            data: {group: 19, intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness > 0 else 0 }}"}
+      - name: "Luxor Front drive"
+        unique_id: maui_luxor_group_20
+        icon: mdi:outdoor-lamp
+        availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
+        state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',20) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
+        level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',20) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        turn_on:
+          - action: script.luxor_set_group
+            data: {group: 20, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
+        turn_off:
+          - action: script.luxor_set_group
+            data: {group: 20, intensity: 0}
+        set_level:
+          - action: script.luxor_set_group
+            data: {group: 20, intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness > 0 else 0 }}"}
+      - name: "Luxor Front beds"
+        unique_id: maui_luxor_group_21
+        icon: mdi:outdoor-lamp
+        availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
+        state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',21) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
+        level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',21) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        turn_on:
+          - action: script.luxor_set_group
+            data: {group: 21, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
+        turn_off:
+          - action: script.luxor_set_group
+            data: {group: 21, intensity: 0}
+        set_level:
+          - action: script.luxor_set_group
+            data: {group: 21, intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness > 0 else 0 }}"}
+  - switch:
+      - name: "Luxor theme Normal"
+        unique_id: maui_luxor_theme_0
+        icon: mdi:palette
+        availability: "{{ state_attr('sensor.luxor_themes','ThemeList') is not none }}"
+        state: "{{ ((state_attr('sensor.luxor_themes','ThemeList') or []) | selectattr('ThemeIndex','eq',0) | map(attribute='OnOff') | first | default(0)) | int == 1 }}"
+        turn_on:
+          - action: script.luxor_set_theme
+            data: {theme: 0, onoff: 1}
+        turn_off:
+          - action: script.luxor_set_theme
+            data: {theme: 0, onoff: 0}
+      - name: "Luxor theme Seahawks"
+        unique_id: maui_luxor_theme_1
+        icon: mdi:palette
+        availability: "{{ state_attr('sensor.luxor_themes','ThemeList') is not none }}"
+        state: "{{ ((state_attr('sensor.luxor_themes','ThemeList') or []) | selectattr('ThemeIndex','eq',1) | map(attribute='OnOff') | first | default(0)) | int == 1 }}"
+        turn_on:
+          - action: script.luxor_set_theme
+            data: {theme: 1, onoff: 1}
+        turn_off:
+          - action: script.luxor_set_theme
+            data: {theme: 1, onoff: 0}
+      - name: "Luxor theme New vacation"
+        unique_id: maui_luxor_theme_2
+        icon: mdi:palette
+        availability: "{{ state_attr('sensor.luxor_themes','ThemeList') is not none }}"
+        state: "{{ ((state_attr('sensor.luxor_themes','ThemeList') or []) | selectattr('ThemeIndex','eq',2) | map(attribute='OnOff') | first | default(0)) | int == 1 }}"
+        turn_on:
+          - action: script.luxor_set_theme
+            data: {theme: 2, onoff: 1}
+        turn_off:
+          - action: script.luxor_set_theme
+            data: {theme: 2, onoff: 0}
+      - name: "Luxor theme Christmas26"
+        unique_id: maui_luxor_theme_3
+        icon: mdi:palette
+        availability: "{{ state_attr('sensor.luxor_themes','ThemeList') is not none }}"
+        state: "{{ ((state_attr('sensor.luxor_themes','ThemeList') or []) | selectattr('ThemeIndex','eq',3) | map(attribute='OnOff') | first | default(0)) | int == 1 }}"
+        turn_on:
+          - action: script.luxor_set_theme
+            data: {theme: 3, onoff: 1}
+        turn_off:
+          - action: script.luxor_set_theme
+            data: {theme: 3, onoff: 0}
+      - name: "Luxor theme Christmas262"
+        unique_id: maui_luxor_theme_4
+        icon: mdi:palette
+        availability: "{{ state_attr('sensor.luxor_themes','ThemeList') is not none }}"
+        state: "{{ ((state_attr('sensor.luxor_themes','ThemeList') or []) | selectattr('ThemeIndex','eq',4) | map(attribute='OnOff') | first | default(0)) | int == 1 }}"
+        turn_on:
+          - action: script.luxor_set_theme
+            data: {theme: 4, onoff: 1}
+        turn_off:
+          - action: script.luxor_set_theme
+            data: {theme: 4, onoff: 0}

@@ -3,6 +3,7 @@ import { turnLightsOn } from "@/lib/turnLightsOn";
 import { haCall, haCallService, type HAState } from "@/lib/ha";
 import { LIGHT_SECTIONS, roomStatus } from "@/lib/houseMap";
 import { buildSceneConfig, PLANNED_SCENES, sceneSlug } from "@/lib/scenes";
+import { LuxorPanel } from "./LuxorPanel";
 
 // Lights: every room by floor (tap = on/off, whole house fits on one screen)
 // and a Scenes tab with "Save as scene" capture.
@@ -10,7 +11,7 @@ import { buildSceneConfig, PLANNED_SCENES, sceneSlug } from "@/lib/scenes";
 type Props = { states: Map<string, HAState>; now: number };
 
 export function LightsScreen({ states, now }: Props) {
-  const [tab, setTab] = useState<"rooms" | "scenes">("rooms");
+  const [tab, setTab] = useState<"rooms" | "yard" | "scenes">("rooms");
   const status = useMemo(() => roomStatus(states, now), [states, now]);
   const lit = [...status.values()].reduce((a, s) => a + s.lightsOn, 0);
   const roomsLit = LIGHT_SECTIONS.flatMap((s) => s.groups).filter(([g]) => (status.get(g)?.lightsOn ?? 0) > 0).length;
@@ -18,15 +19,15 @@ export function LightsScreen({ states, now }: Props) {
     <div className="v2-lights">
       <div className="v2-tabs-row">
         <div className="v2-seg" role="tablist" aria-label="Lights view">
-          {(["rooms", "scenes"] as const).map((t) => (
+          {(["rooms", "yard", "scenes"] as const).map((t) => (
             <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
-              {t === "rooms" ? "Rooms" : "Scenes"}
+              {t === "rooms" ? "Rooms" : t === "yard" ? "Yard" : "Scenes"}
             </button>
           ))}
         </div>
         <span className="v2-muted">{lit ? `${lit} lights on in ${roomsLit} rooms` : "Everything is off"}</span>
       </div>
-      {tab === "rooms" ? <Rooms states={states} status={status} /> : <Scenes states={states} status={status} />}
+      {tab === "rooms" ? <Rooms states={states} status={status} /> : tab === "yard" ? <LuxorPanel states={states} /> : <Scenes states={states} status={status} />}
     </div>
   );
 }
@@ -163,21 +164,24 @@ function CaptureDialog({ initialName, states, status, onClose }: { initialName: 
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  const scopes: Array<[string, string]> = [["house", "Whole house"], ...LIGHT_SECTIONS.map((s) => [`sec:${s.title}`, s.title] as [string, string]), ...LIGHT_SECTIONS.flatMap((s) => s.groups.filter(([g]) => (status.get(g)?.lightIds.length ?? 0) > 0))];
+  const scopes: Array<[string, string]> = [["house", "Whole house"], ["yard", "Yard (Luxor)"], ...LIGHT_SECTIONS.map((s) => [`sec:${s.title}`, s.title] as [string, string]), ...LIGHT_SECTIONS.flatMap((s) => s.groups.filter(([g]) => (status.get(g)?.lightIds.length ?? 0) > 0))];
   const ids = useMemo(() => {
+    // Yard lights (Luxor groups) and Luxor themes; a theme is saved only when it's on.
+    const luxor = [...states.values()].filter((s) => s.entity_id.startsWith("light.luxor_") || (s.entity_id.startsWith("switch.luxor_theme_") && (onlyOn ? s.state === "on" : true))).map((s) => s.entity_id);
     if (scope === "house") {
       const lights = [...status.values()].flatMap((s) => s.lightIds);
       const shades = [...states.values()].filter((s) => s.entity_id.startsWith("cover.") && s.attributes.device_class === "shade").map((s) => s.entity_id);
-      return [...lights, ...shades];
+      return [...lights, ...shades, ...luxor];
     }
+    if (scope === "yard") return luxor;
     if (scope.startsWith("sec:")) {
       const sec = LIGHT_SECTIONS.find((s) => `sec:${s.title}` === scope);
       return (sec?.groups ?? []).flatMap(([g]) => status.get(g)?.lightIds ?? []);
     }
     return status.get(scope)?.lightIds ?? [];
-  }, [scope, status, states]);
+  }, [scope, status, states, onlyOn]);
   const area = ids.map((id) => states.get(id)).filter((s): s is HAState => !!s);
-  const picked = onlyOn ? area.filter((s) => s.entity_id.startsWith("light.") && s.state === "on") : area;
+  const picked = onlyOn ? area.filter((s) => (s.entity_id.startsWith("light.") || s.entity_id.startsWith("switch.luxor_theme_")) && s.state === "on") : area;
   const onCount = picked.filter((s) => s.entity_id.startsWith("light.") && s.state === "on").length;
   const shadeCount = picked.filter((s) => s.entity_id.startsWith("cover.")).length;
   const exists = [...states.values()].some((s) => s.entity_id.startsWith("scene.") && s.attributes.id === sceneSlug(name));

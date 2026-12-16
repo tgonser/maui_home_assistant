@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.162
+- Lights: new **Yard** tab (owners) for the Luxor landscape lights: the Luxor themes, an "All yard lights off" button, and every Luxor group by area (Front, Palms, Pool & tub, North side, Yard & walls) with on/off and a brightness slider.
+- Save as scene: yard lights and any Luxor theme that is on are included (whole house), and there is a "Yard (Luxor)" choice.
+
 ## 1.0.161
 - Save as scene: new "Only the lights that are on now" option, ticked by default. The scene then just turns those lights on and leaves every other light and the shades alone. Untick it for a full snapshot (also turns off the other lights in the area and sets the shades).
 

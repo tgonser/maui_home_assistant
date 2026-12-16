@@ -27,6 +27,8 @@ export function buildSceneConfig(name: string, states: HAState[]): { id: string;
     } else if (st.entity_id.startsWith("cover.")) {
       const pos = Number(st.attributes.current_position);
       entities[st.entity_id] = Number.isFinite(pos) ? { state: st.state, current_position: pos } : { state: st.state };
+    } else if (st.entity_id.startsWith("switch.")) {
+      entities[st.entity_id] = { state: st.state }; // e.g. a Luxor theme
     }
   }
   return { id: sceneSlug(name), name, entities, icon: "mdi:palette" };
