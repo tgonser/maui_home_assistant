@@ -1,0 +1,35 @@
+# =============================================================================
+# Maui Chefs Arrive
+# =============================================================================
+# When Jackie unlocks the mudroom door (UniFi Access), run the "Chefs arrive"
+# scene: the 17 kitchen / pantry / mudroom / bar / entry lights she uses.
+# The scene only turns lights on; it never switches anything off or moves
+# shades. (T2, Dec 16 2026.)
+#
+# Matches any granted access whose person name contains "jackie" (any case).
+# Several unlocks close together (she came in at 5:42, 5:43, 5:44) run it
+# once: it won't run again within 30 minutes, so lights someone has just
+# changed aren't reset.
+# =============================================================================
+
+automation:
+  - id: maui_chefs_arrive
+    alias: "Maui Chefs Arrive (Jackie at mudroom door)"
+    mode: single
+    trigger:
+      - platform: state
+        entity_id: event.floor_1_mudroom_mud_room_door_hub_access
+    condition:
+      - condition: template
+        value_template: >
+          {{ trigger.to_state is not none
+             and trigger.to_state.attributes.event_type == 'access_granted'
+             and 'jackie' in (trigger.to_state.attributes.actor | default('', true) | string | lower) }}
+      - condition: template
+        value_template: >
+          {% set last = this.attributes.last_triggered %}
+          {{ last is none or (now() - last).total_seconds() > 1800 }}
+    action:
+      - action: scene.turn_on
+        target:
+          entity_id: scene.chefs_arrive
