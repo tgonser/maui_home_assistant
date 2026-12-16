@@ -4,7 +4,7 @@
 # When Jackie unlocks the mudroom door (UniFi Access), run the "Chefs arrive"
 # scene: the 17 kitchen / pantry / mudroom / bar / entry lights she uses.
 # The scene only turns lights on; it never switches anything off or moves
-# shades. (T2, Dec 16 2026.)
+# shades. Only between sunset and sunrise. (T2, Dec 16 2026.)
 #
 # Matches any granted access whose person name contains "jackie" (any case).
 # Several unlocks close together (she came in at 5:42, 5:43, 5:44) run it
@@ -20,6 +20,10 @@ automation:
       - platform: state
         entity_id: event.floor_1_mudroom_mud_room_door_hub_access
     condition:
+      # Only between sunset and sunrise (T2, Dec 16)
+      - condition: state
+        entity_id: sun.sun
+        state: below_horizon
       - condition: template
         value_template: >
           {{ trigger.to_state is not none
