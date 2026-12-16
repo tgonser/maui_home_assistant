@@ -1,0 +1,86 @@
+# =============================================================================
+# Maui Drive Lights — someone on foot at the garage → drive lights white
+# =============================================================================
+# After dark, when the Garage G5 PTZ camera sees a person, the Luxor "Front
+# drive" group (20) goes to white (colour slot 3) at full brightness. Five
+# minutes after the camera last sees someone, the group goes back to the
+# colour and brightness it had before (so themes such as Christmas keep their
+# colours). (T2, Dec 16 2026)
+#
+# input_text.maui_drive_saved holds "colour,intensity" while the drive is
+# lit by this automation; empty otherwise. A new sighting while it's lit just
+# restarts the 5-minute timer and doesn't overwrite what was saved.
+# =============================================================================
+
+input_text:
+  maui_drive_saved:
+    name: "Drive lights — saved colour,intensity"
+    max: 20
+
+automation:
+  - id: maui_drive_lights_person
+    alias: "Maui Drive Lights (person at garage camera)"
+    mode: restart
+    trigger:
+      - platform: state
+        entity_id: binary_sensor.garage_g5_ptz_person_detected
+        to: "on"
+    condition:
+      - condition: state
+        entity_id: sun.sun
+        state: below_horizon
+    variables:
+      grp: 20
+      grp_name: "Front drive"
+      white: 3
+      now_g: >
+        {{ (state_attr('sensor.luxor_groups','GroupList') or [])
+           | selectattr('Grp','eq',20) | first | default({'Colr': 6, 'Inten': 0}) }}
+    action:
+      - if:
+          - condition: template
+            value_template: "{{ states('input_text.maui_drive_saved') in ['', 'unknown', 'unavailable'] }}"
+        then:
+          - action: input_text.set_value
+            target: {entity_id: input_text.maui_drive_saved}
+            data: {value: "{{ now_g.Colr }},{{ now_g.Inten }}"}
+          - action: rest_command.luxor_group_color
+            data: {name: "{{ grp_name }}", group: "{{ grp }}", color: "{{ white }}"}
+          - action: script.luxor_set_group
+            data: {group: "{{ grp }}", intensity: 100}
+      # 5 minutes after the camera stops seeing a person (a new sighting
+      # restarts this automation, and with it the 5 minutes)
+      - wait_template: "{{ is_state('binary_sensor.garage_g5_ptz_person_detected', 'off') }}"
+        timeout: "00:30:00"
+      - delay: "00:05:00"
+      - action: script.maui_drive_restore
+
+  # If HA restarted while the drive was lit, put it back.
+  - id: maui_drive_lights_restore_on_start
+    alias: "Maui Drive Lights — restore after restart"
+    trigger:
+      - platform: homeassistant
+        event: start
+    condition:
+      - condition: template
+        value_template: "{{ states('input_text.maui_drive_saved') not in ['', 'unknown', 'unavailable'] }}"
+    action:
+      - delay: 60
+      - action: script.maui_drive_restore
+
+script:
+  maui_drive_restore:
+    alias: "Drive lights — back to saved colour/brightness"
+    mode: single
+    variables:
+      saved: "{{ states('input_text.maui_drive_saved').split(',') }}"
+    sequence:
+      - condition: template
+        value_template: "{{ saved | length == 2 }}"
+      - action: rest_command.luxor_group_color
+        data: {name: "Front drive", group: 20, color: "{{ saved[0] | int(6) }}"}
+      - action: script.luxor_set_group
+        data: {group: 20, intensity: "{{ saved[1] | int(0) }}"}
+      - action: input_text.set_value
+        target: {entity_id: input_text.maui_drive_saved}
+        data: {value: ""}

@@ -66,6 +66,14 @@ rest_command:
     content_type: "application/json"
     payload: '{"GroupNumber": {{ group | int }}, "Intensity": {{ intensity | int }}}'
     timeout: 10
+  # Change a group's saved colour (slot number from sensor.luxor_colors).
+  # Name must be sent too or the controller blanks it.
+  luxor_group_color:
+    url: "http://192.168.1.161/GroupListEdit.json"
+    method: post
+    content_type: "application/json"
+    payload: '{"Name": "{{ name }}", "GroupNumber": {{ group | int }}, "Color": {{ color | int }}}'
+    timeout: 10
   luxor_theme:
     url: "http://192.168.1.161/IlluminateTheme.json"
     method: post
