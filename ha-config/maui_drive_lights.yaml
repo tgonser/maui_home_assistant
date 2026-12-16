@@ -2,7 +2,7 @@
 # Maui Drive Lights — help people find the house in the dark
 # =============================================================================
 # After dark, when someone (or a car) shows up at the garage end:
-#   - G6 Pro Entry (garden gate by the garage): person
+#   - G6 Pro Entry (garden gate by the garage): person or vehicle
 #   - Garage G5 PTZ: person or vehicle
 # the Luxor Front steps (18), Front gate (19) and Front drive (20) groups go
 # white (colour slot 3) at 90%. Five minutes after the last sighting they go
@@ -31,6 +31,7 @@ automation:
       - platform: state
         entity_id:
           - binary_sensor.g6_pro_entry_person_detected
+          - binary_sensor.g6_pro_entry_vehicle_detected
           - binary_sensor.garage_g5_ptz_person_detected
           - binary_sensor.garage_g5_ptz_vehicle_detected
         to: "on"
@@ -73,6 +74,7 @@ automation:
       # restarts this automation, and with it the 5 minutes)
       - wait_template: >
           {{ is_state('binary_sensor.g6_pro_entry_person_detected', 'off')
+             and is_state('binary_sensor.g6_pro_entry_vehicle_detected', 'off')
              and is_state('binary_sensor.garage_g5_ptz_person_detected', 'off')
              and is_state('binary_sensor.garage_g5_ptz_vehicle_detected', 'off') }}
         timeout: "00:30:00"
