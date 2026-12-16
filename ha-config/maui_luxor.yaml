@@ -1,0 +1,56 @@
+# Luxor (FX Luminaire) landscape lighting controller, local API (read-only for now).
+# Controller lxtwo-6577 at 192.168.1.161. Lists groups / themes / colours hourly.
+# (T2, Dec 16 2026)
+rest:
+  - resource: "http://192.168.1.161/ControllerName.json"
+    method: POST
+    headers:
+      Content-Type: application/json
+    payload: "{}"
+    scan_interval: 3600
+    timeout: 10
+    sensor:
+      - name: "Luxor Controller"
+        unique_id: maui_luxor_controller
+        value_template: "{{ value_json.Status if value_json is defined else 'error' }}"
+        json_attributes_path: "$"
+        json_attributes: ["GroupList","ThemeList","ColorList","ControllerName","Status"]
+  - resource: "http://192.168.1.161/GroupListGet.json"
+    method: POST
+    headers:
+      Content-Type: application/json
+    payload: "{}"
+    scan_interval: 3600
+    timeout: 10
+    sensor:
+      - name: "Luxor Groups"
+        unique_id: maui_luxor_groups
+        value_template: "{{ value_json.Status if value_json is defined else 'error' }}"
+        json_attributes_path: "$"
+        json_attributes: ["GroupList","ThemeList","ColorList","ControllerName","Status"]
+  - resource: "http://192.168.1.161/ThemeListGet.json"
+    method: POST
+    headers:
+      Content-Type: application/json
+    payload: "{}"
+    scan_interval: 3600
+    timeout: 10
+    sensor:
+      - name: "Luxor Themes"
+        unique_id: maui_luxor_themes
+        value_template: "{{ value_json.Status if value_json is defined else 'error' }}"
+        json_attributes_path: "$"
+        json_attributes: ["GroupList","ThemeList","ColorList","ControllerName","Status"]
+  - resource: "http://192.168.1.161/ColorListGet.json"
+    method: POST
+    headers:
+      Content-Type: application/json
+    payload: "{}"
+    scan_interval: 3600
+    timeout: 10
+    sensor:
+      - name: "Luxor Colors"
+        unique_id: maui_luxor_colors
+        value_template: "{{ value_json.Status if value_json is defined else 'error' }}"
+        json_attributes_path: "$"
+        json_attributes: ["GroupList","ThemeList","ColorList","ControllerName","Status"]
