@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.163
+- Lights → Yard: the Luxor theme buttons (Normal, Christmas…) now work. The Wall's safety filter was blocking them as unknown switches, so taps did nothing.
+
 ## 1.0.162
 - Lights: new **Yard** tab (owners) for the Luxor landscape lights: the Luxor themes, an "All yard lights off" button, and every Luxor group by area (Front, Palms, Pool & tub, North side, Yard & walls) with on/off and a brightness slider.
 - Save as scene: yard lights and any Luxor theme that is on are included (whole house), and there is a "Yard (Luxor)" choice.
