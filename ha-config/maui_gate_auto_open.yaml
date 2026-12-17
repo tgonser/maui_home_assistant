@@ -21,8 +21,8 @@
 # quiet note says so.
 #
 # Off switch: input_boolean.maui_gate_auto_open (also on the HA app).
-# gate_lat / gate_lon: T2 says the gate is ~150 ft from the house centre toward
-# the east/south-east; set from that (bearing ~112°). Fine-tune from the
+# gate_lat / gate_lon: the gate's position as given by T2 (20.664642,
+# -156.440666). House centre per T2: 20.664706, -156.441395. Fine-tune from the
 # distance shown in the "opened" notes if needed.
 # =============================================================================
 
@@ -60,8 +60,8 @@ automation:
             {{ lat2 != 0 and ((x * x + y * y) | sqrt) * 6371000 >= 500 }}
           {% endif %}
     variables:
-      gate_lat: 20.664674   # ~150 ft ESE of the house centre (T2, Dec 16)
-      gate_lon: -156.440731
+      gate_lat: 20.664642   # gate position from T2 (Dec 16)
+      gate_lon: -156.440666
       gate_radius: 50
       home_ssid: "Gonzomatic"
     actions:
