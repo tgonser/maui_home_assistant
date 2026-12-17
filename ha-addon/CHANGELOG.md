@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.164
+- Motion: times are now current. The list re-reads as soon as the screen wakes and whenever motion starts or a door opens/closes (it could show "24 min ago" for motion 3 minutes old).
+- Motion now includes doors: "Mudroom Door opened 2 min ago", open doors show "Open". The Access reader's camera ("Mud room door", never reported) is gone from the list.
+
 ## 1.0.163
 - Lights → Yard: the Luxor theme buttons (Normal, Christmas…) now work. The Wall's safety filter was blocking them as unknown switches, so taps did nothing.
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { turnLightsOn } from "@/lib/turnLightsOn";
-import { agoText, lastMotionFromHistory, recentMotion } from "@/lib/motionList";
+import { activityText, lastMotionFromHistory, recentActivity } from "@/lib/motionList";
 import { HOUSE_MODES, MODE_ENTITY, modeGuard } from "@/lib/houseMode";
 import { NO_SWIPE_SELECTOR, swipeDirection } from "@/lib/swipe";
 import { haAutoConnectIfAddon, haCallService, haWsBatch, useHAStore, type HAState } from "@/lib/ha";
@@ -361,12 +361,17 @@ function ModeBar({ states, now }: { states: Map<string, HAState>; now: number })
   );
 }
 
-// Latest motion in the house; tap for the full list.
+// Latest motion and door openings in the house; tap for the full list.
 function MotionRow({ states, now }: { states: Map<string, HAState>; now: number }) {
   const [open, setOpen] = useState(false);
   const [lastOn, setLastOn] = useState<Map<string, number>>(new Map());
-  const ids = useMemo(() => recentMotion(states).map((m) => m.id).sort().join(","), [states]);
-  // Last real motion per sensor from the history (3 days), refreshed every 2 min.
+  const ids = useMemo(() => recentActivity(states).map((m) => m.id).sort().join(","), [states]);
+  // Which sensors are on right now: when this changes (motion starts, a door
+  // opens or closes) the history is re-read, so times are current.
+  const activeKey = useMemo(() => recentActivity(states).filter((m) => m.active).map((m) => m.id).sort().join(","), [states]);
+  const loadRef = useRef<() => void>(() => {});
+  // Last real motion / door opening per sensor from the history (3 days),
+  // refreshed every 2 min, when the screen wakes, and on any change above.
   useEffect(() => {
     if (!ids) return;
     let live = true;
@@ -375,30 +380,42 @@ function MotionRow({ states, now }: { states: Map<string, HAState>; now: number 
       const res = r.results[0];
       if (live && res?.success && res.result) setLastOn(lastMotionFromHistory(res.result as Record<string, Array<{ s: string; lu?: number; lc?: number }>>));
     };
+    loadRef.current = () => { void load(); };
     void load();
     const t = window.setInterval(load, 120_000);
-    return () => { live = false; window.clearInterval(t); };
+    // Timers pause while the tablet screen is off; catch up when it wakes.
+    const onVisible = () => { if (document.visibilityState === "visible") void load(); };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => { live = false; window.clearInterval(t); document.removeEventListener("visibilitychange", onVisible); window.removeEventListener("focus", onVisible); };
   }, [ids]);
-  const list = useMemo(() => recentMotion(states, lastOn), [states, lastOn]);
+  useEffect(() => {
+    // Give HA a moment to record the change before reading history.
+    const t = window.setTimeout(() => loadRef.current(), 1500);
+    return () => window.clearTimeout(t);
+  }, [activeKey]);
+  const list = useMemo(() => recentActivity(states, lastOn), [states, lastOn]);
   if (!list.length) return null;
-  const when = (m: (typeof list)[number]) => (m.active ? "now" : m.changed != null ? agoText(m.changed, now) : "none in 3 days");
   const top = list.filter((m) => m.available && (m.active || m.changed != null)).slice(0, 2);
-  const val = top.map((m) => `${m.name} ${when(m)}`).join(" · ");
+  const short = (m: (typeof list)[number]) => (m.kind === "door"
+    ? `${m.name} ${m.active ? "open" : "opened " + activityText(m, now).replace(/^Opened /, "")}`
+    : `${m.name} ${m.active ? "now" : activityText(m, now)}`);
+  const val = top.map(short).join(" · ");
   return (
     <>
       <button type="button" className="v2-row v2-row-btn" onClick={() => setOpen(true)}>
         <div className="v2-row-label">Motion</div>
-        <div className="v2-row-val"><div>{val || "No recent motion"}</div><small>Tap for all {list.length} sensors</small></div>
+        <div className="v2-row-val"><div>{val || "No recent motion"}</div><small>Tap for all {list.length} sensors and doors</small></div>
       </button>
       {open && (
-        <div className="v2-modal" role="dialog" aria-modal="true" aria-label="Recent motion" onClick={() => setOpen(false)}>
+        <div className="v2-modal" role="dialog" aria-modal="true" aria-label="Recent motion and doors" onClick={() => setOpen(false)}>
           <div className="v2-card v2-modal-card v2-motion-sheet" onClick={(e) => e.stopPropagation()}>
-            <div className="v2-sec-head"><span className="v2-h">Recent motion</span><button type="button" className="v2-btn" onClick={() => setOpen(false)}>Close</button></div>
+            <div className="v2-sec-head"><span className="v2-h">Recent motion &amp; doors</span><button type="button" className="v2-btn" onClick={() => setOpen(false)}>Close</button></div>
             <div className="v2-motion-list">
               {list.map((m) => (
                 <div key={m.id} className={`v2-motion-item${m.active ? " on" : ""}`}>
                   <span>{m.name}</span>
-                  <span>{!m.available ? "Offline" : m.active ? "Moving now" : m.changed != null ? agoText(m.changed, now) : "None in 3 days"}</span>
+                  <span>{activityText(m, now)}</span>
                 </div>
               ))}
             </div>
