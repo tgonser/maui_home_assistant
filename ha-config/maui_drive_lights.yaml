@@ -59,17 +59,12 @@ automation:
                   {% set ns.out = ns.out + [g ~ ':' ~ x.Colr ~ ':' ~ x.Inten] %}
                 {% endfor %}
                 {{ ns.out | join(';') }}
-          - repeat:
-              for_each: "{{ groups | list }}"
-              sequence:
-                - action: rest_command.luxor_group_color
-                  data: {name: "{{ groups[repeat.item] }}", group: "{{ repeat.item }}", color: "{{ white }}"}
-                - delay: 1
-                - action: rest_command.luxor_group
-                  data: {group: "{{ repeat.item }}", intensity: "{{ level }}"}
-                - delay: 1
-          - action: homeassistant.update_entity
-            target: {entity_id: sensor.luxor_groups}
+      # Go white in a separate script started without waiting: a new sighting
+      # restarts this automation, and before Dec 17 that cut the loop off after
+      # the first group (only Front steps went white). The script always runs to
+      # the end; while it's running, further calls are ignored.
+      - action: script.turn_on
+        target: {entity_id: script.maui_drive_white}
       # 5 minutes after the cameras stop seeing anyone (a new sighting
       # restarts this automation, and with it the 5 minutes)
       - wait_template: >
@@ -95,6 +90,29 @@ automation:
       - action: script.maui_drive_restore
 
 script:
+  maui_drive_white:
+    alias: "Drive lights — white for arrivals"
+    mode: single
+    max_exceeded: silent
+    variables:
+      groups: {18: "Front steps", 19: "Front gate", 20: "Front drive"}
+      white: 3
+      level: 90
+    sequence:
+      - repeat:
+          for_each: "{{ groups | list }}"
+          sequence:
+            - action: rest_command.luxor_group_color
+              continue_on_error: true
+              data: {name: "{{ groups[repeat.item] }}", group: "{{ repeat.item }}", color: "{{ white }}"}
+            - delay: 1
+            - action: rest_command.luxor_group
+              continue_on_error: true
+              data: {group: "{{ repeat.item }}", intensity: "{{ level }}"}
+            - delay: 1
+      - action: homeassistant.update_entity
+        target: {entity_id: sensor.luxor_groups}
+
   maui_drive_restore:
     alias: "Drive lights — back to saved colours/brightness"
     mode: single
@@ -102,6 +120,8 @@ script:
       names: {18: "Front steps", 19: "Front gate", 20: "Front drive"}
       saved: "{{ states('input_text.maui_drive_saved').split(';') | select('search', ':') | list }}"
     sequence:
+      - wait_template: "{{ is_state('script.maui_drive_white', 'off') }}"
+        timeout: "00:01:00"
       - repeat:
           for_each: "{{ saved }}"
           sequence:
