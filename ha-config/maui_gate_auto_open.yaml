@@ -1,0 +1,134 @@
+# =============================================================================
+# Maui Gate Auto-open — open the car gate when T2 drives home
+# =============================================================================
+# T2's iPhone (device_tracker.temp) only. (T2, Dec 16 2026: "When I am NOT
+# HOME and I return to the gate, it should open. No button, pop a note.")
+#
+# What has to be true:
+#   1. The phone enters the home zone (200 m) after being away 10+ minutes,
+#      and its last "away" fix was 500 m+ from the house (came by car, not a
+#      walk to the beach).
+#   2. Within the next 3 minutes, the phone is confirmed AT the house:
+#        - two location fixes in a row within GATE_RADIUS of the gate point,
+#          10+ seconds apart (so driving past on Mākena Alanui doesn't count:
+#          at road speed the second fix is already well past), or
+#        - the phone joins the house Wi-Fi (Gonzomatic).
+#      HA asks the phone for a fresh location every ~10 s during that window,
+#      because on its own the iPhone reports only every few minutes.
+#   3. The gate is closed.
+# Then it opens the gate (the gate closes itself ~80 s later) and sends a note.
+# If the phone never settles at the house (drove by), nothing opens and a
+# quiet note says so.
+#
+# Off switch: input_boolean.maui_gate_auto_open (also on the HA app).
+# GATE_LAT / GATE_LON: for now the house's home-zone centre; replace with the
+# gate's own position once known (the note shows the distance it measured).
+# =============================================================================
+
+input_boolean:
+  maui_gate_auto_open:
+    name: "Car gate — auto-open when T2 drives home"
+    icon: mdi:gate-arrow-right
+
+automation:
+  - id: maui_gate_auto_open
+    alias: "Maui Gate Auto-open (T2 arriving)"
+    mode: single
+    max_exceeded: silent
+    trigger:
+      - trigger: state
+        entity_id: device_tracker.temp
+        to: "home"
+    conditions:
+      - condition: state
+        entity_id: input_boolean.maui_gate_auto_open
+        state: "on"
+      - condition: template
+        alias: "Was away 10+ minutes and last away fix 500 m+ out"
+        value_template: >-
+          {% set f = trigger.from_state %}
+          {% if f is none or f.state in ['home', 'unknown', 'unavailable'] %}false
+          {% elif (now() - f.last_changed).total_seconds() < 600 %}false
+          {% else %}
+            {% set lat1, lon1 = 20.66483068512037, -156.4411367985359 %}
+            {% set lat2 = f.attributes.latitude | float(0) %}
+            {% set lon2 = f.attributes.longitude | float(0) %}
+            {% set r = pi / 180 %}
+            {% set x = (lon2 - lon1) * r * cos((lat1 + lat2) / 2 * r) %}
+            {% set y = (lat2 - lat1) * r %}
+            {{ lat2 != 0 and ((x * x + y * y) | sqrt) * 6371000 >= 500 }}
+          {% endif %}
+    variables:
+      gate_lat: 20.66483068512037
+      gate_lon: -156.4411367985359
+      gate_radius: 75
+      home_ssid: "Gonzomatic"
+    actions:
+      - variables:
+          near_count: 0
+          opened: false
+          best: 9999
+      - repeat:
+          sequence:
+            - action: notify.mobile_app_temp
+              continue_on_error: true
+              data:
+                message: request_location_update
+            - delay: "00:00:10"
+            - variables:
+                dist: >-
+                  {% set lat2 = state_attr('device_tracker.temp', 'latitude') | float(0) %}
+                  {% set lon2 = state_attr('device_tracker.temp', 'longitude') | float(0) %}
+                  {% if lat2 == 0 %}9999{% else %}
+                  {% set r = pi / 180 %}
+                  {% set x = (lon2 - gate_lon) * r * cos((gate_lat + lat2) / 2 * r) %}
+                  {% set y = (lat2 - gate_lat) * r %}
+                  {{ (((x * x + y * y) | sqrt) * 6371000) | round(0) | int }}{% endif %}
+                acc: "{{ state_attr('device_tracker.temp', 'gps_accuracy') | float(999) }}"
+                on_wifi: "{{ is_state('sensor.temp_ssid', home_ssid) }}"
+                near: "{{ dist <= gate_radius and acc <= 40 }}"
+                near_count: "{{ near_count + 1 if near else 0 }}"
+                best: "{{ [best, dist] | min }}"
+            - if:
+                - condition: template
+                  value_template: "{{ on_wifi or near_count >= 2 }}"
+              then:
+                - if:
+                    - condition: state
+                      entity_id: cover.car_gate_remootio_garage_door_channel_1
+                      state: "closed"
+                  then:
+                    - action: cover.open_cover
+                      target:
+                        entity_id: cover.car_gate_remootio_garage_door_channel_1
+                    - action: notify.mobile_app_temp
+                      continue_on_error: true
+                      data:
+                        title: "Car gate opened"
+                        message: >-
+                          Welcome home — opened the car gate
+                          ({{ 'on house Wi-Fi' if on_wifi else dist ~ ' m from the gate' }}).
+                        data:
+                          tag: maui_gate_auto_open
+                - variables:
+                    opened: true
+          until:
+            - condition: template
+              value_template: >-
+                {{ opened or repeat.index >= 16
+                   or not is_state('device_tracker.temp', 'home') }}
+      - if:
+          - condition: template
+            value_template: "{{ not opened }}"
+        then:
+          - action: notify.mobile_app_temp
+            continue_on_error: true
+            data:
+              title: "Car gate not opened"
+              message: >-
+                You came near the house but didn't stop at the gate (closest {{ best }} m),
+                so it stayed shut.
+              data:
+                tag: maui_gate_auto_open
+                push:
+                  interruption-level: passive
