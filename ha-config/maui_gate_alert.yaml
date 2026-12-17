@@ -1,0 +1,93 @@
+# =============================================================================
+# Maui Gate Alert — car gate left open
+# =============================================================================
+# The car gate (Remootio, cover.car_gate_remootio_garage_door_channel_1) closes
+# itself about 80 seconds after opening, so if it stays open longer something is
+# wrong (blocked, held open, or the auto-close is off). (T2, Dec 16 2026)
+#
+#   - Day: open 5 minutes  → normal push to T2's iPhone.
+#   - Night (sun below horizon): open 3 minutes → critical push (sounds even on
+#     silent / Focus), repeated every 10 minutes while it stays open.
+#   - When the gate closes, the alert is cleared from the phone.
+#
+# Notify service: notify.mobile_app_temp (T2's iPhone, as in other packages).
+# =============================================================================
+
+automation:
+  - id: maui_gate_left_open
+    alias: "Maui Gate Alert (car gate left open)"
+    mode: restart
+    trigger:
+      - trigger: state
+        entity_id: cover.car_gate_remootio_garage_door_channel_1
+        to: "open"
+        for: "00:03:00"
+    actions:
+      - if:
+          - condition: state
+            entity_id: sun.sun
+            state: below_horizon
+        then:
+          # Night: critical alert now, then every 10 minutes until it closes.
+          - repeat:
+              while:
+                - condition: state
+                  entity_id: cover.car_gate_remootio_garage_door_channel_1
+                  state: "open"
+              sequence:
+                - action: notify.mobile_app_temp
+                  continue_on_error: true
+                  data:
+                    title: "Car gate open"
+                    message: >-
+                      The car gate has been open {{ ((now() - states.cover.car_gate_remootio_garage_door_channel_1.last_changed).total_seconds() / 60) | round(0) | int }} minutes.
+                    data:
+                      tag: maui_gate_left_open
+                      push:
+                        interruption-level: critical
+                        sound:
+                          name: default
+                          critical: 1
+                          volume: 1.0
+                - wait_for_trigger:
+                    - trigger: state
+                      entity_id: cover.car_gate_remootio_garage_door_channel_1
+                      to: "closed"
+                  timeout: "00:10:00"
+                  continue_on_timeout: true
+        else:
+          # Day: one alert at 5 minutes open.
+          - wait_for_trigger:
+              - trigger: state
+                entity_id: cover.car_gate_remootio_garage_door_channel_1
+                to: "closed"
+            timeout: "00:02:00"
+            continue_on_timeout: true
+          - condition: state
+            entity_id: cover.car_gate_remootio_garage_door_channel_1
+            state: "open"
+          - action: notify.mobile_app_temp
+            continue_on_error: true
+            data:
+              title: "Car gate open"
+              message: "The car gate has been open 5 minutes."
+              data:
+                tag: maui_gate_left_open
+                push:
+                  interruption-level: time-sensitive
+
+  - id: maui_gate_closed_clear
+    alias: "Maui Gate Alert (clear when closed)"
+    mode: single
+    trigger:
+      - trigger: state
+        entity_id: cover.car_gate_remootio_garage_door_channel_1
+        from: "open"
+        to: "closed"
+    actions:
+      - action: notify.mobile_app_temp
+        continue_on_error: true
+        data:
+          message: clear_notification
+          data:
+            tag: maui_gate_left_open
