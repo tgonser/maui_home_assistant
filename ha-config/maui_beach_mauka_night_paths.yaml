@@ -21,9 +21,16 @@ automation:
       - condition: state
         entity_id: input_boolean.maui_night_path_beach
         state: "on"
-      - condition: time
-        after: input_datetime.maui_night_path_start
-        before: input_datetime.maui_night_path_end
+      # Active from the start time until the later of the end time and sunrise
+      # (T2, Dec 17: 6 AM was ending them while it was still dark).
+      - condition: or
+        conditions:
+          - condition: time
+            after: input_datetime.maui_night_path_start
+          - condition: time
+            before: input_datetime.maui_night_path_end
+          - condition: sun
+            before: sunrise
     variables:
       # T2's levels, set by hand in the room (Dec 9 2026): hall downlights 5%,
       # bath toe kick 34%, bath WC linear 20%.
@@ -86,9 +93,16 @@ automation:
       - condition: state
         entity_id: input_boolean.maui_night_path_mauka
         state: "on"
-      - condition: time
-        after: input_datetime.maui_night_path_start
-        before: input_datetime.maui_night_path_end
+      # Active from the start time until the later of the end time and sunrise
+      # (T2, Dec 17: 6 AM was ending them while it was still dark).
+      - condition: or
+        conditions:
+          - condition: time
+            after: input_datetime.maui_night_path_start
+          - condition: time
+            before: input_datetime.maui_night_path_end
+          - condition: sun
+            before: sunrise
     variables:
       path:
         - light.floor_2_bedroom_5_suite_bed_5_bath_toe_kick

@@ -21,9 +21,16 @@ automation:
       - condition: state
         entity_id: input_boolean.maui_night_path_molokini
         state: "on"
-      - condition: time
-        after: input_datetime.maui_night_path_start
-        before: input_datetime.maui_night_path_end
+      # Active from the start time until the later of the end time and sunrise
+      # (T2, Dec 17: 6 AM was ending them while it was still dark).
+      - condition: or
+        conditions:
+          - condition: time
+            after: input_datetime.maui_night_path_start
+          - condition: time
+            before: input_datetime.maui_night_path_end
+          - condition: sun
+            before: sunrise
     variables:
       # T2's levels (Dec 10 2026): hall downlights 4% (20% was too bright),
       # bath toe kicks 20%.
