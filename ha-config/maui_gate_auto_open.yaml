@@ -31,7 +31,33 @@ input_boolean:
     name: "Car gate — auto-open when T2 drives home"
     icon: mdi:gate-arrow-right
 
+# When T2's phone last left home. The tracker's own last_changed can't be used:
+# on Dec 16 it read 4:55 PM although the phone had been away since 4:02 PM,
+# which blocked the first real arrival.
+input_datetime:
+  maui_t2_left_home:
+    name: "T2 phone — left home at"
+    has_date: true
+    has_time: true
+
 automation:
+  - id: maui_t2_left_home_record
+    alias: "Maui Gate Auto-open (record when T2 leaves)"
+    mode: single
+    trigger:
+      - trigger: state
+        entity_id: device_tracker.temp
+        from: "home"
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.to_state.state not in ['home', 'unknown', 'unavailable'] }}"
+    actions:
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.maui_t2_left_home
+        data:
+          timestamp: "{{ now().timestamp() }}"
+
   - id: maui_gate_auto_open
     alias: "Maui Gate Auto-open (T2 arriving)"
     mode: single
@@ -49,7 +75,7 @@ automation:
         value_template: >-
           {% set f = trigger.from_state %}
           {% if f is none or f.state in ['home', 'unknown', 'unavailable'] %}false
-          {% elif (now() - f.last_changed).total_seconds() < 600 %}false
+          {% elif now().timestamp() - (state_attr('input_datetime.maui_t2_left_home', 'timestamp') | float(0)) < 600 %}false
           {% else %}
             {% set lat1, lon1 = 20.66483068512037, -156.4411367985359 %}
             {% set lat2 = f.attributes.latitude | float(0) %}
