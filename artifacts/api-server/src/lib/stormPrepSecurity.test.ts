@@ -339,3 +339,13 @@ test("pool equipment switches are everyday wall controls; other switches stay pr
   assert.equal(isSensitiveStormPrepCall("/api/services/switch/turn_on", { entity_id: ["switch.back_yard_omnilogic_pool_pool_filter", "switch.4680_system_2_storm_watch"] }), true);
   assert.equal(isSensitiveStormPrepCall("/api/services/switch/turn_off", { entity_id: "switch.span_panel_2_main_house_solar_water_heater_breaker" }), true);
 });
+
+test("Luxor theme switches are everyday wall controls; mixed with a battery switch stays protected", () => {
+  for (const id of ["switch.luxor_theme_christmas262", "switch.luxor_theme_normal"]) {
+    for (const svc of ["turn_on", "turn_off", "toggle"]) {
+      assert.equal(isSensitiveStormPrepCall(`/api/services/switch/${svc}`, { entity_id: id }), false);
+    }
+  }
+  assert.equal(isSensitiveStormPrepCall("/api/services/switch/turn_on", { entity_id: ["switch.luxor_theme_normal", "switch.4680_system_2_storm_watch"] }), true);
+  assert.equal(isSensitiveStormPrepCall("/api/services/switch/turn_on", { entity_id: "switch.luxor_theme_x.y" }), true);
+});

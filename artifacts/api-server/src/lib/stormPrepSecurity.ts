@@ -31,6 +31,9 @@ const LIGHTING_SWITCH_ENTITY =
 // Pool & spa equipment (Hayward OmniLogic pumps, fire bowl, chlorinator, spa
 // mode): everyday controls on the wall's Pool screen, no battery link. Dec 2026.
 const POOL_SWITCH_ENTITY = /^switch\.back_yard_omnilogic_[a-z0-9_]{1,120}$/;
+// Luxor landscape-light themes (ha-config/maui_luxor.yaml): yard lighting only,
+// everyday controls on the wall's Lights → Yard tab. Dec 2026.
+const LUXOR_THEME_SWITCH_ENTITY = /^switch\.luxor_theme_[a-z0-9_]{1,80}$/;
 const BROAD_TARGET_KEYS = ["device_id", "area_id", "floor_id", "label_id"];
 
 export const PROTECTED_STORM_PREP_CONTROL_HELPERS = [
@@ -392,6 +395,7 @@ export function isSensitiveStormPrepCall(
       ids.some(
         (id) =>
           !POOL_SWITCH_ENTITY.test(id) &&
+          !LUXOR_THEME_SWITCH_ENTITY.test(id) &&
           (BATTERY_CONTROL_ENTITY.test(id) ||
             !LIGHTING_SWITCH_ENTITY.test(id)),
       )
