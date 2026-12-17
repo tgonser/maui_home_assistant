@@ -67,6 +67,25 @@
       },
       "last_closed_channel_1": {
         "name": "Last Closed Channel 1"
+      },
+      "last_opened_by": {
+        "name": "Last opened by"
+      }
+    }
+  },
+  "services": {
+    "keep_open": {
+      "name": "Keep gate open",
+      "description": "Open the gate (if closed) and hold it open for a number of minutes, like the Remootio app's keep open.",
+      "fields": {
+        "minutes": {
+          "name": "Minutes",
+          "description": "How long to hold the gate open."
+        },
+        "host": {
+          "name": "Host",
+          "description": "Only this Remootio (IP). Leave empty for all."
+        }
       }
     }
   }

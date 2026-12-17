@@ -3,20 +3,29 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from datetime import timedelta
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
 
 from .api import RemootioAPI, RemootioEventListener
 from .const import (
     DOMAIN,
+    EVENT_REMOOTIO,
     MANUFACTURER,
     MODEL,
+    SIGNAL_REMOOTIO_OPERATED,
     SIGNAL_REMOOTIO_STATE_CHANGED,
 )
+
+# [Maui] Event types that mean "a key operated the main output".
+_OPERATE_EVENTS = ("RelayTrigger", "OutputHeldActive", "ManualButtonPushed")
+# How long before an open StateChange an operate event still counts as its cause.
+_OPERATE_WINDOW_S = 20
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -91,6 +100,11 @@ class RemootioCoordinator(DataUpdateCoordinator[dict[int, str | None]]):
         # accepts one connection at a time. See _async_send_exclusive and
         # the poll-skip check in _async_update_data.
         self._command_lock = asyncio.Lock()
+        # [Maui] Who/what operated the gate. last_operation is set when the
+        # gate opens: from the key event just before it, or "not via Remootio".
+        self._pending_operation: dict | None = None
+        self.last_operation: dict | None = None
+        self.held_open: bool = False
 
     @property
     def host(self) -> str:
@@ -116,7 +130,7 @@ class RemootioCoordinator(DataUpdateCoordinator[dict[int, str | None]]):
         """
         if self._listener is None:
             self._listener = RemootioEventListener(
-                self.api, self._handle_event_state_change
+                self.api, self._handle_event_state_change, self._handle_device_event
             )
         await self._listener.async_start()
 
@@ -124,6 +138,61 @@ class RemootioCoordinator(DataUpdateCoordinator[dict[int, str | None]]):
         """Stop the persistent WebSocket event listener."""
         if self._listener:
             await self._listener.async_stop()
+
+    async def _handle_device_event(self, event: dict, replayed: bool) -> None:
+        """[Maui] Fire every device event on the HA bus and track who opened it."""
+        etype = event.get("type")
+        data = event.get("data") or {}
+        payload = {
+            "host": self.api.host,
+            "type": etype,
+            "state": event.get("state"),
+            "key_nr": data.get("keyNr"),
+            "key_type": data.get("keyType"),
+            "via": data.get("via"),
+            "replayed": replayed,
+        }
+        self.hass.bus.async_fire(EVENT_REMOOTIO, payload)
+        if replayed:
+            return
+
+        if etype in _OPERATE_EVENTS:
+            self._pending_operation = {
+                "source": "manual button" if etype == "ManualButtonPushed" else "remootio",
+                "event": etype,
+                "key_nr": data.get("keyNr"),
+                "key_type": data.get("keyType"),
+                "via": data.get("via"),
+                "held": etype == "OutputHeldActive",
+                "mono": time.monotonic(),
+            }
+        elif etype == "Output1Activated":
+            self.held_open = True
+            self.async_update_listeners()
+        elif etype == "Output1Deactivated":
+            self.held_open = False
+            self.async_update_listeners()
+
+    def _resolve_opening(self) -> None:
+        """[Maui] The gate just opened: work out what opened it."""
+        pending = self._pending_operation
+        self._pending_operation = None
+        if pending and time.monotonic() - pending["mono"] <= _OPERATE_WINDOW_S:
+            op = {k: v for k, v in pending.items() if k != "mono"}
+        else:
+            op = {
+                "source": "not via remootio",
+                "event": None,
+                "key_nr": None,
+                "key_type": None,
+                "via": None,
+                "held": False,
+            }
+        op["at"] = dt_util.utcnow().isoformat()
+        self.last_operation = op
+        async_dispatcher_send(
+            self.hass, f"{SIGNAL_REMOOTIO_OPERATED}_{self.api.host}", op
+        )
 
     async def _handle_event_state_change(self, state: str) -> None:
         """Handle a real-time StateChange event from the listener."""
@@ -141,6 +210,8 @@ class RemootioCoordinator(DataUpdateCoordinator[dict[int, str | None]]):
             return
 
         self._previous_states[1] = state
+        if old_state is not None and state == "open":
+            self._resolve_opening()
         new_data = dict(self.data or {})
         new_data[1] = state
         self.async_set_updated_data(new_data)
@@ -227,13 +298,17 @@ class RemootioCoordinator(DataUpdateCoordinator[dict[int, str | None]]):
 
         old_state = self._previous_states.get(1)
         if old_state is not None and state is not None and old_state != state:
+            if state == "open":
+                self._resolve_opening()
             signal = f"{SIGNAL_REMOOTIO_STATE_CHANGED}_{self.api.host}_ch1"
             async_dispatcher_send(self.hass, signal, old_state, state)
 
         self._previous_states = dict(states)
         return states
 
-    async def _async_send_exclusive(self, command_type: str, relay_number: int) -> None:
+    async def _async_send_exclusive(
+        self, command_type: str, relay_number: int, duration: int | None = None
+    ) -> None:
         """Send *command_type* with exclusive WebSocket access.
 
         Stops the event listener first so the command gets exclusive
@@ -250,7 +325,12 @@ class RemootioCoordinator(DataUpdateCoordinator[dict[int, str | None]]):
         async with self._command_lock:
             await self.async_stop_event_listener()
             try:
-                result = await self.api.async_send_command(command_type, relay_number)
+                if duration:
+                    result = await self.api.async_send_command(
+                        command_type, relay_number, duration
+                    )
+                else:
+                    result = await self.api.async_send_command(command_type, relay_number)
             finally:
                 await self.async_start_event_listener()
 
@@ -308,3 +388,11 @@ class RemootioCoordinator(DataUpdateCoordinator[dict[int, str | None]]):
                 "directional action for the secondary relay"
             )
         await self._async_send_exclusive("CLOSE", relay_number)
+
+    async def async_keep_open(self, minutes: int) -> None:
+        """[Maui] Open (if closed) and hold the output active for *minutes*.
+
+        Uses the API v3 "duration" field on OPEN, the same as the app's keep
+        open. OPEN is ignored by the device if the gate is already open.
+        """
+        await self._async_send_exclusive("OPEN", 1, duration=minutes)

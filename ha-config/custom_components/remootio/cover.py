@@ -53,6 +53,11 @@ class RemootioCover(CoordinatorEntity[RemootioCoordinator], CoverEntity):
         return self.coordinator.device_info
 
     @property
+    def extra_state_attributes(self) -> dict:
+        """[Maui] held_open: output held active (keep open) right now."""
+        return {"held_open": self.coordinator.held_open}
+
+    @property
     def is_closed(self) -> bool | None:
         """Return if the cover is closed."""
         state = self.coordinator.data.get(self._relay_number)

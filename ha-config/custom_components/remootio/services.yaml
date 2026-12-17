@@ -1,0 +1,20 @@
+keep_open:
+  name: Keep gate open
+  description: Open the gate (if closed) and hold it open for a number of minutes, like the Remootio app's keep open.
+  fields:
+    minutes:
+      name: Minutes
+      description: How long to hold the gate open.
+      required: true
+      example: 30
+      selector:
+        number:
+          min: 1
+          max: 1440
+          unit_of_measurement: min
+    host:
+      name: Host
+      description: Only this Remootio (IP). Leave empty for all.
+      required: false
+      selector:
+        text:

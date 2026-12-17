@@ -12,3 +12,8 @@ MANUFACTURER = "Remootio"
 MODEL = "Garage Door Controller"
 
 SIGNAL_REMOOTIO_STATE_CHANGED = "remootio_state_changed"
+
+# [Maui] additions
+SIGNAL_REMOOTIO_OPERATED = "remootio_operated"
+EVENT_REMOOTIO = "remootio_event"
+SERVICE_KEEP_OPEN = "keep_open"

@@ -126,9 +126,14 @@ class RemootioEventListener:
         self,
         api: RemootioAPI,
         on_state_change: Callable[[str], Awaitable[None]],
+        on_event: Callable[[dict, bool], Awaitable[None]] | None = None,
     ) -> None:
         self._api = api
         self._on_state_change = on_state_change
+        # [Maui] Every new device event (RelayTrigger, OutputHeldActive,
+        # ManualButtonPushed, ...) is also passed here with a "replayed" flag.
+        self._on_event = on_event
+        self._device_t100ms: int | None = None
         self._task: asyncio.Task | None = None
         self._stop_event = asyncio.Event()
         self._last_event_cnt: int = -1
@@ -238,12 +243,42 @@ class RemootioEventListener:
 
                     response = decrypted.get("response")
                     if response is not None:
+                        if isinstance(response.get("t100ms"), int):
+                            self._device_t100ms = response["t100ms"]
                         state = response.get("state")
                         if state and state != "no sensor":
                             await self._on_state_change(state)
                         continue
 
                     event = decrypted.get("event", {})
+                    if not event:
+                        continue
+
+                    cnt = event.get("cnt", -1)
+                    # Skip replayed events; large backward jump means device restarted.
+                    if cnt <= self._last_event_cnt and (self._last_event_cnt - cnt) < 50:
+                        continue
+                    self._last_event_cnt = cnt
+
+                    # [Maui] Pass every new event on. Events buffered on the
+                    # device while we were disconnected (older than 30 s by the
+                    # device's own clock) are flagged as replayed.
+                    if self._on_event is not None:
+                        t = event.get("t100ms")
+                        replayed = (
+                            isinstance(t, int)
+                            and self._device_t100ms is not None
+                            and t < self._device_t100ms - 300
+                        )
+                        if isinstance(t, int) and (
+                            self._device_t100ms is None or t > self._device_t100ms
+                        ):
+                            self._device_t100ms = t
+                        try:
+                            await self._on_event(event, replayed)
+                        except Exception as err:  # never let a handler kill the listener
+                            _LOGGER.warning("Remootio event handler error: %s", err)
+
                     if event.get("type") != "StateChange":
                         continue
 
@@ -251,12 +286,6 @@ class RemootioEventListener:
                     if not state or state == "no sensor":
                         continue
 
-                    cnt = event.get("cnt", -1)
-                    # Skip replayed events; large backward jump means device restarted.
-                    if cnt <= self._last_event_cnt and (self._last_event_cnt - cnt) < 50:
-                        continue
-
-                    self._last_event_cnt = cnt
                     await self._on_state_change(state)
             finally:
                 self._connected = False
@@ -409,7 +438,7 @@ class RemootioAPI:
         return session_key_hex, initial_action_id
 
     async def async_send_command(
-        self, command_type: str, relay_number: int
+        self, command_type: str, relay_number: int, duration: int | None = None
     ) -> dict | None:
         """Open WS, authenticate, send command, return decrypted response dict.
 
@@ -438,6 +467,10 @@ class RemootioAPI:
                         "id": action_id,
                     }
                 }
+                # [Maui] API v3: hold the output active for *duration* minutes
+                # (keeps a latch-mode gate open) instead of a short pulse.
+                if duration:
+                    command_payload["action"]["duration"] = int(duration)
 
                 _LOGGER.debug(
                     "Command payload for relay %d: %s",
