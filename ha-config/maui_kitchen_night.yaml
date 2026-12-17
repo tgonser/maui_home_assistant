@@ -18,9 +18,16 @@ automation:
         entity_id: binary_sensor.makena_alarm_zone_2
         to: "on"
     conditions:
-      - condition: time
-        after: "22:00:00"
-        before: "06:00:00"
+      # Active from the start time until the later of the end time and sunrise
+      # (T2, Dec 17: 6 AM was ending them while it was still dark).
+      - condition: or
+        conditions:
+          - condition: time
+            after: "22:00:00"
+          - condition: time
+            before: "06:00:00"
+          - condition: sun
+            before: sunrise
       - condition: or
         conditions:
           - condition: state

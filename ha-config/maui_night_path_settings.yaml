@@ -6,6 +6,8 @@
 # switch off their own suite); the times are in the Wall's owner Settings.
 # No `initial:` values, so settings survive restarts (set once after install:
 # switches on, 22:00 → 06:00).
+# Since Dec 17 the paths stay on until the later of the end time and sunrise
+# (sun condition "before sunrise"), so on dark mornings they keep working.
 
 input_boolean:
   maui_night_path_beach:
