@@ -51,3 +51,27 @@ test("a restart is not motion: idle sensors use history, not their reset last_ch
   const r = recentMotion(m, hist);
   assert.deepEqual(r.map((x) => [x.name, x.changed]), [["A", 1795701000 * 1000], ["B", null]]);
 });
+
+test("Access reader camera motion is not a motion sensor; doors are listed with motion", async () => {
+  const { isDoorSensor, doorSensorLabel, recentActivity, activityText } = await import("./motionList.ts");
+  assert.equal(isMotionSensor(st("binary_sensor.mud_room_door_hub_entry_motion", "off", { device_class: "motion", friendly_name: "Mud room door hub - Entry Motion" })), false);
+  assert.equal(isDoorSensor(st("binary_sensor.makena_alarm_zone_11", "off", { device_class: "door", friendly_name: "Makena Alarm Mudroom Door" })), true);
+  assert.equal(isDoorSensor(st("binary_sensor.maui_door_open_bar", "on", { device_class: "door", friendly_name: "Maui Door Open Bar" })), false);
+  assert.equal(isDoorSensor(st("binary_sensor.floor_1_mudroom_mud_room_door_hub", "off", { device_class: "door", friendly_name: "Mud room door hub" })), false);
+  assert.equal(isDoorSensor(st("binary_sensor.makena_alarm_zone_10", "on", { device_class: "window", friendly_name: "Bar Window" })), false);
+  assert.equal(doorSensorLabel("Makena Alarm Makena Alarm Front Door"), "Front Door");
+  assert.equal(doorSensorLabel("USL Entry - Master Makai Contact"), "Master Makai");
+  assert.equal(doorSensorLabel("USL Mauka Door Contact"), "Mauka Door");
+  const now = Date.parse("2026-12-17T16:30:00Z");
+  const m = new Map([
+    ["s", st("binary_sensor.stair", "off", { device_class: "motion", friendly_name: "UP sense - stairs Motion" }, "2026-12-17T04:14:00Z")],
+    ["d", st("binary_sensor.makena_alarm_zone_11", "off", { device_class: "door", friendly_name: "Makena Alarm Mudroom Door" }, "2026-12-17T04:14:00Z")],
+    ["k", st("binary_sensor.makena_alarm_zone_17", "on", { device_class: "door", friendly_name: "Makena Alarm Kitchen Sliding Door" }, "2026-12-17T15:00:00Z")],
+  ]);
+  const lastOn = new Map([["binary_sensor.stair", now - 3 * 60_000], ["binary_sensor.makena_alarm_zone_11", now - 2 * 60_000]]);
+  const r = recentActivity(m, lastOn);
+  assert.deepEqual(r.map((x) => x.name), ["Mudroom Door", "Stairs", "Kitchen Sliding Door"]);
+  assert.equal(activityText(r[0], now), "Opened 2 min ago");
+  assert.equal(activityText(r[1], now), "3 min ago");
+  assert.equal(activityText(r[2], now), "Open (opened 1 h ago)");
+});
