@@ -40,6 +40,12 @@ do not present metadata caching as a diagnosed cause.
 Add-on Store and install the newly versioned Wall Kiosk release, then reboot Home Assistant
 fully a second time before testing the new add-on.
 
+**Update Dec 16 2026:** a Supervisor store reload worked with no reboot at all: from an HA
+tab, `supervisor/api` POST `/store/reload` → the new version showed as available → POST
+`/store/addons/cdb40e8c_wall_kiosk/update` (the WS call may return an empty unknown_error
+while it runs; check `/addons/cdb40e8c_wall_kiosk/info` after ~30 s). The add-on came up on
+the new version and served it straight away (1.0.163). Try this before the two-reboot routine.
+
 ## Other ingress notes
 - `ingress_entry: /` (a leading-slash value like `/wall` produced `//wall` double-slash).
 - Server injects `window.__HA_INGRESS_BASE__` (from `X-Ingress-Path` header) and
