@@ -1,0 +1,61 @@
+# =============================================================================
+# Maui Gate Access — who opened the car gate, and "keep open"
+# =============================================================================
+# Needs the Maui-modified Remootio integration (ha-config/custom_components/
+# remootio, Dec 16): it adds sensor.car_gate_remootio_garage_door_last_opened_by
+# (raw: "Key 5 (unique key, bluetooth)", "Home Assistant", "Not via Remootio",
+# "Manual button", ...), the remootio.keep_open action, a remootio_event on the
+# HA event bus for every device event, and held_open on the cover.
+#
+# Remootio only reports a key NUMBER and type, never the person's name (names
+# live in the Remootio app). KEY_NAMES below maps numbers to names — fill it in
+# from the app (Keys list shows each key's number). Unknown numbers show as
+# "Key N".
+#
+# The Remootio API must be enabled "with logging", or the device sends no key
+# events and every opening shows as "Not via Remootio".
+# =============================================================================
+
+template:
+  - sensor:
+      - name: "Car gate opened by"
+        unique_id: maui_car_gate_opened_by
+        icon: mdi:account-key
+        state: >-
+          {% set KEY_NAMES = {
+               0: "T2",
+             } %}
+          {% set s = 'sensor.car_gate_remootio_garage_door_last_opened_by' %}
+          {% set raw = states(s) %}
+          {% set nr = state_attr(s, 'key_nr') %}
+          {% set kt = state_attr(s, 'key_type') %}
+          {% if kt in ['master key', 'unique key'] and nr is not none %}
+            {{ KEY_NAMES.get(nr | int, 'Key ' ~ nr) }}{{ ' (kept open)' if state_attr(s, 'held') else '' }}
+          {% elif kt == 'guest key' %}Guest key
+          {% elif raw == 'Not via Remootio' %}Gate remote / keypad / by hand
+          {% else %}{{ raw }}{% endif %}
+        attributes:
+          via: "{{ state_attr('sensor.car_gate_remootio_garage_door_last_opened_by', 'via') }}"
+          key_nr: "{{ state_attr('sensor.car_gate_remootio_garage_door_last_opened_by', 'key_nr') }}"
+          at: "{{ state_attr('sensor.car_gate_remootio_garage_door_last_opened_by', 'at') }}"
+
+script:
+  car_gate_keep_open:
+    alias: "Car gate — keep open"
+    icon: mdi:gate-open
+    mode: single
+    fields:
+      minutes:
+        name: Minutes
+        description: How long to hold the gate open.
+        default: 30
+        selector:
+          number:
+            min: 5
+            max: 480
+            step: 5
+            unit_of_measurement: min
+    sequence:
+      - action: remootio.keep_open
+        data:
+          minutes: "{{ minutes | default(30) | int }}"

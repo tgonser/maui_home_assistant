@@ -17,7 +17,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, SIGNAL_REMOOTIO_STATE_CHANGED
+from .const import DOMAIN, SIGNAL_REMOOTIO_OPERATED, SIGNAL_REMOOTIO_STATE_CHANGED
 from .coordinator import RemootioCoordinator
 
 _LOGGER = logging.getLogger(__name__)
@@ -37,6 +37,7 @@ async def async_setup_entry(
         RemootioOperationCountSensor(coordinator, relay_number=1),
         RemootioLastOpenedSensor(coordinator, relay_number=1),
         RemootioLastClosedSensor(coordinator, relay_number=1),
+        RemootioLastOpenedBySensor(coordinator),
     ]
 
     async_add_entities(sensors)
@@ -171,3 +172,86 @@ class RemootioLastClosedSensor(_RemootioSensorBase):
         if new_state == "closed":
             self._timestamp = dt_util.utcnow()
             self.async_write_ha_state()
+
+
+class RemootioLastOpenedBySensor(RestoreEntity, CoordinatorEntity[RemootioCoordinator], SensorEntity):
+    """[Maui] What opened the gate last.
+
+    State: "Key 5 (unique key, wifi)", "Home Assistant", "Remootio automation",
+    "Manual button" or "Not via Remootio" (gate remote, keypad, by hand).
+    Attributes carry the raw key number/type/via so names can be mapped in HA.
+    """
+
+    _attr_has_entity_name = True
+    _attr_icon = "mdi:account-key"
+    _attr_translation_key = "last_opened_by"
+
+    def __init__(self, coordinator: RemootioCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"remootio_{coordinator.host.replace('.', '_')}_last_opened_by"
+        self._op: dict | None = None
+        self._restored: str | None = None
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        return self.coordinator.device_info
+
+    @staticmethod
+    def _describe(op: dict) -> str:
+        source = op.get("source")
+        if source == "not via remootio":
+            return "Not via Remootio"
+        if source == "manual button":
+            return "Manual button"
+        key_type = op.get("key_type")
+        if key_type == "api key":
+            return "Home Assistant"
+        if key_type == "automation":
+            return "Remootio automation"
+        if key_type == "smart home":
+            return "Smart home (Alexa/Google)"
+        held = " — kept open" if op.get("held") else ""
+        return f"Key {op.get('key_nr')} ({key_type}, {op.get('via')}){held}"
+
+    @property
+    def native_value(self) -> str | None:
+        if self._op is not None:
+            return self._describe(self._op)
+        return self._restored
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        op = self._op or {}
+        return {
+            "key_nr": op.get("key_nr"),
+            "key_type": op.get("key_type"),
+            "via": op.get("via"),
+            "event": op.get("event"),
+            "held": op.get("held"),
+            "at": op.get("at"),
+        }
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        last = await self.async_get_last_state()
+        if last and last.state not in (None, "unknown", "unavailable"):
+            self._restored = last.state
+            attrs = dict(last.attributes)
+            if attrs.get("at"):
+                self._op = {k: attrs.get(k) for k in ("key_nr", "key_type", "via", "event", "held", "at")}
+                self._op["source"] = (
+                    "not via remootio" if last.state == "Not via Remootio"
+                    else "manual button" if last.state == "Manual button" else "remootio"
+                )
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass,
+                f"{SIGNAL_REMOOTIO_OPERATED}_{self.coordinator.host}",
+                self._handle_operated,
+            )
+        )
+
+    @callback
+    def _handle_operated(self, op: dict) -> None:
+        self._op = dict(op)
+        self.async_write_ha_state()

@@ -5,7 +5,10 @@ import logging
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_NAME, Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.exceptions import ServiceValidationError
+import homeassistant.helpers.config_validation as cv
+import voluptuous as vol
 
 from .api import RemootioAPI
 from .const import (
@@ -13,6 +16,7 @@ from .const import (
     CONF_API_SECRET_KEY,
     DEFAULT_NAME,
     DOMAIN,
+    SERVICE_KEEP_OPEN,
 )
 from .coordinator import RemootioCoordinator
 
@@ -42,6 +46,33 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data[DOMAIN][entry.entry_id] = coordinator
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    # [Maui] remootio.keep_open: open and hold the gate open for N minutes.
+    if not hass.services.has_service(DOMAIN, SERVICE_KEEP_OPEN):
+
+        async def _keep_open(call: ServiceCall) -> None:
+            minutes = call.data["minutes"]
+            host = call.data.get("host")
+            coordinators = [
+                c for c in hass.data.get(DOMAIN, {}).values()
+                if host is None or c.api.host == host
+            ]
+            if not coordinators:
+                raise ServiceValidationError("No matching Remootio device")
+            for coord in coordinators:
+                await coord.async_keep_open(minutes)
+
+        hass.services.async_register(
+            DOMAIN,
+            SERVICE_KEEP_OPEN,
+            _keep_open,
+            schema=vol.Schema(
+                {
+                    vol.Required("minutes"): vol.All(vol.Coerce(int), vol.Range(min=1, max=1440)),
+                    vol.Optional("host"): cv.string,
+                }
+            ),
+        )
 
     return True
 
