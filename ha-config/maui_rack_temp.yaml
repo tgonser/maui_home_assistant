@@ -1,0 +1,61 @@
+# =============================================================================
+# Maui Rack Temp — equipment closet too warm
+# =============================================================================
+# The UP Sense in the equipment closet/rack ("UP sense - Equipment closet";
+# its HA entity id is sensor.pool_double_sliders_temperature, left over from
+# where it used to be) reads the rack air. Network gear is rated to ~104°F
+# ambient; normal is low 80s°F. (T2, Dec 17 2026)
+#
+#   - Rack air above 95°F for 15 minutes → push to T2's iPhone, repeated
+#     every hour while it stays above 95°F. Clears when it drops back.
+# Complements the UI automation "UDM Pro temperature warning" (router CPU
+# above 158°F for 5 min).
+# =============================================================================
+
+automation:
+  - id: maui_rack_temp_high
+    alias: "Maui Rack Temp (equipment closet too warm)"
+    mode: single
+    trigger:
+      - trigger: numeric_state
+        entity_id: sensor.pool_double_sliders_temperature
+        above: 95
+        for: "00:15:00"
+    actions:
+      - repeat:
+          while:
+            - condition: numeric_state
+              entity_id: sensor.pool_double_sliders_temperature
+              above: 95
+            - condition: template
+              value_template: "{{ repeat.index <= 24 }}"
+          sequence:
+            - action: notify.mobile_app_temp
+              continue_on_error: true
+              data:
+                title: "Equipment closet is hot"
+                message: >-
+                  Rack air is {{ states('sensor.pool_double_sliders_temperature') | float(0) | round(0) }}°F
+                  (router CPU {{ states('sensor.makena_beach_dream_machine_pro_makena_beach_dream_machine_pro_cpu_temperature') | float(0) | round(0) }}°F).
+                  Check the closet AC / ventilation.
+                data:
+                  tag: maui_rack_temp_high
+                  push:
+                    interruption-level: time-sensitive
+            - wait_for_trigger:
+                - trigger: numeric_state
+                  entity_id: sensor.pool_double_sliders_temperature
+                  below: 93
+              timeout: "01:00:00"
+              continue_on_timeout: true
+      - if:
+          - condition: numeric_state
+            entity_id: sensor.pool_double_sliders_temperature
+            below: 95
+        then:
+          - action: notify.mobile_app_temp
+            continue_on_error: true
+            data:
+              message: clear_notification
+              data:
+                tag: maui_rack_temp_high
