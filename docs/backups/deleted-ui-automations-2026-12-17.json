@@ -1,0 +1,170 @@
+{
+  "automation.notice_makena": {
+    "id": "1761931204895",
+    "alias": "Notice Mākena ",
+    "description": "",
+    "triggers": [
+      {
+        "trigger": "zone",
+        "entity_id": "device_tracker.toms_iphone_17_pro_max",
+        "zone": "zone.makena_house",
+        "event": "enter"
+      }
+    ],
+    "conditions": [],
+    "actions": [
+      {
+        "action": "notify.mobile_app_toms_iphone_17_pro_max",
+        "metadata": {},
+        "data": {
+          "title": "📍 Arrival Notice",
+          "message": "You arrived at Mākena Home"
+        }
+      },
+      {
+        "action": "notify.notify",
+        "metadata": {},
+        "data": {
+          "message": "You went to Mākena!",
+          "title": "📍 Arrival Notice"
+        }
+      }
+    ],
+    "mode": "single"
+  },
+  "automation.phone_leaves_home": {
+    "id": "1761930225674",
+    "alias": "Phone leaves home",
+    "description": "",
+    "triggers": [
+      {
+        "device_id": "e99cee22fd31add67bbe5d7e5464a06d",
+        "domain": "device_tracker",
+        "entity_id": "1e11a15ccc2bec18ff62c60e1169c7f9",
+        "type": "leaves",
+        "trigger": "device",
+        "zone": "zone.makena_house"
+      }
+    ],
+    "conditions": [],
+    "actions": [
+      {
+        "action": "notify.mobile_app_toms_iphone_17_pro_max",
+        "data": {
+          "message": "My phone left Lani Ikena!",
+          "title": "📍 Arrival Notice"
+        }
+      }
+    ],
+    "mode": "single"
+  },
+  "automation.tom_zone_notifications": {
+    "id": "1773605013886",
+    "alias": "Tom home notifications",
+    "triggers": [
+      {
+        "entity_id": "person.tom",
+        "trigger": "state"
+      }
+    ],
+    "conditions": [
+      {
+        "condition": "template",
+        "value_template": "{{ trigger.to_state.state in homes or trigger.from_state.state in homes }}\n"
+      }
+    ],
+    "actions": [
+      {
+        "action": "notify.mobile_app_toms_iphone_17_pro_max",
+        "data": {
+          "message": "{% set old = trigger.from_state.state %} {% set new = trigger.to_state.state %} {% if new in homes %}\n  Tom arrived at {{ new }}\n{% elif old in homes %}\n  Tom left {{ old }}\n{% endif %}"
+        }
+      }
+    ],
+    "variables": {
+      "homes": [
+        "Ketchum",
+        "Lani Ikena",
+        "Mercer Island",
+        "Pronghorn",
+        "Sun Valley",
+        "Makena"
+      ]
+    },
+    "mode": "single"
+  },
+  "automation.arrived_mi": {
+    "id": "1773604907239",
+    "alias": "Arrived MI",
+    "description": "",
+    "triggers": [
+      {
+        "trigger": "zone",
+        "entity_id": "device_tracker.toms_iphone_17_pro_max",
+        "zone": "zone.mercer_island",
+        "event": "enter"
+      }
+    ],
+    "conditions": [],
+    "actions": [
+      {
+        "action": "notify.mobile_app_toms_iphone_17_pro_max",
+        "data": {
+          "message": "You are at Mercer Island",
+          "title": "Moved to a new zone"
+        }
+      }
+    ],
+    "mode": "single"
+  },
+  "automation.garage_open_notice": {
+    "id": "1764374451687",
+    "alias": "Garage open notice",
+    "description": "",
+    "triggers": [
+      {
+        "device_id": "5a5d2eae81da3ccefe038a7d7d56670b",
+        "domain": "cover",
+        "entity_id": "b600489194e50067acd1318d931bd39a",
+        "type": "opened",
+        "trigger": "device"
+      }
+    ],
+    "conditions": [],
+    "actions": [
+      {
+        "device_id": "e99cee22fd31add67bbe5d7e5464a06d",
+        "domain": "mobile_app",
+        "type": "notify",
+        "message": "Garage opened",
+        "title": "Open"
+      }
+    ],
+    "mode": "single"
+  },
+  "automation.garage_closed": {
+    "id": "1764374543121",
+    "alias": "Garage Closed Notice",
+    "description": "",
+    "triggers": [
+      {
+        "device_id": "5a5d2eae81da3ccefe038a7d7d56670b",
+        "domain": "cover",
+        "entity_id": "b600489194e50067acd1318d931bd39a",
+        "type": "closed",
+        "trigger": "device"
+      }
+    ],
+    "conditions": [],
+    "actions": [
+      {
+        "device_id": "e99cee22fd31add67bbe5d7e5464a06d",
+        "domain": "mobile_app",
+        "type": "notify",
+        "message": "Garage Door",
+        "title": "Closed"
+      }
+    ],
+    "mode": "single"
+  }
+}
