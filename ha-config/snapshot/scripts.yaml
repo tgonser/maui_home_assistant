@@ -1,0 +1,116 @@
+netflix:
+  sequence:
+  - action: media_player.turn_on
+    target:
+      entity_id: media_player.fire_tv_192_168_1_131
+  - delay: 00:00:05
+  - action: androidtv.adb_command
+    target:
+      entity_id: media_player.fire_tv_192_168_1_131
+    data:
+      command: monkey -p com.netflix.ninja 1
+  alias: Netflix
+  description: ''
+max:
+  sequence:
+  - action: media_player.turn_on
+    target:
+      entity_id: media_player.fire_tv_192_168_1_131
+  - delay: 00:00:05
+  - action: androidtv.adb_command
+    target:
+      entity_id: media_player.fire_tv_192_168_1_131
+    data:
+      command: monkey -p com.hbo.hbonow 1
+  alias: Max
+  description: ''
+apple_tv:
+  sequence:
+  - action: media_player.turn_on
+    target:
+      entity_id: media_player.fire_tv_192_168_1_131
+  - delay: 00:00:05
+  - action: androidtv.adb_command
+    target:
+      entity_id: media_player.fire_tv_192_168_1_131
+    data:
+      command: monkey -p com.apple.atve.amazon.appletv 1
+  alias: Apple TV
+  description: ''
+watch_tv:
+  alias: Watch TV
+  sequence:
+  - action: media_player.turn_on
+    target:
+      entity_id: media_player.fire_tv_192_168_1_131
+  - delay: 00:00:05
+  - action: androidtv.adb_command
+    target:
+      entity_id: media_player.fire_tv_192_168_1_131
+    data:
+      command: monkey -p com.amazon.firetv.youtube.tv 1
+  mode: single
+  description: ''
+volume_up:
+  alias: Volume Up
+  sequence:
+  - action: androidtv.adb_command
+    target:
+      entity_id: media_player.fire_tv_192_168_1_131
+    data:
+      command: input keyevent 24
+  mode: single
+  description: ''
+volume_down:
+  alias: Volume Down
+  sequence:
+  - action: androidtv.adb_command
+    target:
+      entity_id: media_player.fire_tv_192_168_1_131
+    data:
+      command: input keyevent 25
+  mode: single
+  description: ''
+play_pause:
+  alias: Play Pause
+  sequence:
+  - action: androidtv.adb_command
+    target:
+      entity_id: media_player.fire_tv_192_168_1_131
+    data:
+      command: input keyevent 85
+  mode: single
+  description: ''
+power_off:
+  alias: Power Off
+  sequence:
+  - action: media_player.turn_off
+    target:
+      entity_id: media_player.fire_tv_192_168_1_131
+  mode: single
+  description: ''
+maui_leave:
+  alias: Maui — Leave
+  description: 'Scene: all lights off and all Lutron shades closed. Garage door is
+    NOT touched.'
+  icon: mdi:exit-run
+  mode: single
+  sequence:
+  - action: light.turn_off
+    target:
+      entity_id: all
+  - action: cover.close_cover
+    target:
+      entity_id:
+      - cover.floor_1_equipment_utility_window
+      - cover.floor_1_bedroom_2_suite_bed_2_bath_shade_group_1
+      - cover.floor_2_master_suite_master_bath_shade_group_1
+      - cover.floor_2_master_suite_master_bath_floor_2_master_suite_master_bath_shade_group_2
+      - cover.floor_2_bedroom_4_suite_bed_4_bath_shade_group_1
+      - cover.floor_1_bar_shade_group_1
+      - cover.floor_2_master_suite_master_bed_shade_group_1
+      - cover.floor_1_bedroom_2_suite_bed_2_shade_group_1
+      - cover.floor_2_bedroom_4_suite_bed_4_shade_group_1
+      - cover.floor_2_bedroom_5_suite_bed_5_shade_group_1
+      - cover.floor_2_bedroom_5_suite_bed_5_shade_group_2
+      - cover.floor_2_master_suite_closets_floor_2_master_suite_closets_shade_group_1

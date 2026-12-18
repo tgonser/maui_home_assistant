@@ -1,0 +1,781 @@
+- id: '1763664818228'
+  alias: Auto-Close
+  description: Close garage when Tom leaves home WiFi
+  triggers:
+  - entity_id: sensor.toms_iphone_17_pro_max_ssid
+    from: Gonzomatic
+    trigger: state
+  conditions:
+  - condition: state
+    entity_id: input_select.garage_mode
+    state: GPS
+  actions:
+  - delay: 00:02:00
+  - condition: not
+    conditions:
+    - condition: state
+      entity_id: sensor.toms_iphone_17_pro_max_ssid
+      state: Gonzomatic
+  - condition: state
+    entity_id: cover.garage_door_garage_door
+    state: open
+  - target:
+      entity_id: cover.garage_door_garage_door
+    action: cover.close_cover
+  mode: restart
+- id: '1763773801762'
+  alias: Auto-Open (GPS Approach)
+  description: Open garage when Tom enters home zone
+  triggers:
+  - entity_id: person.tom
+    zone: zone.home
+    event: enter
+    trigger: zone
+  conditions:
+  - condition: state
+    entity_id: input_select.garage_mode
+    state: GPS
+  - condition: state
+    entity_id: cover.garage_door_garage_door
+    state: closed
+  - condition: template
+    value_template: "{{ (now() - this.last_triggered).total_seconds() > 600\n   if
+      this.last_triggered else true }}\n"
+  actions:
+  - target:
+      entity_id: cover.garage_door_garage_door
+    action: cover.open_cover
+  mode: single
+- id: '1764658297999'
+  alias: Garage - Open when Gladiator arrives
+  description: ''
+  triggers:
+  - entity_id: binary_sensor.garage_door_gladiator_car_beacon
+    from: 'off'
+    to: 'on'
+    trigger: state
+  conditions:
+  - condition: state
+    entity_id: input_select.garage_auto_mode
+    state: BLE
+  - condition: state
+    entity_id: binary_sensor.garage_door_garage_door_closed
+    state: 'on'
+  - condition: template
+    value_template: "{{ (as_timestamp(now()) - as_timestamp(trigger.from_state.last_changed))
+      > 300\n   if trigger.from_state else true }}\n"
+  actions:
+  - action: cover.open_cover
+    target:
+      entity_id: cover.garage_door_garage_door
+  mode: single
+- id: '1764658330557'
+  alias: Garage - Close when Gladiator leaves
+  description: ''
+  triggers:
+  - entity_id: binary_sensor.garage_door_gladiator_car_beacon
+    to: 'off'
+    for: 00:02:00
+    trigger: state
+  conditions:
+  - condition: state
+    entity_id: input_select.garage_auto_mode
+    state: BLE
+  - condition: state
+    entity_id: binary_sensor.garage_door_garage_door_closed
+    state: 'off'
+  actions:
+  - action: cover.close_cover
+    target:
+      entity_id: cover.garage_door_garage_door
+  mode: single
+- id: '1773286027555'
+  alias: Night Motion - Stairs
+  description: Stair path lights at 20% for 5 min (dim to 5% for the last 2) on upstairs-stairs
+    motion, 10 PM–6 AM (T2, Dec 9 2026; was midnight–7 AM).
+  triggers:
+  - platform: state
+    entity_id: binary_sensor.up_stair_motion_motion
+    to: 'on'
+  conditions:
+  - condition: or
+    conditions:
+    - condition: time
+      after: '22:00:00'
+    - condition: time
+      before: 06:00:00
+    - condition: sun
+      before: sunrise
+  actions:
+  - target:
+      entity_id:
+      - light.stair_helper_lights
+    data:
+      brightness_pct: 20
+    action: light.turn_on
+  - wait_for_trigger:
+    - platform: state
+      entity_id: binary_sensor.up_stair_motion_motion
+      to: 'off'
+      for:
+        minutes: 5
+  - target:
+      entity_id:
+      - light.stair_helper_lights
+    data:
+      brightness_pct: 5
+    action: light.turn_on
+  - wait_for_trigger:
+    - platform: state
+      entity_id: binary_sensor.up_stair_motion_motion
+      to: 'on'
+    timeout:
+      minutes: 2
+    continue_on_timeout: true
+  - choose:
+    - conditions:
+      - condition: template
+        value_template: '{{ wait.trigger is none }}'
+      sequence:
+      - target:
+          entity_id:
+          - light.stair_helper_lights
+        action: light.turn_off
+  mode: restart
+- id: '1773363010744'
+  alias: Night Motion - Sitting
+  description: Night path lights (sitting room, bath hall, master bath) at 20% for
+    5 min on sitting-room motion, during the night-path hours (Wall owner Settings;
+    default 10 PM–6 AM) when the Master night path switch is on.
+  triggers:
+  - platform: state
+    entity_id: binary_sensor.usl_motion_sitting
+    to: 'on'
+  conditions:
+  - condition: state
+    entity_id: input_boolean.maui_night_path_master
+    state: 'on'
+  - condition: or
+    conditions:
+    - condition: time
+      after: input_datetime.maui_night_path_start
+    - condition: time
+      before: input_datetime.maui_night_path_end
+    - condition: sun
+      before: sunrise
+  actions:
+  - target:
+      entity_id:
+      - light.sitting_lights
+    data:
+      brightness_pct: 20
+    action: light.turn_on
+  - wait_for_trigger:
+    - platform: state
+      entity_id: binary_sensor.usl_motion_sitting
+      to: 'off'
+      for:
+        minutes: 5
+  - target:
+      entity_id:
+      - light.sitting_lights
+    data:
+      brightness_pct: 5
+    action: light.turn_on
+  - wait_for_trigger:
+    - platform: state
+      entity_id: binary_sensor.usl_motion_sitting
+      to: 'on'
+    timeout:
+      minutes: 3
+    continue_on_timeout: true
+  - choose:
+    - conditions:
+      - condition: template
+        value_template: '{{ wait.trigger is none }}'
+      sequence:
+      - target:
+          entity_id:
+          - light.sitting_lights
+        action: light.turn_off
+  mode: restart
+- id: '1773372162170'
+  alias: Night Motion - Pub
+  description: Pub path lights on bar motion, 10 PM–6 AM (T2, Dec 9 2026; was midnight–6
+    AM).
+  triggers:
+  - platform: state
+    entity_id: binary_sensor.usl_motion_motion
+    to: 'on'
+  conditions:
+  - condition: or
+    conditions:
+    - condition: time
+      after: '22:00:00'
+    - condition: time
+      before: 06:00:00
+    - condition: sun
+      before: sunrise
+  actions:
+  - target:
+      entity_id: light.pub_path
+    data:
+      brightness_pct: 20
+    action: light.turn_on
+  - wait_for_trigger:
+    - platform: state
+      entity_id: binary_sensor.usl_motion_motion
+      to: 'off'
+      for:
+        minutes: 5
+  - target:
+      entity_id: light.pub_path
+    data:
+      brightness_pct: 5
+    action: light.turn_on
+  - wait_for_trigger:
+    - platform: state
+      entity_id: binary_sensor.usl_motion_motion
+      to: 'on'
+    timeout:
+      minutes: 3
+    continue_on_timeout: true
+  - choose:
+    - conditions:
+      - condition: template
+        value_template: '{{ wait.trigger is none }}'
+      sequence:
+      - target:
+          entity_id: light.pub_path
+        action: light.turn_off
+  mode: restart
+- id: '1773372221269'
+  alias: BBQ Path
+  description: ''
+  use_blueprint:
+    path: night_motion_lights.yaml
+    input:
+      motion_sensor: binary_sensor.usl_motion_motion_3
+      target_light:
+        entity_id: light.bbq_light_path
+      brightness: 35
+      timeout: 10
+      dim_time: 10
+- id: '1773587913064'
+  alias: Fix stale UniFi Protect Integration
+  description: ''
+  triggers:
+  - trigger: time
+    at: 03:00:00
+    weekday:
+    - sat
+    - wed
+    - sun
+  conditions: []
+  actions:
+  - action: homeassistant.reload_config_entry
+    metadata: {}
+    target:
+      device_id: 3bbf1c5fe06f3fbcf1beb9274ac71a03
+    data: {}
+  mode: single
+- id: '1776541604732'
+  alias: Android tv
+  description: ''
+  triggers: []
+  conditions: []
+  actions:
+  - action: media_player.turn_on
+    target:
+      entity_id: media_player.fire_tv_192_168_1_131
+  - delay: 00:00:05
+  - action: androidtv.adb_command
+    target:
+      entity_id: media_player.fire_tv_192_168_1_131
+    data:
+      command: monkey -p com.amazon.firetv.youtube.tv 1
+  mode: single
+- id: '1779032012438'
+  alias: UDM Pro temperature warning
+  description: 'Router temperature '
+  triggers:
+  - entity_id: sensor.makena_beach_dream_machine_pro_makena_beach_dream_machine_pro_cpu_temperature
+    above: 158
+    for:
+      minutes: 5
+    trigger: numeric_state
+  conditions: []
+  actions:
+  - data:
+      title: UDM Pro temperature warning
+      message: Router CPU above 70°C / 158°F for 5 minutes ({{ states('sensor.makena_beach_dream_machine_pro_makena_beach_dream_machine_pro_cpu_temperature')
+        }}°F now). Check its fan and ventilation.
+    action: notify.mobile_app_temp
+  mode: single
+- id: '1781981986844'
+  alias: Maui Solar-Aware Climate
+  description: 'Sets AC targets every 15 min from the solar-tier cooling matrix (Poor/Fair/Good/Strong/Excellent
+    x Owners/Visitors/Vacation x Master/Sitting/Rest input_number helpers) — then
+    enforces a dew-point-based minimum setpoint to prevent condensation. Backs off
+    to 84°F during peak pricing (5–9pm); open-air rooms (Atrium, Bar, Kitchen) are
+    forced OFF during peak in Owners Home / Visitors (doors open), but in Vacation
+    the doors are closed so they follow the rest-group target instead. Dew point floor
+    overrides solar pre-cooling; infiltration events suspend aggressive cooling.
+
+    '
+  triggers:
+  - trigger: time_pattern
+    minutes: /15
+  - trigger: state
+    entity_id: input_select.maui_house_mode
+  - trigger: state
+    entity_id: sensor.maui_solar_tier
+  - trigger: state
+    entity_id: sensor.maui_dew_point_setpoint_floor
+  - trigger: state
+    entity_id: input_boolean.maui_infiltration_active
+  - trigger: homeassistant
+    event: start
+  - trigger: time
+    at: '17:00:00'
+  - trigger: time
+    at: '21:00:00'
+  - trigger: time
+    at: 07:00:00
+  conditions:
+  - condition: template
+    value_template: '{{ not is_state(''input_select.maui_house_mode'', ''Suspend'')
+      }}'
+  actions:
+  - repeat:
+      for_each:
+      - climate.master_bed_2
+      sequence:
+      - condition: template
+        value_template: '{{ repeat.item not in door_paused }}'
+      - choose:
+        - conditions:
+          - condition: template
+            value_template: '{{ not is_state(''timer.maui_hold_'' ~ repeat.item.split(''.'')[1],
+              ''idle'') }}'
+          sequence:
+          - condition: template
+            value_template: "{{ is_state(repeat.item, 'cool')\n   and (state_attr(repeat.item,
+              'temperature') | int(84)) < (dew_floor | int) }}"
+          - action: climate.set_temperature
+            target:
+              entity_id: '{{ repeat.item }}'
+            data:
+              temperature: '{{ dew_floor | int }}'
+            continue_on_error: true
+        default:
+        - if:
+          - condition: template
+            value_template: '{{ states(repeat.item) != ''cool'' }}'
+          then:
+          - action: climate.set_hvac_mode
+            target:
+              entity_id: '{{ repeat.item }}'
+            data:
+              hvac_mode: cool
+            continue_on_error: true
+        - if:
+          - condition: template
+            value_template: "{{ (state_attr(repeat.item, 'temperature') | int)\n   !=
+              (master_target | int) }}"
+          then:
+          - action: climate.set_temperature
+            target:
+              entity_id: '{{ repeat.item }}'
+            data:
+              temperature: '{{ master_target | int }}'
+            continue_on_error: true
+  - repeat:
+      for_each:
+      - climate.sitting
+      sequence:
+      - condition: template
+        value_template: '{{ repeat.item not in door_paused }}'
+      - choose:
+        - conditions:
+          - condition: template
+            value_template: '{{ not is_state(''timer.maui_hold_'' ~ repeat.item.split(''.'')[1],
+              ''idle'') }}'
+          sequence:
+          - condition: template
+            value_template: "{{ is_state(repeat.item, 'cool')\n   and (state_attr(repeat.item,
+              'temperature') | int(84)) < (dew_floor | int) }}"
+          - action: climate.set_temperature
+            target:
+              entity_id: '{{ repeat.item }}'
+            data:
+              temperature: '{{ dew_floor | int }}'
+            continue_on_error: true
+        default:
+        - if:
+          - condition: template
+            value_template: '{{ states(repeat.item) != ''cool'' }}'
+          then:
+          - action: climate.set_hvac_mode
+            target:
+              entity_id: '{{ repeat.item }}'
+            data:
+              hvac_mode: cool
+            continue_on_error: true
+        - if:
+          - condition: template
+            value_template: "{{ (state_attr(repeat.item, 'temperature') | int)\n   !=
+              (sitting_target | int) }}"
+          then:
+          - action: climate.set_temperature
+            target:
+              entity_id: '{{ repeat.item }}'
+            data:
+              temperature: '{{ sitting_target | int }}'
+            continue_on_error: true
+  - repeat:
+      for_each:
+      - climate.boardroom
+      - climate.beach_room
+      - climate.bar
+      - climate.upper_mauka
+      sequence:
+      - condition: template
+        value_template: '{{ repeat.item not in door_paused }}'
+      - choose:
+        - conditions:
+          - condition: template
+            value_template: '{{ not is_state(''timer.maui_hold_'' ~ repeat.item.split(''.'')[1],
+              ''idle'') }}'
+          sequence:
+          - condition: template
+            value_template: "{{ is_state(repeat.item, 'cool')\n   and (state_attr(repeat.item,
+              'temperature') | int(84)) < (dew_floor | int) }}"
+          - action: climate.set_temperature
+            target:
+              entity_id: '{{ repeat.item }}'
+            data:
+              temperature: '{{ dew_floor | int }}'
+            continue_on_error: true
+        default:
+        - if:
+          - condition: template
+            value_template: '{{ states(repeat.item) != ''cool'' }}'
+          then:
+          - action: climate.set_hvac_mode
+            target:
+              entity_id: '{{ repeat.item }}'
+            data:
+              hvac_mode: cool
+            continue_on_error: true
+        - if:
+          - condition: template
+            value_template: "{{ (state_attr(repeat.item, 'temperature') | int)\n   !=
+              (rest_target | int) }}"
+          then:
+          - action: climate.set_temperature
+            target:
+              entity_id: '{{ repeat.item }}'
+            data:
+              temperature: '{{ rest_target | int }}'
+            continue_on_error: true
+  - if:
+    - condition: template
+      value_template: '{{ mode_key == ''vacation'' }}'
+    then:
+    - repeat:
+        for_each:
+        - climate.atrium
+        - climate.maui_bar
+        - climate.kitchen
+        sequence:
+        - condition: template
+          value_template: '{{ repeat.item not in door_paused }}'
+        - if:
+          - condition: template
+            value_template: '{{ states(repeat.item) != ''cool'' }}'
+          then:
+          - action: climate.set_hvac_mode
+            target:
+              entity_id: '{{ repeat.item }}'
+            data:
+              hvac_mode: cool
+            continue_on_error: true
+        - if:
+          - condition: template
+            value_template: "{{ (state_attr(repeat.item, 'temperature') | int)\n   !=
+              (rest_target | int) }}"
+          then:
+          - action: climate.set_temperature
+            target:
+              entity_id: '{{ repeat.item }}'
+            data:
+              temperature: '{{ rest_target | int }}'
+            continue_on_error: true
+  - if:
+    - condition: template
+      value_template: '{{ peak and mode_key != ''vacation'' }}'
+    then:
+    - repeat:
+        for_each:
+        - climate.atrium
+        - climate.maui_bar
+        - climate.kitchen
+        sequence:
+        - condition: template
+          value_template: '{{ states(repeat.item) != ''off'' }}'
+        - action: climate.turn_off
+          target:
+            entity_id: '{{ repeat.item }}'
+          continue_on_error: true
+  variables:
+    door_paused: '{{ state_attr(''sensor.maui_door_paused_climates'', ''climates'')
+      or [] }}'
+    mode_key: '{{ ''owners'' if is_state(''input_select.maui_house_mode'', ''Owners
+      Home'') else (''visitors'' if is_state(''input_select.maui_house_mode'', ''Visitors'')
+      else ''vacation'') }}'
+    tier_sensor: '{{ states(''sensor.maui_solar_tier'') | lower | trim }}'
+    tier_from_kw: '{% set s = states(''sensor.maui_solar_smoothed'') | float(states(''sensor.total_solar'')
+      | float(0)) %}{% if s <= 5 %}poor{% elif s <= 10 %}fair{% elif s <= 15 %}good{%
+      elif s <= 20 %}strong{% else %}excellent{% endif %}'
+    tier_solar: '{{ tier_sensor if tier_sensor in [''poor'',''fair'',''good'',''strong'',''excellent'']
+      else tier_from_kw }}'
+    night: '{{ now().hour >= 21 or now().hour < 7 }}'
+    battery_first: '{{ is_state(''input_boolean.maui_s2_topup_enabled'',''on'') and
+      now().strftime(''%H:%M'') >= ''09:00'' and now().strftime(''%H:%M'') < ''15:30''
+      and (states(''sensor.4680_system_2_percentage_charged'') | float(100)) < 50
+      }}'
+    tier: '{{ ''night'' if (night and mode_key != ''vacation'') else (''fair'' if
+      (battery_first and tier_solar in [''good'',''strong'',''excellent'']) else tier_solar)
+      }}'
+    peak: '{{ 17 <= now().hour < 21 }}'
+    openair_rooms:
+    - climate.atrium
+    - climate.maui_bar
+    - climate.bar
+    - climate.kitchen
+    dew_floor: '{{ states(''sensor.maui_dew_point_setpoint_floor'') | int(78) }}'
+    infiltration: '{{ is_state(''input_boolean.maui_infiltration_active'', ''on'')
+      }}'
+    master_base: '{{ states(''input_number.maui_ct_'' ~ mode_key ~ ''_'' ~ tier ~
+      ''_master'') | int(84) }}'
+    sitting_base: '{{ states(''input_number.maui_ct_'' ~ mode_key ~ ''_'' ~ tier ~
+      ''_sitting'') | int(84) }}'
+    rest_base: '{{ states(''input_number.maui_ct_'' ~ mode_key ~ ''_'' ~ tier ~ ''_rest'')
+      | int(84) }}'
+    master_target: '{% set t = 84 if peak else master_base | int %} {% set t = [t,
+      dew_floor] | max %} {% if infiltration %}{% set t = t + 2 %}{% endif %} {{ [t,
+      84] | min }}'
+    sitting_target: '{% set t = 84 if peak else sitting_base | int %} {% set t = [t,
+      dew_floor] | max %} {% if infiltration %}{% set t = t + 2 %}{% endif %} {{ [t,
+      84] | min }}'
+    rest_target: '{% set t = 84 if peak else rest_base | int %} {% set t = [t, dew_floor]
+      | max %} {% if infiltration %}{% set t = t + 2 %}{% endif %} {{ [t, 84] | min
+      }}'
+  mode: single
+- id: '1781988575222'
+  alias: Maui Auto Presence
+  description: 'Switches to Owners Home when indoor motion is detected while T2''s
+    phone is home. Goes to Vacation only when the phone is away and the house has
+    been quiet for an hour — never just because everyone is asleep (Dec 9 2026). Never
+    touches Visitors or Suspend.
+
+    '
+  triggers:
+  - trigger: time_pattern
+    minutes: 0
+  - trigger: state
+    entity_id:
+    - binary_sensor.up_stair_motion_motion
+    - binary_sensor.usl_motion_sitting
+    - binary_sensor.usl_motion_motion
+    - binary_sensor.makena_alarm_zone_2
+    - binary_sensor.makena_alarm_zone_5
+    - binary_sensor.usl_beach_motion
+    - binary_sensor.usl_molokini_motion
+    - binary_sensor.usl_motion_mauka_motion
+    to: 'on'
+  - trigger: state
+    entity_id: device_tracker.temp
+    from: home
+    for:
+      minutes: 30
+  conditions:
+  - condition: template
+    value_template: "{{ not is_state('input_select.maui_house_mode', 'Visitors') and\n
+      \  not is_state('input_select.maui_house_mode', 'Suspend') }}"
+  actions:
+  - if:
+    - condition: template
+      value_template: '{{ has_recent_motion }}'
+    - condition: state
+      entity_id: device_tracker.temp
+      state: home
+    then:
+    - condition: not
+      conditions:
+      - condition: state
+        entity_id: input_select.maui_house_mode
+        state: Owners Home
+    - action: input_select.select_option
+      target:
+        entity_id: input_select.maui_house_mode
+      data:
+        option: Owners Home
+    - action: persistent_notification.create
+      data:
+        title: Maui Presence Detected
+        message: Motion detected indoors — switching to Owners Home and adjusting
+          AC.
+        notification_id: maui_presence
+    - action: notify.mobile_app_temp
+      data:
+        title: "\U0001F3E0 Maui Presence Detected"
+        message: Motion detected indoors — switching to Owners Home and adjusting
+          AC.
+    else:
+    - condition: not
+      conditions:
+      - condition: state
+        entity_id: device_tracker.temp
+        state: home
+    - condition: template
+      value_template: '{{ not has_recent_motion }}'
+    - condition: state
+      entity_id: input_select.maui_house_mode
+      state: Owners Home
+    - action: input_select.select_option
+      target:
+        entity_id: input_select.maui_house_mode
+      data:
+        option: Vacation
+  variables:
+    has_recent_motion: "{% set cutoff = now().timestamp() - 3600 %} {% set ns = namespace(found=false)
+      %} {% for s in states.binary_sensor %}\n  {% if s.entity_id in [\n      'binary_sensor.up_stair_motion_motion',\n
+      \     'binary_sensor.usl_motion_sitting',\n      'binary_sensor.usl_motion_motion',\n
+      \     'binary_sensor.makena_alarm_zone_2',\n      'binary_sensor.makena_alarm_zone_5',\n
+      \     'binary_sensor.usl_beach_motion',\n      'binary_sensor.usl_molokini_motion',\n
+      \     'binary_sensor.usl_motion_mauka_motion'\n    ] and as_timestamp(s.last_changed)
+      > cutoff %}\n    {% set ns.found = true %}\n  {% endif %}\n{% endfor %} {{ ns.found
+      }}"
+  mode: single
+- id: maui_manual_setpoint_hold
+  alias: Maui Manual Setpoint Hold
+  description: 'Starts an 8-hour per-room hold when someone manually changes a thermostat,
+    so the solar-tier matrix automation doesn''t fight them. Owners Home / Visitors
+    modes only.
+
+    '
+  triggers:
+  - trigger: state
+    entity_id:
+    - climate.master_bed_2
+    - climate.sitting
+    - climate.boardroom
+    - climate.beach_room
+    - climate.upper_mauka
+  conditions:
+  - condition: template
+    value_template: "{{ trigger.from_state is not none and trigger.to_state is not
+      none\n   and (trigger.to_state.state != trigger.from_state.state\n        or
+      trigger.to_state.attributes.get('temperature')\n           != trigger.from_state.attributes.get('temperature'))
+      }}"
+  - condition: template
+    value_template: '{{ trigger.to_state.context.parent_id is none }}'
+  - condition: template
+    value_template: "{{ is_state('input_select.maui_house_mode', 'Owners Home')\n
+      \  or is_state('input_select.maui_house_mode', 'Visitors') }}"
+  actions:
+  - action: timer.start
+    target:
+      entity_id: timer.maui_hold_{{ trigger.entity_id.split('.')[1] }}
+    data:
+      duration: 08:00:00
+    continue_on_error: true
+  mode: parallel
+  max: 10
+- id: maui_manual_setpoint_hold
+  alias: Maui Manual Setpoint Hold
+  description: 'Starts an 8-hour per-room hold when someone manually changes a thermostat,
+    so the solar-tier matrix automation doesn''t fight them. Owners Home / Visitors
+    modes only.
+
+    '
+  triggers:
+  - trigger: state
+    entity_id:
+    - climate.master_bed_2
+    - climate.sitting
+    - climate.boardroom
+    - climate.beach_room
+    - climate.upper_mauka
+  conditions:
+  - condition: template
+    value_template: "{{ trigger.from_state is not none and trigger.to_state is not
+      none\n   and (trigger.to_state.state != trigger.from_state.state\n        or
+      trigger.to_state.attributes.get('temperature')\n           != trigger.from_state.attributes.get('temperature'))
+      }}"
+  - condition: template
+    value_template: '{{ trigger.to_state.context.parent_id is none }}'
+  - condition: template
+    value_template: "{{ is_state('input_select.maui_house_mode', 'Owners Home')\n
+      \  or is_state('input_select.maui_house_mode', 'Visitors') }}"
+  actions:
+  - action: timer.start
+    target:
+      entity_id: timer.maui_hold_{{ trigger.entity_id.split('.')[1] }}
+    data:
+      duration: 08:00:00
+    continue_on_error: true
+  mode: parallel
+  max: 10
+- id: '1784393891358'
+  alias: Maui Manual Setpoint Hold
+  description: 'Starts a per-room hold when someone manually changes a thermostat,
+    so the solar-tier matrix automation doesn''t fight them. 8 hours in Owners Home
+    / Visitors, 2 hours in Vacation.
+
+    '
+  triggers:
+  - trigger: state
+    entity_id:
+    - climate.master_bed_2
+    - climate.sitting
+    - climate.boardroom
+    - climate.beach_room
+    - climate.upper_mauka
+    - climate.maui_bar
+  conditions:
+  - condition: template
+    value_template: "{{ trigger.from_state is not none and trigger.to_state is not
+      none\n   and (trigger.to_state.state != trigger.from_state.state\n        or
+      trigger.to_state.attributes.get('temperature')\n           != trigger.from_state.attributes.get('temperature'))
+      }}"
+  - condition: template
+    value_template: '{{ trigger.to_state.context.parent_id is none }}'
+  - condition: template
+    value_template: "{{ is_state('input_select.maui_house_mode', 'Owners Home')\n
+      \  or is_state('input_select.maui_house_mode', 'Visitors')\n   or is_state('input_select.maui_house_mode',
+      'Vacation') }}"
+  - condition: template
+    value_template: "{# Ignore Honeywell cloud echo: right after an automation writes
+      THIS thermostat, TCC can briefly report the OLD value. An echo can only follow
+      an automation write to this same entity (from_state carries the automation's
+      parent context), so other rooms and later changes still count as a person.\n
+      \  Turning a unit OFF is never an echo (the solar automation never turns these
+      rooms off), so it always starts a hold. Changed Dec 14 2026: the old rule ignored
+      ANY change within 4 min of the solar run (every 15 min), which dropped manual
+      offs at 1:48 and 2:46 PM. #}\n{% if trigger.to_state.state == 'off' %}true\n{%
+      else %}\n{% set f = trigger.from_state %}\n{% set hm = states.input_select.maui_house_mode.last_changed
+      %}\n{% set echo = f.context.parent_id is not none and (now() - f.last_updated).total_seconds()
+      < 240 %}\n{{ not echo and (now() - hm).total_seconds() > 240 }}\n{% endif %}"
+  actions:
+  - action: timer.start
+    target:
+      entity_id: timer.maui_hold_{{ trigger.entity_id.split('.')[1] }}
+    data:
+      duration: "{{ '02:00:00' if is_state('input_select.maui_house_mode', 'Vacation')\n
+        \  else '08:00:00' }}"
+    continue_on_error: true
+  mode: parallel
+  max: 10
