@@ -1,0 +1,43 @@
+esphome:
+  name: solar-hw-temps
+  friendly_name: Solar hot water temps
+
+esp32:
+  board: esp32-c3-devkitm-1
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+  encryption:
+    key: "REDACTED"  # value kept only on the HA box
+
+ota:
+  - platform: esphome
+    password: "REDACTED"  # value kept only on the HA box
+
+wifi:
+  ssid:"REDACTED"  # value kept only on the HA box
+  password:"REDACTED"  # value kept only on the HA box
+  ap:
+    ssid: "REDACTED"  # value kept only on the HA box
+    password: "REDACTED"  # value kept only on the HA box
+
+captive_portal:
+
+# Lets web.esphome.io set the Wi-Fi over USB
+improv_serial:
+
+# DS18B20 probe on the XIAO's D2 pin (GPIO4), 4.7k pull-up to 3V3
+one_wire:
+  - platform: gpio
+    pin: GPIO4
+
+sensor:
+  - platform: dallas_temp
+    name: "Solar return pipe"
+    update_interval: 30s
+  - platform: wifi_signal
+    name: "WiFi signal"
+    update_interval: 120s

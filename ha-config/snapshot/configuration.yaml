@@ -1,0 +1,46 @@
+
+# Loads default set of integrations. Do not remove.
+default_config:
+
+homeassistant:
+  packages: !include_dir_named packages
+
+# Load frontend themes from the themes folder
+frontend:
+  themes: !include_dir_merge_named themes
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml
+panel_custom:
+  - name: developer-tools
+    sidebar_title: Tools
+    sidebar_icon: mdi:application-cog-outline
+    js_url: /api/hassio/app/entrypoint.js
+    url_path: developer-tools
+    embed_iframe: true
+    
+template:
+  - binary_sensor:
+      - name: "Maui Someone Home"
+        unique_id: maui_someone_home
+        device_class: occupancy
+        state: >
+          {{ is_state('binary_sensor.usl_motion_motion', 'on')
+             or is_state('binary_sensor.usl_motion_sitting', 'on')
+             or is_state('binary_sensor.usl_motion_motion_3', 'on')
+             or is_state('binary_sensor.up_stair_motion_motion', 'on')
+             or is_state('binary_sensor.makena_alarm_zone_2', 'on')
+             or is_state('binary_sensor.makena_alarm_zone_5', 'on') }}
+        delay_off:
+          minutes: 30
+          
+sensor:
+  - platform: statistics
+    name: "Solar 15min Avg"
+    entity_id: sensor.total_solar
+    state_characteristic: mean
+    max_age:
+      minutes: 15          
+          
+          

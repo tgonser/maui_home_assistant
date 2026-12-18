@@ -1,0 +1,549 @@
+- id: '1782669262432'
+  name: Entertain Evening
+  entities:
+    light.floor_1_entry_artwork:
+      supported_color_modes:
+      - brightness
+      color_mode: brightness
+      brightness: 96
+      device_id: '5295'
+      zone_id: '5295'
+      friendly_name: Floor 1 Entry Artwork
+      supported_features: 32
+      state: 'on'
+    light.floor_1_entry_gable_lights:
+      supported_color_modes:
+      - brightness
+      color_mode: brightness
+      brightness: 114
+      device_id: '5305'
+      zone_id: '5305'
+      friendly_name: Floor 1 Entry Gable Lights
+      supported_features: 32
+      state: 'on'
+    light.floor_1_great_room_kitchen_backsplash:
+      supported_color_modes:
+      - brightness
+      color_mode: brightness
+      brightness: 150
+      device_id: '9026'
+      zone_id: '9026'
+      friendly_name: Floor 1 Great Room Kitchen Lower Countertop
+      supported_features: 32
+      state: 'on'
+    light.floor_1_great_room_kitchen_toe_kick:
+      supported_color_modes:
+      - brightness
+      color_mode: brightness
+      brightness: 142
+      device_id: '5343'
+      zone_id: '5343'
+      friendly_name: Floor 1 Great Room Kitchen Toe Kick
+      supported_features: 32
+      state: 'on'
+    light.floor_1_great_room_kitchen_upper_countertop:
+      supported_color_modes:
+      - brightness
+      color_mode: brightness
+      brightness: 142
+      device_id: '8994'
+      zone_id: '8994'
+      friendly_name: Floor 1 Great Room Kitchen Backsplash
+      supported_features: 32
+      state: 'on'
+    light.floor_1_great_room_atrium_chandelier:
+      supported_color_modes:
+      - brightness
+      color_mode: brightness
+      brightness: 114
+      device_id: '5380'
+      zone_id: '5380'
+      friendly_name: Floor 1 Great Room Atrium Chandelier
+      supported_features: 32
+      state: 'on'
+    light.floor_1_great_room_atrium_linear_lighting:
+      supported_color_modes:
+      - brightness
+      color_mode: brightness
+      brightness: 119
+      device_id: '5370'
+      zone_id: '5370'
+      friendly_name: Floor 1 Great Room Atrium Linear Lighting
+      supported_features: 32
+      state: 'on'
+    light.floor_1_pantry_downlights:
+      supported_color_modes:
+      - brightness
+      color_mode: brightness
+      brightness: 112
+      device_id: '1817'
+      zone_id: '1817'
+      friendly_name: Floor 1 Pantry Downlights
+      supported_features: 32
+      state: 'on'
+    light.floor_1_pantry_toe_kick:
+      supported_color_modes:
+      - brightness
+      color_mode: brightness
+      brightness: 147
+      device_id: '5333'
+      zone_id: '5333'
+      friendly_name: Floor 1 Pantry Toe Kick
+      supported_features: 32
+      state: 'on'
+    light.floor_1_mudroom_downlights:
+      supported_color_modes:
+      - brightness
+      color_mode: brightness
+      brightness: 114
+      device_id: '1914'
+      zone_id: '1914'
+      friendly_name: Floor 1 Mudroom Downlights
+      supported_features: 32
+      state: 'on'
+    light.floor_1_mudroom_linear_lighting:
+      supported_color_modes:
+      - brightness
+      color_mode: brightness
+      brightness: 153
+      device_id: '1923'
+      zone_id: '1923'
+      friendly_name: Floor 1 Mudroom Linear Lighting
+      supported_features: 32
+      state: 'on'
+    light.floor_1_bar_bar_artwork:
+      supported_color_modes:
+      - brightness
+      color_mode: brightness
+      brightness: 86
+      device_id: '1836'
+      zone_id: '1836'
+      friendly_name: Floor 1 Bar Bar Artwork
+      supported_features: 32
+      state: 'on'
+    light.floor_1_bar_pendants:
+      supported_color_modes:
+      - brightness
+      color_mode: brightness
+      brightness: 137
+      device_id: '5389'
+      zone_id: '5389'
+      friendly_name: Floor 1 Bar Pendants
+      supported_features: 32
+      state: 'on'
+    light.floor_1_powder_room_vanity:
+      supported_color_modes:
+      - brightness
+      color_mode: brightness
+      brightness: 89
+      device_id: '5409'
+      zone_id: '5409'
+      friendly_name: Floor 1 Powder Room Vanity
+      supported_features: 32
+      state: 'on'
+    light.floor_1_exterior_great_room_lanai_cove:
+      supported_color_modes:
+      - brightness
+      color_mode: brightness
+      brightness: 188
+      device_id: '1876'
+      zone_id: '1876'
+      friendly_name: Floor 1 Exterior Great Room Lanai Cove
+      supported_features: 32
+      state: 'on'
+    switch.floor_1_exterior_zone_12:
+      device_id: '11442'
+      zone_id: '11442'
+      friendly_name: Floor 1 Exterior Color Niche Left
+      state: 'on'
+    switch.floor_1_exterior_color_niche_right:
+      device_id: '11362'
+      zone_id: '11362'
+      friendly_name: Floor 1 Exterior Color Niche Right
+      state: 'on'
+    light.floor_2_stairs_pendants:
+      supported_color_modes:
+      - brightness
+      color_mode: brightness
+      brightness: 140
+      device_id: '5552'
+      zone_id: '5552'
+      friendly_name: Floor 2 Stairs Pendants
+      supported_features: 32
+      state: 'on'
+    light.floor_2_stairs_art_light:
+      supported_color_modes:
+      - brightness
+      color_mode: brightness
+      brightness: 255
+      device_id: '2088'
+      zone_id: '2088'
+      friendly_name: Floor 2 Stairs Art Light
+      supported_features: 32
+      state: 'on'
+    light.floor_2_exterior_sitting_lanai_sconces_mstr_bath_sconces:
+      supported_color_modes:
+      - brightness
+      color_mode: brightness
+      brightness: 132
+      device_id: '2675'
+      zone_id: '2675'
+      friendly_name: Floor 2 Exterior Sitting Lanai Sconces
+      supported_features: 32
+      state: 'on'
+    light.floor_2_exterior_bed_4_lanai_sconces:
+      supported_color_modes:
+      - brightness
+      color_mode: brightness
+      brightness: 117
+      device_id: '2405'
+      zone_id: '2405'
+      friendly_name: Floor 2 Exterior Bed 4 Lanai Sconces
+      supported_features: 32
+      state: 'on'
+    light.floor_2_exterior_bed_5_lanai_sconces:
+      supported_color_modes:
+      - brightness
+      color_mode: brightness
+      brightness: 127
+      device_id: '2414'
+      zone_id: '2414'
+      friendly_name: Floor 2 Exterior Bed 5 Lanai Sconces
+      supported_features: 32
+      state: 'on'
+    light.floor_2_exterior_master_bath_lanai_sconces:
+      supported_color_modes:
+      - brightness
+      color_mode: brightness
+      brightness: 140
+      device_id: '2684'
+      zone_id: '2684'
+      friendly_name: Floor 2 Exterior Master Bath Lanai Sconces
+      supported_features: 32
+      state: 'on'
+  metadata: {}
+  icon: mdi:string-lights
+- id: wall_sunset
+  name: Sunset
+  entities:
+    light.floor_1_entry_bamboo:
+      state: 'on'
+    light.floor_1_entry_downlights:
+      state: 'off'
+    light.floor_1_entry_chandelier:
+      state: 'on'
+      brightness: 102
+    light.floor_1_entry_artwork:
+      state: 'on'
+      brightness: 76
+    light.floor_1_entry_floor_1_entry_lower_efilm:
+      state: 'on'
+      brightness: 255
+    light.floor_1_entry_floor_1_entry_front_dr_efilm:
+      state: 'on'
+      brightness: 255
+    light.floor_1_elevator_hall_elevator_hall_downlights:
+      state: 'off'
+    light.floor_1_equipment_utility_downlights:
+      state: 'off'
+    light.floor_1_equipment_utility_floor_1_equipment_utility_maui_island_lts:
+      state: 'off'
+    light.floor_1_entry_gable_lights:
+      state: 'off'
+    light.floor_1_great_room_kitchen_downlights:
+      state: 'off'
+    light.floor_1_great_room_kitchen_island_pendants:
+      state: 'on'
+      brightness: 147
+    light.floor_1_great_room_kitchen_toe_kick:
+      state: 'on'
+      brightness: 102
+    light.floor_1_great_room_kitchen_lower_countertop:
+      state: 'off'
+    light.floor_1_great_room_kitchen_upper_countertop:
+      state: 'on'
+      brightness: 102
+    light.floor_1_great_room_kitchen_backsplash:
+      state: 'off'
+    light.floor_1_great_room_kitchen_counter_sides:
+      state: 'off'
+    light.floor_1_mudroom_downlights:
+      state: 'off'
+    light.floor_1_mudroom_linear_lighting:
+      state: 'off'
+    light.floor_1_powder_room_downlights:
+      state: 'off'
+    light.floor_1_powder_room_linear_lighting:
+      state: 'off'
+    light.floor_1_powder_room_vanity:
+      state: 'off'
+    light.floor_1_powder_room_toe_kick:
+      state: 'off'
+    light.floor_1_exterior_great_room_lanai_cove:
+      state: 'on'
+      brightness: 102
+    light.floor_1_exterior_great_rm_lanai_downlights:
+      state: 'off'
+    light.floor_1_exterior_bed_3_ext_sconces:
+      state: 'off'
+    light.floor_2_exterior_bed_4_lanai_sconces:
+      state: 'off'
+    light.floor_2_exterior_bed_5_lanai_sconces:
+      state: 'off'
+    light.floor_1_exterior_bbq_downlights_mstr_lanai_downlights:
+      state: 'on'
+      brightness: 102
+    light.floor_1_bedroom_2_suite_bed_2_bath_downlights_wc:
+      state: 'off'
+    light.floor_1_bedroom_2_suite_bed_2_bath_vanity:
+      state: 'off'
+    light.floor_1_bedroom_2_suite_bed_2_bath_bathtub_downlights:
+      state: 'off'
+    light.floor_1_bedroom_3_suite_bed_3_bath_vanity_linear:
+      state: 'off'
+    light.floor_1_exterior_bed_2_ext_sconces:
+      state: 'off'
+    light.floor_1_bedroom_2_suite_bed_2_bed_linear2:
+      state: 'off'
+    light.floor_1_bedroom_2_suite_bed_2_bath_linear_lighting:
+      state: 'off'
+    light.floor_1_bedroom_3_suite_bed_3_bath_downlights:
+      state: 'off'
+    light.floor_1_bedroom_3_suite_bed_3_bath_vanity_sconces:
+      state: 'off'
+    light.floor_2_master_suite_master_bath_downlights_wc:
+      state: 'off'
+    light.floor_2_master_suite_master_bath_linear_lighting_shower_wc:
+      state: 'off'
+    light.floor_2_master_suite_master_bath_master_bath_vanity:
+      state: 'off'
+    light.floor_2_master_suite_master_bath_shower_downlight:
+      state: 'off'
+    light.floor_2_stairs_downlights:
+      state: 'off'
+    light.floor_2_stairs_art_light:
+      state: 'on'
+      brightness: 232
+    light.floor_2_stairs_pendants:
+      state: 'on'
+      brightness: 102
+    light.floor_1_bedroom_2_suite_bed_2_hall_downlight1:
+      state: 'off'
+    light.floor_2_upstairs_hall_downlights:
+      state: 'off'
+    light.floor_2_upstairs_hall_floor_2_upstairs_hall_upper_efilm:
+      state: 'on'
+      brightness: 255
+    light.floor_2_bedroom_4_suite_bed_4_bath_downlights:
+      state: 'off'
+    light.floor_2_bedroom_4_suite_bed_4_bath_vanity_sconces:
+      state: 'off'
+    light.floor_2_bedroom_4_suite_bed_4_bath_toe_kicks:
+      state: 'off'
+    light.floor_2_bedroom_5_suite_bed_5_bath_downlights:
+      state: 'off'
+    light.floor_2_bedroom_5_suite_bed_5_bath_vanity:
+      state: 'off'
+    light.floor_2_bedroom_5_suite_bed_5_bath_toe_kick:
+      state: 'off'
+    light.floor_1_bar_downlights:
+      state: 'off'
+    light.floor_1_bar_bar_artwork:
+      state: 'off'
+    light.floor_1_bar_bar_hall_downlights_1:
+      state: 'off'
+    light.floor_1_bar_linear_lighting:
+      state: 'off'
+    light.floor_1_bar_pendants:
+      state: 'off'
+    light.floor_1_bar_bar_hall_downlights_2:
+      state: 'off'
+    light.floor_1_bar_linear_lighting_2:
+      state: 'off'
+    light.floor_1_bar_bar_cove:
+      state: 'off'
+    light.floor_2_master_suite_master_bed_downlights:
+      state: 'off'
+    light.floor_2_master_suite_master_bed_artwork:
+      state: 'off'
+    light.floor_2_master_suite_master_bed_linear_lighting:
+      state: 'off'
+    light.floor_1_bedroom_2_suite_bed_2_bed_downlights:
+      state: 'off'
+    light.floor_1_bedroom_2_suite_bed_2_closet_downlight:
+      state: 'off'
+    light.floor_1_bedroom_2_suite_bed_2_closet_linear:
+      state: 'off'
+    light.floor_1_bedroom_2_suite_bed_2_cove:
+      state: 'off'
+    light.floor_1_bedroom_2_suite_bed_2_hall_downlights:
+      state: 'off'
+    light.floor_1_bedroom_3_suite_bed_3_bed_downlights:
+      state: 'off'
+    light.floor_1_bedroom_3_suite_bed_3_closet_linear2:
+      state: 'off'
+    light.floor_1_bedroom_3_suite_bed_3_closet_door:
+      state: 'off'
+    light.floor_1_bedroom_3_suite_bed_3_entry_downlight:
+      state: 'off'
+    light.floor_1_bedroom_3_suite_bed_3_closet_linear:
+      state: 'off'
+    light.floor_1_bedroom_3_suite_bed_3_cove:
+      state: 'off'
+    light.floor_2_bedroom_4_suite_bed_4_bed_downlights:
+      state: 'off'
+    light.floor_2_bedroom_4_suite_bed_4_closet_linear:
+      state: 'off'
+    light.floor_2_bedroom_4_suite_bed_4_hall_downlights:
+      state: 'off'
+    light.floor_2_bedroom_4_suite_bed_4_bed_linear_lighting:
+      state: 'off'
+    light.floor_2_bedroom_4_suite_bed_4_closet_downlight:
+      state: 'off'
+    light.floor_2_bedroom_5_suite_bed_5_bed_downlights:
+      state: 'off'
+    light.floor_2_bedroom_5_suite_bed_5_closet_light:
+      state: 'off'
+    light.floor_2_bedroom_5_suite_bed_5_closet_linear:
+      state: 'off'
+    light.floor_2_bedroom_5_suite_bed_5_bed_linear_lighting:
+      state: 'off'
+    light.floor_2_exterior_master_bed_lanai_sconces:
+      state: 'on'
+      brightness: 102
+    light.floor_2_exterior_sitting_lanai_downlights:
+      state: 'off'
+    light.floor_2_exterior_sitting_lanai_sconces_mstr_bath_sconces:
+      state: 'on'
+      brightness: 102
+    light.floor_2_exterior_master_bath_lanai_sconces:
+      state: 'on'
+      brightness: 102
+    light.floor_2_exterior_master_bed_lanai_linear:
+      state: 'off'
+    light.floor_1_lp2_unknown_loads_2_6_2:
+      state: 'off'
+    light.floor_1_pantry_downlights:
+      state: 'off'
+    light.floor_1_pantry_toe_kick:
+      state: 'on'
+      brightness: 102
+    light.floor_1_great_room_atrium_downlights:
+      state: 'off'
+    light.floor_1_great_room_atrium_linear_lighting:
+      state: 'on'
+      brightness: 102
+    light.floor_1_great_room_atrium_chandelier:
+      state: 'on'
+      brightness: 53
+    light.floor_1_great_room_atrium_tv_palm_lights:
+      state: 'on'
+      brightness: 102
+    light.floor_2_master_suite_sitting_room_downlights_wall_wash:
+      state: 'off'
+    light.floor_2_master_suite_sitting_room_bath_hall_downlights:
+      state: 'off'
+    light.floor_2_master_suite_sitting_room_linear_lighting:
+      state: 'off'
+    light.floor_2_master_suite_sitting_room_art_cans:
+      state: 'off'
+    light.floor_2_master_suite_closets_right_closet_downlights:
+      state: 'off'
+    light.floor_2_master_suite_closets_left_closet_linears:
+      state: 'off'
+    light.floor_2_master_suite_closets_left_closet_downlights:
+      state: 'off'
+    light.floor_2_master_suite_closets_right_closet_linears:
+      state: 'off'
+    cover.floor_1_equipment_utility_window:
+      state: open
+      current_position: 100
+    cover.floor_1_bedroom_2_suite_bed_2_bath_shade_group_1:
+      state: closed
+      current_position: 0
+    cover.floor_2_master_suite_master_bath_shade_group_1:
+      state: open
+      current_position: 100
+    cover.floor_2_master_suite_master_bath_floor_2_master_suite_master_bath_shade_group_2:
+      state: open
+      current_position: 100
+    cover.floor_2_bedroom_4_suite_bed_4_bath_shade_group_1:
+      state: closed
+      current_position: 0
+    cover.floor_1_bar_shade_group_1:
+      state: open
+      current_position: 100
+    cover.floor_2_master_suite_master_bed_shade_group_1:
+      state: open
+      current_position: 100
+    cover.floor_1_bedroom_2_suite_bed_2_shade_group_1:
+      state: closed
+      current_position: 0
+    cover.floor_2_bedroom_4_suite_bed_4_shade_group_1:
+      state: closed
+      current_position: 0
+    cover.floor_2_bedroom_5_suite_bed_5_shade_group_1:
+      state: closed
+      current_position: 0
+    cover.floor_2_bedroom_5_suite_bed_5_shade_group_2:
+      state: closed
+      current_position: 0
+    cover.floor_2_master_suite_closets_floor_2_master_suite_closets_shade_group_1:
+      state: open
+      current_position: 100
+  icon: mdi:palette
+- id: wall_chefs_arrive
+  name: Chefs arrive
+  entities:
+    light.floor_1_entry_downlights:
+      state: 'on'
+      brightness: 158
+    light.floor_1_great_room_kitchen_downlights:
+      state: 'on'
+      brightness: 158
+    light.floor_1_great_room_kitchen_island_pendants:
+      state: 'on'
+      brightness: 132
+    light.floor_1_great_room_kitchen_toe_kick:
+      state: 'on'
+      brightness: 147
+    light.floor_1_great_room_kitchen_upper_countertop:
+      state: 'on'
+      brightness: 158
+    light.floor_1_mudroom_downlights:
+      state: 'on'
+      brightness: 130
+    light.floor_1_powder_room_vanity:
+      state: 'on'
+      brightness: 158
+    light.floor_1_exterior_great_room_lanai_cove:
+      state: 'on'
+      brightness: 142
+    light.floor_1_exterior_bbq_downlights_mstr_lanai_downlights:
+      state: 'on'
+      brightness: 137
+    light.floor_2_stairs_pendants:
+      state: 'on'
+      brightness: 150
+    light.floor_1_bar_downlights:
+      state: 'on'
+      brightness: 142
+    light.floor_1_bar_bar_hall_downlights_1:
+      state: 'on'
+      brightness: 145
+    light.floor_1_bar_pendants:
+      state: 'on'
+      brightness: 155
+    light.floor_1_bar_bar_hall_downlights_2:
+      state: 'on'
+      brightness: 102
+    light.floor_1_pantry_downlights:
+      state: 'on'
+      brightness: 142
+    light.floor_1_pantry_toe_kick:
+      state: 'on'
+      brightness: 130
+    light.floor_1_great_room_atrium_linear_lighting:
+      state: 'on'
+      brightness: 158
+  icon: mdi:palette

@@ -1,0 +1,135 @@
+esphome:
+  name: garage-door
+  friendly_name: garage-door
+
+esp32:
+  board: esp32-c3-devkitm-1
+  framework:
+    type: esp-idf
+
+# Enable logging
+logger:
+
+# 🔑 BLE scanner (required for ble_presence)
+esp32_ble_tracker:
+  on_ble_advertise:
+    - lambda: |-
+        ESP_LOGD("ble_adv", "BLE adv from %s RSSI %d",
+                 x.address_str().c_str(), x.get_rssi());
+
+
+# Enable Home Assistant API
+api:
+  encryption:
+    key: "REDACTED"  # value kept only on the HA box
+
+ota:
+  - platform: esphome
+    password: "REDACTED"  # value kept only on the HA box
+
+wifi:
+  ssid:"REDACTED"  # value kept only on the HA box
+  password:"REDACTED"  # value kept only on the HA box
+
+  # Enable fallback hotspot (captive portal) in case wifi connection fails
+  ap:
+    ssid: "REDACTED"  # value kept only on the HA box
+    password: "REDACTED"  # value kept only on the HA box
+
+captive_portal:
+
+# --- Garage Door Control ---
+
+binary_sensor:
+  - platform: gpio
+    name: "Garage Door Closed"
+    id: garage_closed
+    pin:
+      number: GPIO21    # D6 - the CLOSED reed
+      inverted: true
+      mode:
+        input: true
+        pullup: true
+    device_class: door
+    filters:
+      - delayed_on: 50ms
+      - delayed_off: 50ms
+
+  - platform: gpio
+    name: "Garage Door Open"
+    id: garage_open
+    pin:
+      number: GPIO20    # D7 - the OPEN reed
+      inverted: true
+      mode:
+        input: true
+        pullup: true
+    device_class: door
+    filters:
+      - delayed_on: 50ms
+      - delayed_off: 50ms
+
+# --- NEW: BLE presence sensor watching the Gladiator beacon ---
+  - platform: ble_presence      # NEW
+    mac_address: "58:8C:81:AD:09:46"   # NEW - Gladiator BLE MAC from logs
+    name: "Gladiator Car Beacon"      # NEW
+    id: gladiator_car_beacon          # NEW
+    timeout: 30s                      # NEW - mark 'off' if not seen for 30s
+    on_press:
+      - logger.log: "Gladiator ARRIVED (BLE present)"      # NEW (optional)
+    on_release:
+      - logger.log: "Gladiator LEFT (BLE gone)"            # NEW (optional)
+
+switch:
+  - platform: gpio
+    id: garage_relay
+    name: "Garage Relay Raw"
+    pin:
+      number: GPIO5      # D3
+      mode:
+        output: true
+        pulldown: true   # keep LOW at boot so it doesn't fire
+    restore_mode: ALWAYS_OFF
+
+  - platform: template
+    id: garage_button
+    name: "Garage Door Button"
+    turn_on_action:
+      - switch.turn_on: garage_relay
+      - delay: 500ms
+      - switch.turn_off: garage_relay
+
+cover:
+  - platform: template
+    name: "Garage Door"
+    id: garage_door_cover
+    device_class: garage
+
+    # How to decide the current state from the two sensors
+    lambda: |-
+      if (id(garage_closed).state) {
+        return COVER_CLOSED;
+      } else if (id(garage_open).state) {
+        return COVER_OPEN;
+      } else {
+        // In between (moving or unknown) – report as open
+        return COVER_OPEN;
+      }
+
+    # What to do when HA sends "open" or "close" (momentary press)
+    open_action:
+      - switch.turn_on: garage_button
+
+    close_action:
+      - switch.turn_on: garage_button
+
+    # Optional: "stop" just sends another press
+    stop_action:
+      - switch.turn_on: garage_button
+
+
+web_server:
+  port: 80
+  auth:
+    username: admin
+    password: "REDACTED"  # value kept only on the HA box
