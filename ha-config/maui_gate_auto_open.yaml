@@ -12,7 +12,9 @@
 #        - two location fixes in a row within 50 m of the gate,
 #          10+ seconds apart (so driving past on Mākena Alanui doesn't count:
 #          at road speed the second fix is already well past), or
-#        - the phone joins the house Wi-Fi (Gonzomatic or MainHouseIOT).
+#        - the phone joins the house Wi-Fi (Gonzomatic or MainHouseIOT), as
+#          reported by the HA app or seen by UniFi (device_tracker.t2_iphone_wifi,
+#          Dec 18 — also starts the check on its own if the app is asleep).
 #      HA asks the phone for a fresh location every ~10 s during that window,
 #      because on its own the iPhone reports only every few minutes.
 #   3. The gate is closed.
@@ -66,15 +68,25 @@ automation:
       - trigger: state
         entity_id: device_tracker.temp
         to: "home"
+        id: app
+      # Dec 18: UniFi sees the phone join the house Wi-Fi within seconds, even
+      # when the HA app on the phone is asleep and reports nothing.
+      - trigger: state
+        entity_id: device_tracker.t2_iphone_wifi
+        from: "not_home"
+        to: "home"
+        id: wifi
     conditions:
       - condition: state
         entity_id: input_boolean.maui_gate_auto_open
         state: "on"
       - condition: template
-        alias: "Was away 10+ minutes and last away fix 500 m+ out"
+        alias: "Was away 10+ minutes and last away fix 500 m+ out (app), or Wi-Fi rejoin while the app still says away"
         value_template: >-
-          {% set f = trigger.from_state %}
-          {% if f is none or f.state in ['home', 'unknown', 'unavailable'] %}false
+          {% set f = trigger.from_state if trigger.id == 'app' else states.device_tracker.temp %}
+          {% if trigger.id == 'wifi' and is_state('device_tracker.temp', 'home')
+                and (now() - states.device_tracker.temp.last_changed).total_seconds() > 300 %}false
+          {% elif f is none or (trigger.id == 'app' and f.state in ['home', 'unknown', 'unavailable']) %}false
           {% elif now().timestamp() - (state_attr('input_datetime.maui_t2_left_home', 'timestamp') | float(0)) < 600 %}false
           {% else %}
             {% set lat1, lon1 = 20.66483068512037, -156.4411367985359 %}
@@ -112,7 +124,7 @@ automation:
                   {% set y = (lat2 - gate_lat) * r %}
                   {{ (((x * x + y * y) | sqrt) * 6371000) | round(0) | int }}{% endif %}
                 acc: "{{ state_attr('device_tracker.temp', 'gps_accuracy') | float(999) }}"
-                on_wifi: "{{ states('sensor.temp_ssid') in home_ssids }}"
+                on_wifi: "{{ states('sensor.temp_ssid') in home_ssids or is_state('device_tracker.t2_iphone_wifi', 'home') }}"
                 near: "{{ dist <= gate_radius and acc <= 40 }}"
                 near_count: "{{ near_count + 1 if near else 0 }}"
                 best: "{{ [best, dist] | min }}"
