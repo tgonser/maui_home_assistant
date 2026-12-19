@@ -360,23 +360,14 @@
      "show_header_toggle": false
     },
     {
-     "type": "entities",
-     "title": "Big loads — now",
-     "entities": [
-      {
-       "entity": "sensor.span_panel_2_pool_subpanel_power",
-       "name": "Pool"
-      },
-      {
-       "entity": "sensor.span_panel_2_main_house_solar_water_heater_power",
-       "name": "Water heater"
-      },
-      {
-       "entity": "sensor.span_panel_2_subpanel_garage_power",
-       "name": "Garage subpanel"
-      }
-     ],
-     "show_header_toggle": false
+     "type": "markdown",
+     "title": "Biggest loads — now (SPAN)",
+     "content": "{% set skip = 'current_power|site_|grid_|battery|solar_pv|meter_|feed_?through' %}\n{% set ns = namespace(rows=[], total=0) %}\n{% for s in states.sensor | selectattr('entity_id','match','sensor\\.span_.*_power$') | rejectattr('entity_id','search',skip) %}\n{% set w = s.state | float(0) %}{% if w >= 5 %}{% set ns.rows = ns.rows + [{'n': s.name | replace(' Power',''), 'w': w}] %}{% set ns.total = ns.total + w %}{% endif %}\n{% endfor %}\n| Circuit | Now |\n|:--|--:|\n{% for r in (ns.rows | sort(attribute='w', reverse=true))[:12] -%}\n| {{ r.n[:46] }} | {{ '%.1f kW' % (r.w/1000) if r.w >= 1000 else '%d W' % r.w }} |\n{% endfor %}\nTotal of all circuits: **{{ '%.1f' % (ns.total/1000) }} kW**"
+    },
+    {
+     "type": "markdown",
+     "title": "Biggest loads — last 24 h (SPAN)",
+     "content": "{% set snap = states.sensor.maui_span_energy_snapshots %}\n{% set snaps = state_attr('sensor.maui_span_energy_snapshots','snaps') or [] %}\n{% set ids = state_attr('sensor.maui_span_energy_snapshots','ids') or [] %}\n{% if snaps | count < 2 and (snaps | count == 0 or now().timestamp() - snaps[0].t < 600) %}\nCollecting readings — the first hourly totals appear about an hour after setup.\n{% else %}\n{% set first = snaps[0] %}\n{% set hrs = (now().timestamp() - first.t) / 3600 %}\n{% set ns = namespace(rows=[], total=0) %}\n{% for e in ids %}\n{% set kwh = (states(e) | float(0) / 1000) - (first.v[loop.index0] / 10) %}\n{% if kwh >= 0.1 %}{% set ns.rows = ns.rows + [{'n': state_attr(e,'friendly_name') | replace(' Net Energy',''), 'k': kwh}] %}{% set ns.total = ns.total + kwh %}{% endif %}\n{% endfor %}\nLast **{{ hrs | round(0) | int }} h**{{ ' (fills to 24 h by tomorrow)' if hrs < 23 else '' }}\n| Circuit | kWh |\n|:--|--:|\n{% for r in (ns.rows | sort(attribute='k', reverse=true))[:12] -%}\n| {{ r.n[:46] }} | {{ '%.1f' % r.k }} |\n{% endfor %}\nAll circuits: **{{ '%.0f' % ns.total }} kWh**\n{% endif %}"
     },
     {
      "type": "logbook",

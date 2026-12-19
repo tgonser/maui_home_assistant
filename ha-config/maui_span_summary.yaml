@@ -1,0 +1,46 @@
+# =============================================================================
+# Maui SPAN Summary — biggest electrical loads now and over the last 24 h
+# =============================================================================
+# T2 (Dec 18 2026): "a SPAN summary that shows the current biggest loads, and
+# over the last 24 hours what the largest loads have been".
+#
+# The recorder keeps no history for SPAN circuits (maui_recorder.yaml), so this
+# sensor takes its own hourly snapshot of every SPAN circuit's energy meter
+# (sensor.span_*_net_energy, stored in units of 0.1 kWh) and keeps those
+# from the last 25 h. The Energy tab's
+# "SPAN" cards subtract the oldest snapshot from the live meters to rank the
+# circuits by energy used over the last 24 h (shorter right after install).
+# Panel totals, site/grid/battery/solar readings are left out (not loads).
+# Attributes stay ~11 KB, under the recorder's 16 KB attribute limit.
+# =============================================================================
+
+template:
+  - trigger:
+      - trigger: time_pattern
+        minutes: 0
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+    sensor:
+      - name: Maui SPAN energy snapshots
+        unique_id: maui_span_energy_snapshots
+        icon: mdi:history
+        state: "{{ now().isoformat() }}"
+        attributes:
+          ids: >-
+            {{ states.sensor
+               | selectattr('entity_id', 'match', 'sensor\.span_.*_net_energy$')
+               | rejectattr('entity_id', 'search', 'current_power|site_|grid_|battery|solar_pv|meter_|feed_?through')
+               | map(attribute='entity_id') | sort | list }}
+          snaps: >-
+            {% set ids = states.sensor
+               | selectattr('entity_id', 'match', 'sensor\.span_.*_net_energy$')
+               | rejectattr('entity_id', 'search', 'current_power|site_|grid_|battery|solar_pv|meter_|feed_?through')
+               | map(attribute='entity_id') | sort | list %}
+            {% set ns = namespace(v=[]) %}
+            {% for e in ids %}{% set ns.v = ns.v + [(states(e) | float(0) / 100) | int] %}{% endfor %}
+            {% set prev = this.attributes.get('snaps', []) if (this is defined and this.attributes is defined
+                          and this.attributes.get('ids') == ids) else [] %}
+            {% set cutoff = now().timestamp() - 25 * 3600 %}
+            {{ ((prev | selectattr('t', 'gt', cutoff) | list) + [{'t': now().timestamp() | int, 'v': ns.v}])[-30:] }}
