@@ -1,0 +1,1036 @@
+{
+ "views": [
+  {
+   "path": "default_view",
+   "title": "Home",
+   "icon": "mdi:home",
+   "cards": [
+    {
+     "type": "grid",
+     "title": "Energy now",
+     "columns": 3,
+     "square": false,
+     "cards": [
+      {
+       "type": "tile",
+       "entity": "sensor.battery_percent",
+       "name": "Batteries"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.total_solar",
+       "name": "Solar"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.total_home_load",
+       "name": "House"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.gonser_4680_system_1_percentage_charged",
+       "name": "System 1"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.4680_system_2_percentage_charged",
+       "name": "System 2"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.maui_net_meter_power",
+       "name": "Grid (+ buying)"
+      }
+     ]
+    },
+    {
+     "type": "vertical-stack",
+     "cards": [
+      {
+       "type": "tile",
+       "entity": "cover.car_gate_remootio_garage_door_channel_1",
+       "name": "Car gate",
+       "features": [
+        {
+         "type": "cover-open-close"
+        }
+       ]
+      },
+      {
+       "type": "entities",
+       "entities": [
+        {
+         "entity": "sensor.car_gate_opened_by",
+         "name": "Last opened by"
+        },
+        {
+         "entity": "sensor.car_gate_remootio_garage_door_last_opened_channel_1",
+         "name": "Last opened"
+        },
+        {
+         "entity": "input_boolean.maui_gate_auto_open",
+         "name": "Auto-open for T2"
+        }
+       ],
+       "show_header_toggle": false
+      }
+     ]
+    },
+    {
+     "type": "grid",
+     "title": "Network",
+     "columns": 2,
+     "square": false,
+     "cards": [
+      {
+       "type": "tile",
+       "entity": "sensor.makena_beach_dream_machine_pro_makena_beach_dream_machine_pro_cpu_temperature",
+       "name": "Router CPU"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.pool_double_sliders_temperature",
+       "name": "Rack air"
+      }
+     ]
+    },
+    {
+     "type": "entities",
+     "title": "Night paths",
+     "state_color": true,
+     "entities": [
+      {
+       "entity": "input_datetime.maui_night_path_start",
+       "name": "Start"
+      },
+      {
+       "entity": "input_datetime.maui_night_path_end",
+       "name": "End (or sunrise, if later)"
+      },
+      {
+       "entity": "input_boolean.maui_night_path_master",
+       "name": "Master"
+      },
+      {
+       "entity": "input_boolean.maui_night_path_beach",
+       "name": "Beach"
+      },
+      {
+       "entity": "input_boolean.maui_night_path_molokini",
+       "name": "Molokini"
+      },
+      {
+       "entity": "input_boolean.maui_night_path_mauka",
+       "name": "Mauka"
+      }
+     ],
+     "show_header_toggle": false
+    },
+    {
+     "type": "weather-forecast",
+     "entity": "weather.forecast_home",
+     "show_forecast": false
+    },
+    {
+     "type": "tile",
+     "entity": "light.floor_1_great_room_atrium_tv_palm_lights",
+     "vertical": false,
+     "features_position": "inline",
+     "features": [
+      {
+       "type": "light-brightness"
+      }
+     ]
+    },
+    {
+     "type": "entities",
+     "entities": [
+      {
+       "entity": "device_tracker.samsung",
+       "name": "Samsung"
+      }
+     ],
+     "title": "65\" OLED",
+     "show_header_toggle": false
+    }
+   ]
+  },
+  {
+   "path": "energy",
+   "title": "Energy",
+   "icon": "mdi:lightning-bolt",
+   "cards": [
+    {
+     "type": "entities",
+     "title": "Whole house — now",
+     "state_color": true,
+     "entities": [
+      {
+       "entity": "sensor.total_solar",
+       "name": "Solar"
+      },
+      {
+       "entity": "sensor.total_home_load",
+       "name": "House load"
+      },
+      {
+       "entity": "sensor.total_battery_power",
+       "name": "Batteries (+ discharging / − charging)"
+      },
+      {
+       "entity": "sensor.battery_percent",
+       "name": "Battery level"
+      },
+      {
+       "entity": "sensor.maui_net_meter_power",
+       "name": "Net meter (+ buying / − exporting)"
+      },
+      {
+       "entity": "sensor.maui_solar_tier",
+       "name": "Solar tier (drives the AC)"
+      },
+      {
+       "entity": "sensor.maui_solar_smoothed",
+       "name": "Solar, smoothed"
+      }
+     ],
+     "show_header_toggle": false
+    },
+    {
+     "type": "entities",
+     "title": "System 1",
+     "state_color": true,
+     "entities": [
+      {
+       "entity": "sensor.gonser_4680_system_1_percentage_charged",
+       "name": "Charge"
+      },
+      {
+       "entity": "sensor.gonser_4680_system_1_battery_power",
+       "name": "Battery (+ discharging / − charging)"
+      },
+      {
+       "entity": "sensor.gonser_4680_system_1_solar_power",
+       "name": "Solar"
+      },
+      {
+       "entity": "sensor.gonser_4680_system_1_load_power",
+       "name": "House load"
+      },
+      {
+       "entity": "sensor.gonser_4680_system_1_grid_power",
+       "name": "Grid (+ buying)"
+      },
+      {
+       "entity": "binary_sensor.gonser_4680_system_1_grid_status",
+       "name": "On grid"
+      },
+      {
+       "entity": "number.gonser_4680_system_1_backup_reserve",
+       "name": "Backup reserve",
+       "type": "simple-entity"
+      },
+      {
+       "entity": "switch.gonser_4680_system_1_storm_watch",
+       "name": "Storm watch",
+       "type": "simple-entity"
+      }
+     ],
+     "show_header_toggle": false
+    },
+    {
+     "type": "entities",
+     "title": "System 2",
+     "state_color": true,
+     "entities": [
+      {
+       "entity": "sensor.4680_system_2_percentage_charged",
+       "name": "Charge"
+      },
+      {
+       "entity": "sensor.4680_system_2_battery_power",
+       "name": "Battery (+ discharging / − charging)"
+      },
+      {
+       "entity": "sensor.4680_system_2_solar_power",
+       "name": "Solar"
+      },
+      {
+       "entity": "sensor.4680_system_2_load_power",
+       "name": "House load"
+      },
+      {
+       "entity": "sensor.4680_system_2_grid_power",
+       "name": "Grid (+ buying)"
+      },
+      {
+       "entity": "binary_sensor.4680_system_2_grid_status",
+       "name": "On grid"
+      },
+      {
+       "entity": "number.4680_system_2_backup_reserve",
+       "name": "Backup reserve",
+       "type": "simple-entity"
+      },
+      {
+       "entity": "switch.4680_system_2_storm_watch",
+       "name": "Storm watch",
+       "type": "simple-entity"
+      }
+     ],
+     "show_header_toggle": false
+    },
+    {
+     "type": "history-graph",
+     "title": "Power — today",
+     "hours_to_show": 24,
+     "entities": [
+      {
+       "entity": "sensor.total_solar",
+       "name": "Solar"
+      },
+      {
+       "entity": "sensor.total_home_load",
+       "name": "House"
+      },
+      {
+       "entity": "sensor.total_battery_power",
+       "name": "Batteries"
+      },
+      {
+       "entity": "sensor.maui_net_meter_power",
+       "name": "Grid"
+      }
+     ]
+    },
+    {
+     "type": "history-graph",
+     "title": "Battery charge — today",
+     "hours_to_show": 24,
+     "entities": [
+      {
+       "entity": "sensor.gonser_4680_system_1_percentage_charged",
+       "name": "System 1"
+      },
+      {
+       "entity": "sensor.4680_system_2_percentage_charged",
+       "name": "System 2"
+      }
+     ]
+    },
+    {
+     "type": "entities",
+     "title": "Energy automations",
+     "state_color": true,
+     "entities": [
+      {
+       "entity": "input_boolean.maui_balance_enabled",
+       "name": "Battery balancing"
+      },
+      {
+       "entity": "sensor.maui_balance_status",
+       "name": "Balance status"
+      },
+      {
+       "entity": "input_boolean.maui_s2_topup_enabled",
+       "name": "System 2 daytime top-up"
+      },
+      {
+       "entity": "input_number.maui_s1_topup_target",
+       "name": "S1 cloudy-day top-up target"
+      },
+      {
+       "entity": "input_number.maui_s2_topup_target",
+       "name": "S2 top-up target"
+      },
+      {
+       "entity": "sensor.maui_storm_prep_status",
+       "name": "Storm prep"
+      },
+      {
+       "entity": "sensor.maui_inverter_watch",
+       "name": "Solar inverters"
+      },
+      {
+       "entity": "automation.maui_water_heater_afternoon_only_element",
+       "name": "Water heater (afternoon only)",
+       "secondary_info": "last-triggered"
+      }
+     ],
+     "show_header_toggle": false
+    },
+    {
+     "type": "entities",
+     "title": "Big loads — now",
+     "entities": [
+      {
+       "entity": "sensor.span_panel_2_pool_subpanel_power",
+       "name": "Pool"
+      },
+      {
+       "entity": "sensor.span_panel_2_main_house_solar_water_heater_power",
+       "name": "Water heater"
+      },
+      {
+       "entity": "sensor.span_panel_2_subpanel_garage_power",
+       "name": "Garage subpanel"
+      }
+     ],
+     "show_header_toggle": false
+    },
+    {
+     "type": "logbook",
+     "title": "What it did — today",
+     "hours_to_show": 24,
+     "target": {
+      "entity_id": [
+       "automation.maui_battery_balance_cloudy_day_check",
+       "automation.maui_storm_prep_evaluate_risk",
+       "automation.maui_water_heater_afternoon_only_element",
+       "automation.maui_solar_aware_climate"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "title": "Battery Balance",
+   "path": "battery-balance",
+   "icon": "mdi:scale-balance",
+   "cards": [
+    {
+     "type": "entities",
+     "title": "Battery Balance — now",
+     "state_color": true,
+     "entities": [
+      {
+       "entity": "input_boolean.maui_balance_enabled",
+       "name": "Balancing on"
+      },
+      {
+       "entity": "sensor.maui_balance_status",
+       "name": "Status"
+      },
+      {
+       "entity": "sensor.maui_net_meter_power",
+       "name": "Net meter (+ buying / − exporting)"
+      }
+     ]
+    },
+    {
+     "type": "grid",
+     "columns": 2,
+     "square": false,
+     "cards": [
+      {
+       "type": "tile",
+       "entity": "sensor.gonser_4680_system_1_percentage_charged",
+       "name": "System 1 charge"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.4680_system_2_percentage_charged",
+       "name": "System 2 charge"
+      },
+      {
+       "type": "tile",
+       "entity": "number.gonser_4680_system_1_backup_reserve",
+       "name": "System 1 reserve"
+      },
+      {
+       "type": "tile",
+       "entity": "number.4680_system_2_backup_reserve",
+       "name": "System 2 reserve"
+      }
+     ]
+    },
+    {
+     "type": "history-graph",
+     "title": "Charge and reserve — today",
+     "hours_to_show": 14,
+     "entities": [
+      {
+       "entity": "sensor.gonser_4680_system_1_percentage_charged",
+       "name": "S1 charge"
+      },
+      {
+       "entity": "sensor.4680_system_2_percentage_charged",
+       "name": "S2 charge"
+      },
+      {
+       "entity": "number.gonser_4680_system_1_backup_reserve",
+       "name": "S1 reserve",
+       "type": "simple-entity"
+      },
+      {
+       "entity": "number.4680_system_2_backup_reserve",
+       "name": "S2 reserve",
+       "type": "simple-entity"
+      }
+     ]
+    },
+    {
+     "type": "history-graph",
+     "title": "Net meter — should stay below 0 during a boost",
+     "hours_to_show": 14,
+     "entities": [
+      {
+       "entity": "sensor.maui_net_meter_power",
+       "name": "Net meter"
+      },
+      {
+       "entity": "sensor.gonser_4680_system_1_grid_power",
+       "name": "S1 grid"
+      },
+      {
+       "entity": "sensor.4680_system_2_grid_power",
+       "name": "S2 grid"
+      }
+     ]
+    },
+    {
+     "type": "entities",
+     "title": "Scorecard",
+     "entities": [
+      {
+       "entity": "sensor.maui_balance_moved_today",
+       "name": "Moved between systems today"
+      },
+      {
+       "entity": "sensor.maui_balance_bought_during_boost_today",
+       "name": "Bought from grid during boosts"
+      },
+      {
+       "entity": "sensor.maui_system_1_charge_at_5_pm",
+       "name": "System 1 at 5 PM"
+      },
+      {
+       "entity": "sensor.maui_system_2_charge_at_5_pm",
+       "name": "System 2 at 5 PM"
+      }
+     ]
+    },
+    {
+     "type": "logbook",
+     "title": "What it did",
+     "hours_to_show": 48,
+     "target": {
+      "entity_id": [
+       "input_boolean.maui_balance_enabled"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "title": "AC Circuit Test",
+   "path": "ac-circuit-test",
+   "icon": "mdi:air-conditioner",
+   "cards": [
+    {
+     "type": "markdown",
+     "title": "Which system each AC zone is on",
+     "content": "{% set s = 'sensor.maui_ac_circuit_test' %}{% set r = state_attr(s, 'results') or [] %}**{{ states(s) }}** · {{ r | count }} of 9 zones\n{% for x in r %}\n**{{ x.zone }}** — {% if 'UNMETERED' in x.verdict %}⚠️ **{{ x.verdict }}**{% elif 'No clear' in x.verdict %}❔ {{ x.verdict }}{% else %}✅ {{ x.verdict | replace('On SPAN: ','') }}{% endif %}\n<sub>Sys 1 {{ '%+.1f' | format(x.s1_kw | float(0)) }} kW · Sys 2 {{ '%+.1f' | format(x.s2_kw | float(0)) }} kW · circuit +{{ x.top_circuit_kw }} kW</sub>\n{% endfor %}\n<sub>Each zone cooled alone for 12 min. Sys 1/Sys 2 = change in that Tesla system's load. Small changes (&lt;0.6 kW) are unreliable: Tesla data refreshes every 1–2 min and other loads cycle.</sub>"
+    },
+    {
+     "type": "entities",
+     "title": "Run the test",
+     "state_color": true,
+     "entities": [
+      {
+       "entity": "script.maui_ac_circuit_test",
+       "name": "Run (≈3 h, start before 1:30 PM)"
+      },
+      {
+       "entity": "input_boolean.maui_ac_test_running",
+       "name": "Test running"
+      },
+      {
+       "entity": "automation.maui_solar_aware_climate",
+       "name": "Solar-Aware Climate"
+      }
+     ]
+    },
+    {
+     "type": "history-graph",
+     "title": "System 2: Tesla load vs SPAN (Panel 3 + Garage)",
+     "hours_to_show": 12,
+     "entities": [
+      {
+       "entity": "sensor.4680_system_2_load_power",
+       "name": "Tesla System 2 load"
+      },
+      {
+       "entity": "sensor.span_panel_3_current_power",
+       "name": "SPAN Panel 3"
+      },
+      {
+       "entity": "sensor.span_panel_2_current_power",
+       "name": "SPAN Garage"
+      }
+     ]
+    },
+    {
+     "type": "history-graph",
+     "title": "System 1: Tesla load vs SPAN Panel 1",
+     "hours_to_show": 12,
+     "entities": [
+      {
+       "entity": "sensor.gonser_4680_system_1_load_power",
+       "name": "Tesla System 1 load"
+      },
+      {
+       "entity": "sensor.span_panel_current_power",
+       "name": "SPAN Panel 1"
+      }
+     ]
+    },
+    {
+     "type": "logbook",
+     "title": "Test log",
+     "hours_to_show": 24,
+     "target": {
+      "entity_id": [
+       "input_boolean.maui_ac_test_running"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "path": "night",
+   "title": "Night",
+   "icon": "mdi:weather-night",
+   "cards": [
+    {
+     "type": "entities",
+     "title": "Night paths",
+     "state_color": true,
+     "entities": [
+      {
+       "entity": "input_datetime.maui_night_path_start",
+       "name": "Start"
+      },
+      {
+       "entity": "input_datetime.maui_night_path_end",
+       "name": "End (or sunrise, if later)"
+      },
+      {
+       "entity": "input_boolean.maui_night_path_master",
+       "name": "Master suite"
+      },
+      {
+       "entity": "input_boolean.maui_night_path_beach",
+       "name": "Beach suite"
+      },
+      {
+       "entity": "input_boolean.maui_night_path_molokini",
+       "name": "Molokini suite"
+      },
+      {
+       "entity": "input_boolean.maui_night_path_mauka",
+       "name": "Mauka suite"
+      }
+     ],
+     "show_header_toggle": false
+    },
+    {
+     "type": "entities",
+     "title": "Night automations",
+     "state_color": true,
+     "entities": [
+      {
+       "entity": "automation.stairs_on_at_night_from_motion",
+       "name": "Stairs",
+       "secondary_info": "last-triggered"
+      },
+      {
+       "entity": "automation.sitting_room_late_night",
+       "name": "Sitting room / master",
+       "secondary_info": "last-triggered"
+      },
+      {
+       "entity": "automation.pub_night_path",
+       "name": "Pub",
+       "secondary_info": "last-triggered"
+      },
+      {
+       "entity": "automation.maui_beach_night_path",
+       "name": "Beach",
+       "secondary_info": "last-triggered"
+      },
+      {
+       "entity": "automation.maui_mauka_night_path",
+       "name": "Mauka",
+       "secondary_info": "last-triggered"
+      },
+      {
+       "entity": "automation.maui_molokini_night_path",
+       "name": "Molokini",
+       "secondary_info": "last-triggered"
+      },
+      {
+       "entity": "automation.maui_kitchen_night_light",
+       "name": "Kitchen night light",
+       "secondary_info": "last-triggered"
+      },
+      {
+       "entity": "automation.maui_bbq_path",
+       "name": "BBQ path",
+       "secondary_info": "last-triggered"
+      },
+      {
+       "entity": "automation.maui_night_lights_off",
+       "name": "Night lights off (1–5 AM)",
+       "secondary_info": "last-triggered"
+      },
+      {
+       "entity": "automation.maui_drive_lights_person_at_garage_camera",
+       "name": "Drive lights for arrivals (camera)",
+       "secondary_info": "last-triggered"
+      },
+      {
+       "entity": "automation.maui_bamboo_on_at_sunset",
+       "name": "Bamboo on at sunset",
+       "secondary_info": "last-triggered"
+      },
+      {
+       "entity": "automation.maui_bamboo_off_at_bedtime",
+       "name": "Bamboo off at bedtime",
+       "secondary_info": "last-triggered"
+      }
+     ],
+     "show_header_toggle": false
+    },
+    {
+     "type": "entities",
+     "title": "Yard lights (Luxor)",
+     "state_color": true,
+     "entities": [
+      {
+       "entity": "switch.luxor_theme_normal",
+       "name": "Normal"
+      },
+      {
+       "entity": "switch.luxor_theme_christmas262",
+       "name": "Christmas262"
+      },
+      {
+       "entity": "switch.luxor_theme_christmas26",
+       "name": "Christmas26"
+      },
+      {
+       "entity": "switch.luxor_theme_new_vacation",
+       "name": "New vacation"
+      },
+      {
+       "entity": "switch.luxor_theme_seahawks",
+       "name": "Seahawks"
+      },
+      {
+       "entity": "light.luxor_front_drive",
+       "name": "Front drive"
+      },
+      {
+       "entity": "light.luxor_front_gate",
+       "name": "Front gate"
+      },
+      {
+       "entity": "light.luxor_front_steps",
+       "name": "Front steps"
+      }
+     ],
+     "show_header_toggle": false
+    },
+    {
+     "type": "history-graph",
+     "title": "Path lights — last 12 h",
+     "hours_to_show": 12,
+     "entities": [
+      {
+       "entity": "light.stair_helper_lights",
+       "name": "Stairs"
+      },
+      {
+       "entity": "light.sitting_lights",
+       "name": "Sitting"
+      },
+      {
+       "entity": "light.pub_path",
+       "name": "Pub"
+      },
+      {
+       "entity": "light.bbq_light_path",
+       "name": "BBQ"
+      },
+      {
+       "entity": "light.luxor_front_drive",
+       "name": "Front drive"
+      }
+     ]
+    },
+    {
+     "type": "logbook",
+     "title": "What it did — last 12 h",
+     "hours_to_show": 12,
+     "target": {
+      "entity_id": [
+       "automation.stairs_on_at_night_from_motion",
+       "automation.sitting_room_late_night",
+       "automation.pub_night_path",
+       "automation.maui_beach_night_path",
+       "automation.maui_mauka_night_path",
+       "automation.maui_molokini_night_path",
+       "automation.maui_kitchen_night_light",
+       "automation.maui_bbq_path",
+       "automation.maui_night_lights_off",
+       "automation.maui_drive_lights_person_at_garage_camera"
+      ]
+     }
+    },
+    {
+     "type": "entities",
+     "title": "Mornings",
+     "state_color": true,
+     "entities": [
+      {
+       "entity": "automation.maui_wake_up_master",
+       "name": "Wake-up Master",
+       "secondary_info": "last-triggered"
+      },
+      {
+       "entity": "automation.maui_wake_up_beach",
+       "name": "Wake-up Beach",
+       "secondary_info": "last-triggered"
+      },
+      {
+       "entity": "automation.maui_wake_up_molokini",
+       "name": "Wake-up Molokini",
+       "secondary_info": "last-triggered"
+      },
+      {
+       "entity": "automation.maui_wake_up_mauka",
+       "name": "Wake-up Mauka",
+       "secondary_info": "last-triggered"
+      },
+      {
+       "entity": "automation.maui_wake_up_boardroom",
+       "name": "Wake-up Boardroom",
+       "secondary_info": "last-triggered"
+      },
+      {
+       "entity": "automation.maui_slider_nudge_close_morning",
+       "name": "Close-sliders reminder",
+       "secondary_info": "last-triggered"
+      }
+     ],
+     "show_header_toggle": false
+    }
+   ]
+  },
+  {
+   "path": "gate",
+   "title": "Gate",
+   "icon": "mdi:gate",
+   "cards": [
+    {
+     "type": "tile",
+     "entity": "cover.car_gate_remootio_garage_door_channel_1",
+     "name": "Car gate",
+     "features": [
+      {
+       "type": "cover-open-close"
+      }
+     ]
+    },
+    {
+     "type": "entities",
+     "title": "Car gate",
+     "state_color": true,
+     "entities": [
+      {
+       "entity": "sensor.car_gate_opened_by",
+       "name": "Last opened by"
+      },
+      {
+       "entity": "sensor.car_gate_remootio_garage_door_last_opened_channel_1",
+       "name": "Last opened"
+      },
+      {
+       "entity": "sensor.car_gate_remootio_garage_door_last_closed_channel_1",
+       "name": "Last closed"
+      },
+      {
+       "type": "attribute",
+       "entity": "cover.car_gate_remootio_garage_door_channel_1",
+       "attribute": "held_open",
+       "name": "Held open (keep open)"
+      },
+      {
+       "type": "button",
+       "entity": "script.car_gate_keep_open",
+       "name": "Keep open 30 min",
+       "action_name": "Run"
+      },
+      {
+       "entity": "sensor.car_gate_remootio_garage_door_operation_count_channel_1",
+       "name": "Openings counted"
+      }
+     ],
+     "show_header_toggle": false
+    },
+    {
+     "type": "entities",
+     "title": "Gate automations",
+     "state_color": true,
+     "entities": [
+      {
+       "entity": "input_boolean.maui_gate_auto_open",
+       "name": "Auto-open for T2 (switch)"
+      },
+      {
+       "entity": "automation.maui_gate_auto_open_t2_arriving",
+       "name": "Auto-open on arrival",
+       "secondary_info": "last-triggered"
+      },
+      {
+       "entity": "input_datetime.maui_t2_left_home",
+       "name": "T2 phone left home",
+       "type": "simple-entity"
+      },
+      {
+       "entity": "automation.maui_gate_alert_car_gate_left_open",
+       "name": "Left-open alert",
+       "secondary_info": "last-triggered"
+      }
+     ],
+     "show_header_toggle": false
+    },
+    {
+     "type": "history-graph",
+     "title": "Gate — last 48 h",
+     "hours_to_show": 48,
+     "entities": [
+      {
+       "entity": "cover.car_gate_remootio_garage_door_channel_1",
+       "name": "Car gate"
+      },
+      {
+       "entity": "sensor.car_gate_opened_by",
+       "name": "Opened by"
+      }
+     ]
+    },
+    {
+     "type": "logbook",
+     "title": "Gate history — last 48 h",
+     "hours_to_show": 48,
+     "target": {
+      "entity_id": [
+       "cover.car_gate_remootio_garage_door_channel_1",
+       "sensor.car_gate_opened_by",
+       "automation.maui_gate_auto_open_t2_arriving",
+       "automation.maui_gate_alert_car_gate_left_open"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "path": "network",
+   "title": "Network",
+   "icon": "mdi:server-network",
+   "cards": [
+    {
+     "type": "grid",
+     "columns": 3,
+     "square": false,
+     "cards": [
+      {
+       "type": "tile",
+       "entity": "sensor.makena_beach_dream_machine_pro_makena_beach_dream_machine_pro_cpu_temperature",
+       "name": "Router CPU"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.makena_beach_dream_machine_pro_makena_beach_dream_machine_pro_local_temperature",
+       "name": "Router inside case"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.pool_double_sliders_temperature",
+       "name": "Rack air (closet)"
+      }
+     ]
+    },
+    {
+     "type": "history-graph",
+     "title": "Temperatures — last 48 h",
+     "hours_to_show": 48,
+     "entities": [
+      {
+       "entity": "sensor.makena_beach_dream_machine_pro_makena_beach_dream_machine_pro_cpu_temperature",
+       "name": "Router CPU"
+      },
+      {
+       "entity": "sensor.makena_beach_dream_machine_pro_makena_beach_dream_machine_pro_local_temperature",
+       "name": "Router case"
+      },
+      {
+       "entity": "sensor.pool_double_sliders_temperature",
+       "name": "Rack air"
+      }
+     ]
+    },
+    {
+     "type": "statistics-graph",
+     "title": "Temperatures — 7 days",
+     "chart_type": "line",
+     "period": "hour",
+     "days_to_show": 7,
+     "stat_types": [
+      "mean",
+      "max"
+     ],
+     "entities": [
+      {
+       "entity": "sensor.makena_beach_dream_machine_pro_makena_beach_dream_machine_pro_cpu_temperature",
+       "name": "Router CPU"
+      },
+      {
+       "entity": "sensor.makena_beach_dream_machine_pro_makena_beach_dream_machine_pro_local_temperature",
+       "name": "Router case"
+      },
+      {
+       "entity": "sensor.pool_double_sliders_temperature",
+       "name": "Rack air"
+      }
+     ]
+    },
+    {
+     "type": "entities",
+     "title": "Alerts",
+     "state_color": true,
+     "entities": [
+      {
+       "entity": "automation.udm_pro_temperature_warning",
+       "name": "Router CPU above 158°F for 5 min",
+       "secondary_info": "last-triggered"
+      },
+      {
+       "entity": "automation.maui_rack_temp_equipment_closet_too_warm",
+       "name": "Rack air above 95°F for 15 min",
+       "secondary_info": "last-triggered"
+      },
+      {
+       "entity": "automation.fix_stale_unifi_protect_integration",
+       "name": "Reload UniFi Protect (3 AM, Wed/Sat/Sun)",
+       "secondary_info": "last-triggered"
+      }
+     ],
+     "show_header_toggle": false
+    }
+   ]
+  }
+ ]
+}

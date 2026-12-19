@@ -1,0 +1,346 @@
+{
+  "views": [
+    {
+      "path": "default_view",
+      "title": "Home",
+      "cards": [
+        {
+          "type": "weather-forecast",
+          "entity": "weather.forecast_home",
+          "show_forecast": false
+        },
+        {
+          "type": "statistics-graph",
+          "title": "Dream Machine Pro Temperature",
+          "chart_type": "line",
+          "period": "hour",
+          "days_to_show": 7,
+          "stat_types": [
+            "mean",
+            "max"
+          ],
+          "entities": [
+            "sensor.makena_beach_dream_machine_pro_makena_beach_dream_machine_pro_local_temperature",
+            "sensor.makena_beach_dream_machine_pro_makena_beach_dream_machine_pro_cpu_temperature"
+          ]
+        },
+        {
+          "type": "entities",
+          "title": "Tesla Energy",
+          "entities": [
+            {
+              "entity": "sensor.total_solar",
+              "name": "Solar Production"
+            },
+            {
+              "entity": "sensor.total_home_load"
+            },
+            {
+              "entity": "sensor.total_battery_power",
+              "name": "Battery Power"
+            },
+            {
+              "entity": "sensor.battery_percent",
+              "name": "Battery Level"
+            }
+          ]
+        },
+        {
+          "type": "entities",
+          "entities": [
+            "sensor.total_solar"
+          ],
+          "title": "Tesla total solar "
+        },
+        {
+          "type": "tile",
+          "entity": "light.floor_1_great_room_atrium_tv_palm_lights",
+          "vertical": false,
+          "features_position": "inline",
+          "features": [
+            {
+              "type": "light-brightness"
+            }
+          ]
+        },
+        {
+          "type": "vertical-stack",
+          "cards": [
+            {
+              "type": "gauge",
+              "name": "Tom\u2019s iPhone Battery",
+              "entity": "sensor.temp_battery_level",
+              "min": 0,
+              "max": 100
+            },
+            {
+              "type": "glance",
+              "show_name": true,
+              "show_icon": true,
+              "entities": [
+                {
+                  "entity": "device_tracker.temp",
+                  "name": "Home/Away",
+                  "icon": "mdi:home-map-marker"
+                },
+                {
+                  "entity": "sensor.temp_connection_type",
+                  "name": "Connection"
+                },
+                {
+                  "entity": "sensor.temp_connection_type",
+                  "name": "Activity"
+                }
+              ]
+            },
+            {
+              "type": "conditional",
+              "conditions": [
+                {
+                  "entity": "sensor.temp_battery_state",
+                  "state_not": "Not Charging"
+                }
+              ],
+              "card": {
+                "type": "entity",
+                "entity": "sensor.temp_battery_state",
+                "name": "\u26a1 Charging"
+              }
+            },
+            {
+              "type": "map",
+              "hours_to_show": 1,
+              "entities": [
+                "device_tracker.temp"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "history-graph",
+          "entities": [
+            {
+              "entity": "light.stair_helper_lights"
+            },
+            {
+              "entity": "binary_sensor.up_stair_motion_motion"
+            }
+          ],
+          "title": "Stair Light Triggers"
+        },
+        {
+          "type": "entities",
+          "entities": [
+            {
+              "entity": "device_tracker.samsung",
+              "name": "Samsung"
+            }
+          ],
+          "title": "65\" OLED"
+        }
+      ]
+    },
+    {
+      "title": "Battery Balance",
+      "path": "battery-balance",
+      "icon": "mdi:scale-balance",
+      "cards": [
+        {
+          "type": "entities",
+          "title": "Battery Balance \u2014 now",
+          "state_color": true,
+          "entities": [
+            {
+              "entity": "input_boolean.maui_balance_enabled",
+              "name": "Balancing on"
+            },
+            {
+              "entity": "sensor.maui_balance_status",
+              "name": "Status"
+            },
+            {
+              "entity": "sensor.maui_net_meter_power",
+              "name": "Net meter (+ buying / \u2212 exporting)"
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "columns": 2,
+          "square": false,
+          "cards": [
+            {
+              "type": "tile",
+              "entity": "sensor.gonser_4680_system_1_percentage_charged",
+              "name": "System 1 charge"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.4680_system_2_percentage_charged",
+              "name": "System 2 charge"
+            },
+            {
+              "type": "tile",
+              "entity": "number.gonser_4680_system_1_backup_reserve",
+              "name": "System 1 reserve"
+            },
+            {
+              "type": "tile",
+              "entity": "number.4680_system_2_backup_reserve",
+              "name": "System 2 reserve"
+            }
+          ]
+        },
+        {
+          "type": "history-graph",
+          "title": "Charge and reserve \u2014 today",
+          "hours_to_show": 14,
+          "entities": [
+            {
+              "entity": "sensor.gonser_4680_system_1_percentage_charged",
+              "name": "S1 charge"
+            },
+            {
+              "entity": "sensor.4680_system_2_percentage_charged",
+              "name": "S2 charge"
+            },
+            {
+              "entity": "number.gonser_4680_system_1_backup_reserve",
+              "name": "S1 reserve"
+            },
+            {
+              "entity": "number.4680_system_2_backup_reserve",
+              "name": "S2 reserve"
+            }
+          ]
+        },
+        {
+          "type": "history-graph",
+          "title": "Net meter \u2014 should stay below 0 during a boost",
+          "hours_to_show": 14,
+          "entities": [
+            {
+              "entity": "sensor.maui_net_meter_power",
+              "name": "Net meter"
+            },
+            {
+              "entity": "sensor.gonser_4680_system_1_grid_power",
+              "name": "S1 grid"
+            },
+            {
+              "entity": "sensor.4680_system_2_grid_power",
+              "name": "S2 grid"
+            }
+          ]
+        },
+        {
+          "type": "entities",
+          "title": "Scorecard",
+          "entities": [
+            {
+              "entity": "sensor.maui_balance_moved_today",
+              "name": "Moved between systems today"
+            },
+            {
+              "entity": "sensor.maui_balance_bought_during_boost_today",
+              "name": "Bought from grid during boosts"
+            },
+            {
+              "entity": "sensor.maui_system_1_charge_at_5_pm",
+              "name": "System 1 at 5 PM"
+            },
+            {
+              "entity": "sensor.maui_system_2_charge_at_5_pm",
+              "name": "System 2 at 5 PM"
+            }
+          ]
+        },
+        {
+          "type": "logbook",
+          "title": "What it did",
+          "hours_to_show": 48,
+          "target": {
+            "entity_id": [
+              "input_boolean.maui_balance_enabled"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "AC Circuit Test",
+      "path": "ac-circuit-test",
+      "icon": "mdi:air-conditioner",
+      "cards": [
+        {
+          "type": "markdown",
+          "title": "Which system each AC zone is on",
+          "content": "{% set s = 'sensor.maui_ac_circuit_test' %}{% set r = state_attr(s, 'results') or [] %}**{{ states(s) }}** \u00b7 {{ r | count }} of 9 zones\n{% for x in r %}\n**{{ x.zone }}** \u2014 {% if 'UNMETERED' in x.verdict %}\u26a0\ufe0f **{{ x.verdict }}**{% elif 'No clear' in x.verdict %}\u2754 {{ x.verdict }}{% else %}\u2705 {{ x.verdict | replace('On SPAN: ','') }}{% endif %}\n<sub>Sys 1 {{ '%+.1f' | format(x.s1_kw | float(0)) }} kW \u00b7 Sys 2 {{ '%+.1f' | format(x.s2_kw | float(0)) }} kW \u00b7 circuit +{{ x.top_circuit_kw }} kW</sub>\n{% endfor %}\n<sub>Each zone cooled alone for 12 min. Sys 1/Sys 2 = change in that Tesla system's load. Small changes (&lt;0.6 kW) are unreliable: Tesla data refreshes every 1\u20132 min and other loads cycle.</sub>"
+        },
+        {
+          "type": "entities",
+          "title": "Run the test",
+          "state_color": true,
+          "entities": [
+            {
+              "entity": "script.maui_ac_circuit_test",
+              "name": "Run (\u22483 h, start before 1:30 PM)"
+            },
+            {
+              "entity": "input_boolean.maui_ac_test_running",
+              "name": "Test running"
+            },
+            {
+              "entity": "automation.maui_solar_aware_climate",
+              "name": "Solar-Aware Climate"
+            }
+          ]
+        },
+        {
+          "type": "history-graph",
+          "title": "System 2: Tesla load vs SPAN (Panel 3 + Garage)",
+          "hours_to_show": 12,
+          "entities": [
+            {
+              "entity": "sensor.4680_system_2_load_power",
+              "name": "Tesla System 2 load"
+            },
+            {
+              "entity": "sensor.span_panel_3_current_power",
+              "name": "SPAN Panel 3"
+            },
+            {
+              "entity": "sensor.span_panel_2_current_power",
+              "name": "SPAN Garage"
+            }
+          ]
+        },
+        {
+          "type": "history-graph",
+          "title": "System 1: Tesla load vs SPAN Panel 1",
+          "hours_to_show": 12,
+          "entities": [
+            {
+              "entity": "sensor.gonser_4680_system_1_load_power",
+              "name": "Tesla System 1 load"
+            },
+            {
+              "entity": "sensor.span_panel_current_power",
+              "name": "SPAN Panel 1"
+            }
+          ]
+        },
+        {
+          "type": "logbook",
+          "title": "Test log",
+          "hours_to_show": 24,
+          "target": {
+            "entity_id": [
+              "input_boolean.maui_ac_test_running"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
