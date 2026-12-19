@@ -41,11 +41,12 @@ template:
         # Bedroom sliders only (T2, Dec 9 2026): the kitchen / great room sliders are
         # open by day and shut at night by design, the opposite of the bedrooms.
         # Beach slider (zone 9), Boardroom slider (12), lift-up wall (19) and the Mauka
-        # door (UniFi, Dec 11). Add Molokini / master when their sensors are installed.
+        # door (UniFi, Dec 11) and the Molokini door (UniFi, Dec 18).
         state: >-
           {{ expand(['binary_sensor.makena_alarm_zone_9',
                      'binary_sensor.makena_alarm_zone_12','binary_sensor.makena_alarm_zone_19',
-                     'binary_sensor.usl_mauka_door_contact'])
+                     'binary_sensor.usl_mauka_door_contact',
+                     'binary_sensor.usl_molokini_door_contact'])
              | selectattr('state','eq','on') | list | count }}
 
 automation:

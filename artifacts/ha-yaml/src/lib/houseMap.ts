@@ -112,7 +112,7 @@ export const FLOORS: MapFloor[] = [
       hz(545, 640, 930), v(965, 270, 400),
       v(595, 570, 780, "binary_sensor.usl_entry_master_makai_contact", ["climate.master_bed_2"]), // Master makai slider (UniFi, Dec 14)
       v(1230, 590, 760, "binary_sensor.usl_entry_sitting_contact", ["climate.sitting"]), // Sitting slider (UniFi, Dec 14)
-      v(595, 1150, 1290, undefined, ["climate.bar"]),
+      v(595, 1150, 1290, "binary_sensor.usl_molokini_door_contact", ["climate.bar"]), // Molokini door (UniFi, Dec 18)
       v(1335, 1130, 1300, "binary_sensor.usl_mauka_door_contact", ["climate.upper_mauka"]), // Mauka door (UniFi, Dec 11)
       v(860, 1340, 1410, undefined, undefined, "door"),
     ],
