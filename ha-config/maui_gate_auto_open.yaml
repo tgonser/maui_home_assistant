@@ -12,7 +12,7 @@
 #        - two location fixes in a row within 50 m of the gate,
 #          10+ seconds apart (so driving past on Mākena Alanui doesn't count:
 #          at road speed the second fix is already well past), or
-#        - the phone joins the house Wi-Fi (Gonzomatic).
+#        - the phone joins the house Wi-Fi (Gonzomatic or MainHouseIOT).
 #      HA asks the phone for a fresh location every ~10 s during that window,
 #      because on its own the iPhone reports only every few minutes.
 #   3. The gate is closed.
@@ -89,7 +89,7 @@ automation:
       gate_lat: 20.664642   # gate position from T2 (Dec 16)
       gate_lon: -156.440666
       gate_radius: 50
-      home_ssid: "Gonzomatic"
+      home_ssids: ["Gonzomatic", "MainHouseIOT"]  # T2's iPhone uses both house networks
     actions:
       - variables:
           near_count: 0
@@ -112,7 +112,7 @@ automation:
                   {% set y = (lat2 - gate_lat) * r %}
                   {{ (((x * x + y * y) | sqrt) * 6371000) | round(0) | int }}{% endif %}
                 acc: "{{ state_attr('device_tracker.temp', 'gps_accuracy') | float(999) }}"
-                on_wifi: "{{ is_state('sensor.temp_ssid', home_ssid) }}"
+                on_wifi: "{{ states('sensor.temp_ssid') in home_ssids }}"
                 near: "{{ dist <= gate_radius and acc <= 40 }}"
                 near_count: "{{ near_count + 1 if near else 0 }}"
                 best: "{{ [best, dist] | min }}"
