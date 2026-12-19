@@ -1,0 +1,336 @@
+# =============================================================================
+# Maui Room AC — cooling hours and estimated cost, guest suites
+# =============================================================================
+# The SPAN panels can't meter these rooms one by one (their AC shares
+# breakers), so this counts how long each room's thermostat is actually
+# cooling and turns that into kWh and dollars:
+#   kWh  = cooling hours x the unit's estimated draw (input_number, kW)
+#   cost = kWh x input_number.maui_ac_cost_per_kwh (grid rate; set to $0.42,
+#          Maui Electric's 2025 residential average)
+# Much of the house runs on solar and batteries, so "cost" means what the
+# same energy would cost from the grid. (T2, Dec 19 2026)
+#
+# Hours are counted by an automation every minute (no history_stats, so no
+# HA restart needed): today, yesterday (rolled at midnight), this month.
+# The kW figures come from the Nov 22 AC circuit test (each unit alone at
+# 68°F, rise on its SPAN circuit): Beach 1.3, Molokini (climate.bar) 1.3,
+# Mauka 0.8, Boardroom 2.4. That's full-load draw, so costs lean high. No
+# "initial:" so values changed in HA survive restarts. The copies of the shared
+# AC circuits at the bottom are recorded (the SPAN sensors themselves
+# aren't) so each unit's real draw can be read off the jump when it starts.
+# =============================================================================
+
+input_number:
+  maui_ac_cost_per_kwh:
+    name: "AC cost — $ per kWh"
+    min: 0
+    max: 1
+    step: 0.01
+    unit_of_measurement: "$/kWh"
+    mode: box
+  maui_ac_kw_beach:
+    name: "AC draw — Beach (kW)"
+    min: 0
+    max: 6
+    step: 0.05
+    unit_of_measurement: "kW"
+    mode: box
+  maui_ac_hours_today_beach:
+    name: "Beach AC cooling hours today"
+    min: 0
+    max: 24
+    step: 0.001
+    unit_of_measurement: "h"
+    mode: box
+  maui_ac_hours_yesterday_beach:
+    name: "Beach AC cooling hours yesterday"
+    min: 0
+    max: 24
+    step: 0.001
+    unit_of_measurement: "h"
+    mode: box
+  maui_ac_hours_month_beach:
+    name: "Beach AC cooling hours this month"
+    min: 0
+    max: 800
+    step: 0.001
+    unit_of_measurement: "h"
+    mode: box
+  maui_ac_kw_molokini:
+    name: "AC draw — Molokini (kW)"
+    min: 0
+    max: 6
+    step: 0.05
+    unit_of_measurement: "kW"
+    mode: box
+  maui_ac_hours_today_molokini:
+    name: "Molokini AC cooling hours today"
+    min: 0
+    max: 24
+    step: 0.001
+    unit_of_measurement: "h"
+    mode: box
+  maui_ac_hours_yesterday_molokini:
+    name: "Molokini AC cooling hours yesterday"
+    min: 0
+    max: 24
+    step: 0.001
+    unit_of_measurement: "h"
+    mode: box
+  maui_ac_hours_month_molokini:
+    name: "Molokini AC cooling hours this month"
+    min: 0
+    max: 800
+    step: 0.001
+    unit_of_measurement: "h"
+    mode: box
+  maui_ac_kw_mauka:
+    name: "AC draw — Mauka (kW)"
+    min: 0
+    max: 6
+    step: 0.05
+    unit_of_measurement: "kW"
+    mode: box
+  maui_ac_hours_today_mauka:
+    name: "Mauka AC cooling hours today"
+    min: 0
+    max: 24
+    step: 0.001
+    unit_of_measurement: "h"
+    mode: box
+  maui_ac_hours_yesterday_mauka:
+    name: "Mauka AC cooling hours yesterday"
+    min: 0
+    max: 24
+    step: 0.001
+    unit_of_measurement: "h"
+    mode: box
+  maui_ac_hours_month_mauka:
+    name: "Mauka AC cooling hours this month"
+    min: 0
+    max: 800
+    step: 0.001
+    unit_of_measurement: "h"
+    mode: box
+  maui_ac_kw_boardroom:
+    name: "AC draw — Boardroom (kW)"
+    min: 0
+    max: 6
+    step: 0.05
+    unit_of_measurement: "kW"
+    mode: box
+  maui_ac_hours_today_boardroom:
+    name: "Boardroom AC cooling hours today"
+    min: 0
+    max: 24
+    step: 0.001
+    unit_of_measurement: "h"
+    mode: box
+  maui_ac_hours_yesterday_boardroom:
+    name: "Boardroom AC cooling hours yesterday"
+    min: 0
+    max: 24
+    step: 0.001
+    unit_of_measurement: "h"
+    mode: box
+  maui_ac_hours_month_boardroom:
+    name: "Boardroom AC cooling hours this month"
+    min: 0
+    max: 800
+    step: 0.001
+    unit_of_measurement: "h"
+    mode: box
+
+template:
+  - binary_sensor:
+      - name: "Beach AC cooling"
+        unique_id: maui_ac_cooling_beach
+        device_class: running
+        state: "{{ state_attr('climate.beach_room', 'hvac_action') == 'cooling' }}"
+      - name: "Molokini AC cooling"
+        unique_id: maui_ac_cooling_molokini
+        device_class: running
+        state: "{{ state_attr('climate.bar', 'hvac_action') == 'cooling' }}"
+      - name: "Mauka AC cooling"
+        unique_id: maui_ac_cooling_mauka
+        device_class: running
+        state: "{{ state_attr('climate.upper_mauka', 'hvac_action') == 'cooling' }}"
+      - name: "Boardroom AC cooling"
+        unique_id: maui_ac_cooling_boardroom
+        device_class: running
+        state: "{{ state_attr('climate.boardroom', 'hvac_action') == 'cooling' }}"
+  - sensor:
+      - name: "Beach AC energy today"
+        unique_id: maui_ac_kwh_today_beach
+        unit_of_measurement: "kWh"
+        state: "{{ ((states('input_number.maui_ac_hours_today_beach') | float(0)) * (states('input_number.maui_ac_kw_beach') | float(0))) | round(1) }}"
+      - name: "Beach AC cost today"
+        unique_id: maui_ac_cost_today_beach
+        unit_of_measurement: "$"
+        state: "{{ ((states('input_number.maui_ac_hours_today_beach') | float(0)) * (states('input_number.maui_ac_kw_beach') | float(0)) * (states('input_number.maui_ac_cost_per_kwh') | float(0))) | round(2) }}"
+      - name: "Beach AC energy yesterday"
+        unique_id: maui_ac_kwh_yesterday_beach
+        unit_of_measurement: "kWh"
+        state: "{{ ((states('input_number.maui_ac_hours_yesterday_beach') | float(0)) * (states('input_number.maui_ac_kw_beach') | float(0))) | round(1) }}"
+      - name: "Beach AC cost yesterday"
+        unique_id: maui_ac_cost_yesterday_beach
+        unit_of_measurement: "$"
+        state: "{{ ((states('input_number.maui_ac_hours_yesterday_beach') | float(0)) * (states('input_number.maui_ac_kw_beach') | float(0)) * (states('input_number.maui_ac_cost_per_kwh') | float(0))) | round(2) }}"
+      - name: "Beach AC energy this month"
+        unique_id: maui_ac_kwh_month_beach
+        unit_of_measurement: "kWh"
+        state: "{{ ((states('input_number.maui_ac_hours_month_beach') | float(0)) * (states('input_number.maui_ac_kw_beach') | float(0))) | round(1) }}"
+      - name: "Beach AC cost this month"
+        unique_id: maui_ac_cost_month_beach
+        unit_of_measurement: "$"
+        state: "{{ ((states('input_number.maui_ac_hours_month_beach') | float(0)) * (states('input_number.maui_ac_kw_beach') | float(0)) * (states('input_number.maui_ac_cost_per_kwh') | float(0))) | round(2) }}"
+      - name: "Molokini AC energy today"
+        unique_id: maui_ac_kwh_today_molokini
+        unit_of_measurement: "kWh"
+        state: "{{ ((states('input_number.maui_ac_hours_today_molokini') | float(0)) * (states('input_number.maui_ac_kw_molokini') | float(0))) | round(1) }}"
+      - name: "Molokini AC cost today"
+        unique_id: maui_ac_cost_today_molokini
+        unit_of_measurement: "$"
+        state: "{{ ((states('input_number.maui_ac_hours_today_molokini') | float(0)) * (states('input_number.maui_ac_kw_molokini') | float(0)) * (states('input_number.maui_ac_cost_per_kwh') | float(0))) | round(2) }}"
+      - name: "Molokini AC energy yesterday"
+        unique_id: maui_ac_kwh_yesterday_molokini
+        unit_of_measurement: "kWh"
+        state: "{{ ((states('input_number.maui_ac_hours_yesterday_molokini') | float(0)) * (states('input_number.maui_ac_kw_molokini') | float(0))) | round(1) }}"
+      - name: "Molokini AC cost yesterday"
+        unique_id: maui_ac_cost_yesterday_molokini
+        unit_of_measurement: "$"
+        state: "{{ ((states('input_number.maui_ac_hours_yesterday_molokini') | float(0)) * (states('input_number.maui_ac_kw_molokini') | float(0)) * (states('input_number.maui_ac_cost_per_kwh') | float(0))) | round(2) }}"
+      - name: "Molokini AC energy this month"
+        unique_id: maui_ac_kwh_month_molokini
+        unit_of_measurement: "kWh"
+        state: "{{ ((states('input_number.maui_ac_hours_month_molokini') | float(0)) * (states('input_number.maui_ac_kw_molokini') | float(0))) | round(1) }}"
+      - name: "Molokini AC cost this month"
+        unique_id: maui_ac_cost_month_molokini
+        unit_of_measurement: "$"
+        state: "{{ ((states('input_number.maui_ac_hours_month_molokini') | float(0)) * (states('input_number.maui_ac_kw_molokini') | float(0)) * (states('input_number.maui_ac_cost_per_kwh') | float(0))) | round(2) }}"
+      - name: "Mauka AC energy today"
+        unique_id: maui_ac_kwh_today_mauka
+        unit_of_measurement: "kWh"
+        state: "{{ ((states('input_number.maui_ac_hours_today_mauka') | float(0)) * (states('input_number.maui_ac_kw_mauka') | float(0))) | round(1) }}"
+      - name: "Mauka AC cost today"
+        unique_id: maui_ac_cost_today_mauka
+        unit_of_measurement: "$"
+        state: "{{ ((states('input_number.maui_ac_hours_today_mauka') | float(0)) * (states('input_number.maui_ac_kw_mauka') | float(0)) * (states('input_number.maui_ac_cost_per_kwh') | float(0))) | round(2) }}"
+      - name: "Mauka AC energy yesterday"
+        unique_id: maui_ac_kwh_yesterday_mauka
+        unit_of_measurement: "kWh"
+        state: "{{ ((states('input_number.maui_ac_hours_yesterday_mauka') | float(0)) * (states('input_number.maui_ac_kw_mauka') | float(0))) | round(1) }}"
+      - name: "Mauka AC cost yesterday"
+        unique_id: maui_ac_cost_yesterday_mauka
+        unit_of_measurement: "$"
+        state: "{{ ((states('input_number.maui_ac_hours_yesterday_mauka') | float(0)) * (states('input_number.maui_ac_kw_mauka') | float(0)) * (states('input_number.maui_ac_cost_per_kwh') | float(0))) | round(2) }}"
+      - name: "Mauka AC energy this month"
+        unique_id: maui_ac_kwh_month_mauka
+        unit_of_measurement: "kWh"
+        state: "{{ ((states('input_number.maui_ac_hours_month_mauka') | float(0)) * (states('input_number.maui_ac_kw_mauka') | float(0))) | round(1) }}"
+      - name: "Mauka AC cost this month"
+        unique_id: maui_ac_cost_month_mauka
+        unit_of_measurement: "$"
+        state: "{{ ((states('input_number.maui_ac_hours_month_mauka') | float(0)) * (states('input_number.maui_ac_kw_mauka') | float(0)) * (states('input_number.maui_ac_cost_per_kwh') | float(0))) | round(2) }}"
+      - name: "Boardroom AC energy today"
+        unique_id: maui_ac_kwh_today_boardroom
+        unit_of_measurement: "kWh"
+        state: "{{ ((states('input_number.maui_ac_hours_today_boardroom') | float(0)) * (states('input_number.maui_ac_kw_boardroom') | float(0))) | round(1) }}"
+      - name: "Boardroom AC cost today"
+        unique_id: maui_ac_cost_today_boardroom
+        unit_of_measurement: "$"
+        state: "{{ ((states('input_number.maui_ac_hours_today_boardroom') | float(0)) * (states('input_number.maui_ac_kw_boardroom') | float(0)) * (states('input_number.maui_ac_cost_per_kwh') | float(0))) | round(2) }}"
+      - name: "Boardroom AC energy yesterday"
+        unique_id: maui_ac_kwh_yesterday_boardroom
+        unit_of_measurement: "kWh"
+        state: "{{ ((states('input_number.maui_ac_hours_yesterday_boardroom') | float(0)) * (states('input_number.maui_ac_kw_boardroom') | float(0))) | round(1) }}"
+      - name: "Boardroom AC cost yesterday"
+        unique_id: maui_ac_cost_yesterday_boardroom
+        unit_of_measurement: "$"
+        state: "{{ ((states('input_number.maui_ac_hours_yesterday_boardroom') | float(0)) * (states('input_number.maui_ac_kw_boardroom') | float(0)) * (states('input_number.maui_ac_cost_per_kwh') | float(0))) | round(2) }}"
+      - name: "Boardroom AC energy this month"
+        unique_id: maui_ac_kwh_month_boardroom
+        unit_of_measurement: "kWh"
+        state: "{{ ((states('input_number.maui_ac_hours_month_boardroom') | float(0)) * (states('input_number.maui_ac_kw_boardroom') | float(0))) | round(1) }}"
+      - name: "Boardroom AC cost this month"
+        unique_id: maui_ac_cost_month_boardroom
+        unit_of_measurement: "$"
+        state: "{{ ((states('input_number.maui_ac_hours_month_boardroom') | float(0)) * (states('input_number.maui_ac_kw_boardroom') | float(0)) * (states('input_number.maui_ac_cost_per_kwh') | float(0))) | round(2) }}"
+      # Recorded copies of the shared AC circuits, for working out each unit's kW
+      - name: "Upstairs AC subpanel power"
+        unique_id: maui_ac_circuit_copy_1
+        unit_of_measurement: "W"
+        device_class: power
+        state_class: measurement
+        availability: "{{ states('sensor.span_panel_ac_subpanel_2nd_floor_bedrooms_ac_condenser_2_power') not in ['unknown', 'unavailable'] }}"
+        state: "{{ states('sensor.span_panel_ac_subpanel_2nd_floor_bedrooms_ac_condenser_2_power') | float(0) | round(0) }}"
+      - name: "AC condenser Living and Master power"
+        unique_id: maui_ac_circuit_copy_2
+        unit_of_measurement: "W"
+        device_class: power
+        state_class: measurement
+        availability: "{{ states('sensor.span_panel_circuit_9_11_power') not in ['unknown', 'unavailable'] }}"
+        state: "{{ states('sensor.span_panel_circuit_9_11_power') | float(0) | round(0) }}"
+      - name: "Dryer and AC condenser Living Room power"
+        unique_id: maui_ac_circuit_copy_3
+        unit_of_measurement: "W"
+        device_class: power
+        state_class: measurement
+        availability: "{{ states('sensor.span_panel_3_laundry_dryer_ac_condenser_living_room_power') not in ['unknown', 'unavailable'] }}"
+        state: "{{ states('sensor.span_panel_3_laundry_dryer_ac_condenser_living_room_power') | float(0) | round(0) }}"
+      - name: "Dryer 2 and AC condenser Downstairs power"
+        unique_id: maui_ac_circuit_copy_4
+        unit_of_measurement: "W"
+        device_class: power
+        state_class: measurement
+        availability: "{{ states('sensor.span_panel_3_dryer_2_master_bedroom_ac_condenser_downstairs_power') not in ['unknown', 'unavailable'] }}"
+        state: "{{ states('sensor.span_panel_3_dryer_2_master_bedroom_ac_condenser_downstairs_power') | float(0) | round(0) }}"
+
+automation:
+  - id: maui_ac_hours_count
+    alias: "Maui Room AC — count cooling minutes"
+    mode: single
+    trigger:
+      - platform: time_pattern
+        minutes: "/1"
+    action:
+      - repeat:
+          for_each:
+            - {room: beach, climate: climate.beach_room}
+            - {room: molokini, climate: climate.bar}
+            - {room: mauka, climate: climate.upper_mauka}
+            - {room: boardroom, climate: climate.boardroom}
+          sequence:
+            - if:
+                - condition: template
+                  value_template: "{{ state_attr(repeat.item.climate, 'hvac_action') == 'cooling' }}"
+              then:
+                - action: input_number.set_value
+                  target: {entity_id: "input_number.maui_ac_hours_today_{{ repeat.item.room }}"}
+                  data: {value: "{{ (states('input_number.maui_ac_hours_today_' ~ repeat.item.room) | float(0) + 1/60) | round(3) }}"}
+                - action: input_number.set_value
+                  target: {entity_id: "input_number.maui_ac_hours_month_{{ repeat.item.room }}"}
+                  data: {value: "{{ (states('input_number.maui_ac_hours_month_' ~ repeat.item.room) | float(0) + 1/60) | round(3) }}"}
+
+  - id: maui_ac_hours_rollover
+    alias: "Maui Room AC — midnight rollover"
+    trigger:
+      - platform: time
+        at: "00:00:05"
+    action:
+      - repeat:
+          for_each: [beach, molokini, mauka, boardroom]
+          sequence:
+            - action: input_number.set_value
+              target: {entity_id: "input_number.maui_ac_hours_yesterday_{{ repeat.item }}"}
+              data: {value: "{{ states('input_number.maui_ac_hours_today_' ~ repeat.item) | float(0) }}"}
+            - action: input_number.set_value
+              target: {entity_id: "input_number.maui_ac_hours_today_{{ repeat.item }}"}
+              data: {value: 0}
+            - if:
+                - condition: template
+                  value_template: "{{ now().day == 1 }}"
+              then:
+                - action: input_number.set_value
+                  target: {entity_id: "input_number.maui_ac_hours_month_{{ repeat.item }}"}
+                  data: {value: 0}

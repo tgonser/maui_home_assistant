@@ -143,7 +143,7 @@ export function WallV2() {
         ) : tab === "Pool" ? (
           <PoolScreen states={states} />
         ) : tab === "Energy" ? (
-          <EnergyScreen states={states} />
+          <EnergyScreen states={states} owner={role.kind !== "guest"} />
         ) : tab === "Music" ? (
           <MusicScreen states={states} />
         ) : (

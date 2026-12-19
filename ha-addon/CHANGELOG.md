@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.166
+- Energy (owners only): new **Guest room AC** card for Beach, Molokini, Mauka and Boardroom: hours each room's AC was cooling and the estimated cost, today, yesterday and this month, plus a total.
+
 ## 1.0.165
 - House map: the Molokini door now has its sensor (UniFi, Dec 18) — shows open/closed and pauses the Molokini AC like the other suites.
 

@@ -26,7 +26,7 @@ function useSummed(a: string, b: string) {
   }, [pa, pb]);
 }
 
-export function EnergyScreen({ states }: { states: Map<string, HAState> }) {
+export function EnergyScreen({ states, owner = true }: { states: Map<string, HAState>; owner?: boolean }) {
   const list = useMemo(() => [...states.values()], [states]);
   const solarRows = useSolarPeriods(list);
   const grid = useGridCostStatistics();
@@ -80,6 +80,7 @@ export function EnergyScreen({ states }: { states: Map<string, HAState> }) {
         <Tile label="This month" big={s ? credit(-s.currentMonthCost) : "—"} unit="" sub={grid.loading ? "loading…" : grid.error ? "unavailable" : s && s.currentMonthCost > 0 ? "owed on the bill so far" : "credit on the bill so far"} color={s && s.currentMonthCost > 0 ? "#7A2E14" : "#2E6B3A"} />
         <Tile label="Solar last 7 days" big={solarRows.sevenDay.value.replace(" kWh", "")} unit={solarRows.sevenDay.value.includes("kWh") ? "kWh" : ""} sub="today + previous 6" color="#B07800" />
       </div>
+      {owner && <RoomAcCard states={states} />}
       {logOpen && <BalanceLog onClose={() => setLogOpen(false)} />}
     </div>
   );
@@ -235,5 +236,43 @@ function NetChart({ net }: { net: { t: number; net: number }[] }) {
       <polyline points={pts} fill="none" stroke="#3FA66A" strokeWidth="1.6" clipPath="url(#ncAbove)" />
       <polyline points={pts} fill="none" stroke="#C0392B" strokeWidth="1.6" clipPath="url(#ncBelow)" />
     </svg>
+  );
+}
+
+// Guest room AC (owners only): hours each suite's AC was cooling, and an
+// estimated cost = hours x the unit's measured kW x the grid rate.
+// HA side: ha-config/maui_room_ac_energy.yaml.
+export const ROOM_AC: Array<[string, string]> = [["beach", "Beach"], ["molokini", "Molokini"], ["mauka", "Mauka"], ["boardroom", "Boardroom"]];
+const AC_PERIODS: Array<[string, string, string]> = [["today", "today", "Today"], ["yesterday", "yesterday", "Yesterday"], ["month", "this_month", "This month"]];
+
+export function roomAcRows(states: Map<string, HAState>) {
+  const num = (id: string) => { const n = Number(states.get(id)?.state); return Number.isFinite(n) ? n : null; };
+  return ROOM_AC.map(([k, name]) => ({
+    name,
+    cooling: states.get(`binary_sensor.${k}_ac_cooling`)?.state === "on",
+    cells: AC_PERIODS.map(([p, slug]) => ({ hours: num(`input_number.maui_ac_hours_${p}_${k}`), cost: num(`sensor.${k}_ac_cost_${slug}`) })),
+  }));
+}
+
+function RoomAcCard({ states }: { states: Map<string, HAState> }) {
+  const rows = roomAcRows(states);
+  if (rows.every((r) => r.cells.every((c) => c.hours == null))) return null;
+  const rate = Number(states.get("input_number.maui_ac_cost_per_kwh")?.state);
+  const cell = (c: { hours: number | null; cost: number | null }) => (c.hours == null ? "—" : `${c.hours.toFixed(1)} h · $${(c.cost ?? 0).toFixed(2)}`);
+  const total = (i: number) => rows.reduce((a, r) => a + (r.cells[i].cost ?? 0), 0);
+  return (
+    <section className="v2-card" aria-label="Guest room AC">
+      <div className="v2-sec-head"><span className="v2-h">Guest room AC</span><span className="v2-small">hours cooling · estimated cost</span></div>
+      <table className="v2-balance-table">
+        <thead><tr><th>Room</th>{AC_PERIODS.map(([, , l]) => <th key={l}>{l}</th>)}</tr></thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.name}><td>{r.name}{r.cooling ? " · cooling now" : ""}</td>{r.cells.map((c, i) => <td key={i}>{cell(c)}</td>)}</tr>
+          ))}
+          <tr><td><b>All four</b></td>{AC_PERIODS.map((_, i) => <td key={i}><b>${total(i).toFixed(2)}</b></td>)}</tr>
+        </tbody>
+      </table>
+      <p className="v2-small">Estimate: hours the thermostat was cooling × each unit's measured draw × {Number.isFinite(rate) ? `$${rate.toFixed(2)}` : "the grid rate"} per kWh. Much of this is covered by solar and batteries, so it's what the power would cost from the grid.</p>
+    </section>
   );
 }
