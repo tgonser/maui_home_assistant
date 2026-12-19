@@ -895,7 +895,8 @@
       },
       {
        "entity": "input_datetime.maui_t2_left_home",
-       "name": "T2 phone left home"
+       "name": "T2 phone left home",
+       "type": "simple-entity"
       },
       {
        "entity": "automation.maui_gate_alert_car_gate_left_open",
@@ -959,6 +960,25 @@
        "type": "tile",
        "entity": "sensor.pool_double_sliders_temperature",
        "name": "Rack air (closet)"
+      }
+     ]
+    },
+    {
+     "type": "history-graph",
+     "title": "Temperatures — last 48 h",
+     "hours_to_show": 48,
+     "entities": [
+      {
+       "entity": "sensor.makena_beach_dream_machine_pro_makena_beach_dream_machine_pro_cpu_temperature",
+       "name": "Router CPU"
+      },
+      {
+       "entity": "sensor.makena_beach_dream_machine_pro_makena_beach_dream_machine_pro_local_temperature",
+       "name": "Router case"
+      },
+      {
+       "entity": "sensor.pool_double_sliders_temperature",
+       "name": "Rack air"
       }
      ]
     },
