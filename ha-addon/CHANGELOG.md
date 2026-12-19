@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.165
+- House map: the Molokini door now has its sensor (UniFi, Dec 18) — shows open/closed and pauses the Molokini AC like the other suites.
+
 ## 1.0.164
 - Motion: times are now current. The list re-reads as soon as the screen wakes and whenever motion starts or a door opens/closes (it could show "24 min ago" for motion 3 minutes old).
 - Motion now includes doors: "Mudroom Door opened 2 min ago", open doors show "Open". The Access reader's camera ("Mud room door", never reported) is gone from the list.
