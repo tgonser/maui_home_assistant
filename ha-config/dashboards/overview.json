@@ -626,6 +626,59 @@
      "show_header_toggle": false
     },
     {
+     "type": "vertical-stack",
+     "cards": [
+      {
+       "type": "tile",
+       "entity": "light.stair_helper_lights",
+       "name": "Stair path lights",
+       "vertical": false,
+       "features_position": "inline",
+       "features": [
+        {
+         "type": "light-brightness"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "light.sitting_lights",
+       "name": "Sitting path lights",
+       "vertical": false,
+       "features_position": "inline",
+       "features": [
+        {
+         "type": "light-brightness"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "light.pub_path",
+       "name": "Pub path lights",
+       "vertical": false,
+       "features_position": "inline",
+       "features": [
+        {
+         "type": "light-brightness"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "light.bbq_light_path",
+       "name": "BBQ path lights",
+       "vertical": false,
+       "features_position": "inline",
+       "features": [
+        {
+         "type": "light-brightness"
+        }
+       ]
+      }
+     ]
+    },
+    {
      "type": "entities",
      "title": "Night automations",
      "state_color": true,
