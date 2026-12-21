@@ -38,7 +38,7 @@ export function EnergyScreen({ states, owner = true }: { states: Map<string, HAS
   const [view, setView] = useState<"grid" | "solar">("grid");
   const [logOpen, setLogOpen] = useState(false);
   // Owners get two sub-tabs: the live power view and the guest-room AC table.
-  const [page, setPage] = useState<"power" | "rooms">("power");
+  const [page, setPage] = useState<"power" | "totals" | "rooms">("power");
   const e = energyNow(states);
   const num = (id: string) => { const n = Number(states.get(id)?.state); return Number.isFinite(n) ? n : null; };
   const exported = (num(`${S1}grid_exported`) ?? 0) + (num(`${S2}grid_exported`) ?? 0);
@@ -52,16 +52,25 @@ export function EnergyScreen({ states, owner = true }: { states: Map<string, HAS
 
   return (
     <div className="v2-energy">
-      {owner && (
-        <div className="v2-tabs-row">
-          <div className="v2-seg v2-seg-sm" role="tablist" aria-label="Energy view">
-            <button type="button" role="tab" aria-selected={page === "power"} className={page === "power" ? "on" : ""} onClick={() => setPage("power")}>Power</button>
-            <button type="button" role="tab" aria-selected={page === "rooms"} className={page === "rooms" ? "on" : ""} onClick={() => setPage("rooms")}>Guest room AC</button>
-          </div>
+      <div className="v2-tabs-row">
+        <div className="v2-seg v2-seg-sm" role="tablist" aria-label="Energy view">
+          {(owner ? (["power", "totals", "rooms"] as const) : (["power", "totals"] as const)).map((t) => (
+            <button key={t} type="button" role="tab" aria-selected={page === t} className={page === t ? "on" : ""} onClick={() => setPage(t)}>
+              {t === "power" ? "Power" : t === "totals" ? "Totals" : "Guest room AC"}
+            </button>
+          ))}
         </div>
-      )}
+      </div>
       {owner && page === "rooms" ? (
         <div className="v2-energy-rooms"><RoomAcCard states={states} /></div>
+      ) : page === "totals" ? (
+      <div className="v2-energy-tiles">
+        <Tile label="Solar made today" big={solarRows.today.value.replace(" kWh", "")} unit={solarRows.today.value.includes("kWh") ? "kWh" : ""} sub={solarRows.today.warning ? solarRows.today.detail : "Main Envoy, hourly"} color="#B07800" />
+        <Tile label="Sold to the grid" big={exported.toFixed(1)} unit="kWh" sub={`bought ${imported.toFixed(1)} kWh today`} color="#2E6B3A" />
+        <Tile label="Today vs. grid" big={credit(s?.todayBalance)} unit="" sub={s && !s.isTodayComplete ? "still adding up" : s && s.todayBalance < 0 ? "cost after selling back" : "credit after buying back"} color={s && s.todayBalance < 0 ? "#7A2E14" : "#2E6B3A"} />
+        <Tile label="This month" big={s ? credit(-s.currentMonthCost) : "—"} unit="" sub={grid.loading ? "loading…" : grid.error ? "unavailable" : s && s.currentMonthCost > 0 ? "owed on the bill so far" : "credit on the bill so far"} color={s && s.currentMonthCost > 0 ? "#7A2E14" : "#2E6B3A"} />
+        <Tile label="Solar last 7 days" big={solarRows.sevenDay.value.replace(" kWh", "")} unit={solarRows.sevenDay.value.includes("kWh") ? "kWh" : ""} sub="today + previous 6" color="#B07800" />
+      </div>
       ) : (<>
       <EnergyStrip states={states} />
       <div className="v2-energy-mid">
@@ -85,13 +94,6 @@ export function EnergyScreen({ states, owner = true }: { states: Map<string, HAS
             Battery balance {balanceOn ? "on" : "off"}{balanceStatus ? ` · ${balanceStatus}` : ""}{moved != null && moved > 0 ? ` · moved ${moved.toFixed(1)} kWh today` : ""} · <u>By day</u>
           </button>
         </section>
-      </div>
-      <div className="v2-energy-tiles">
-        <Tile label="Solar made today" big={solarRows.today.value.replace(" kWh", "")} unit={solarRows.today.value.includes("kWh") ? "kWh" : ""} sub={solarRows.today.warning ? solarRows.today.detail : "Main Envoy, hourly"} color="#B07800" />
-        <Tile label="Sold to the grid" big={exported.toFixed(1)} unit="kWh" sub={`bought ${imported.toFixed(1)} kWh today`} color="#2E6B3A" />
-        <Tile label="Today vs. grid" big={credit(s?.todayBalance)} unit="" sub={s && !s.isTodayComplete ? "still adding up" : s && s.todayBalance < 0 ? "cost after selling back" : "credit after buying back"} color={s && s.todayBalance < 0 ? "#7A2E14" : "#2E6B3A"} />
-        <Tile label="This month" big={s ? credit(-s.currentMonthCost) : "—"} unit="" sub={grid.loading ? "loading…" : grid.error ? "unavailable" : s && s.currentMonthCost > 0 ? "owed on the bill so far" : "credit on the bill so far"} color={s && s.currentMonthCost > 0 ? "#7A2E14" : "#2E6B3A"} />
-        <Tile label="Solar last 7 days" big={solarRows.sevenDay.value.replace(" kWh", "")} unit={solarRows.sevenDay.value.includes("kWh") ? "kWh" : ""} sub="today + previous 6" color="#B07800" />
       </div>
       </>)}
       {logOpen && <BalanceLog onClose={() => setLogOpen(false)} />}

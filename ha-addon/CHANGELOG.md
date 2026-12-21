@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.169
+- Energy: the totals row (solar today, sold, today vs. grid, this month, last 7 days) moved to its own "Totals" sub-tab. Tabs: Power | Totals | Guest room AC (owners).
+
 ## 1.0.168
 - Energy: cards no longer squash on shorter screens (e.g. with the HA sidebar showing); the page scrolls instead, so both Powerwall systems and the tiles are always readable. Chart buttons no longer wrap.
 
