@@ -224,10 +224,11 @@
 .v2-garage { display: flex; align-items: baseline; gap: 14px; }
 
 /* Energy */
-.v2-energy { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
-.v2-energy-mid { flex: 1; min-height: 0; display: flex; gap: 12px; }
+.v2-energy { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+.v2-energy > * { flex-shrink: 0; }
+.v2-energy-mid { flex: 1 0 auto; min-height: 0; display: flex; gap: 12px; align-items: stretch; }
 .v2-chart-card { flex: 1.6; min-width: 0; padding: 10px 16px; display: flex; flex-direction: column; }
-.v2-chart { flex: 1; min-height: 0; width: 100%; }
+.v2-chart { flex: 1; min-height: 200px; width: 100%; }
 .lg-solar { background: #F6D98A; }
 .lg-house { height: 2px !important; background: var(--ink); }
 .v2-pw { flex: 1; min-width: 300px; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
@@ -393,7 +394,7 @@
 .v2-motion-item span:last-child { color: var(--muted); white-space: nowrap; }
 .v2-motion-item.on { background: #FFF1C9; font-weight: 600; }
 .v2-motion-item.on span:last-child { color: #8A5A00; }
-.v2-seg-sm button { height: 34px; padding: 0 14px; font-size: 13px; }
+.v2-seg-sm button { height: 34px; padding: 0 14px; font-size: 13px; white-space: nowrap; }
 .lg-sell { background: #3FA66A; }
 .lg-buy { background: #D9534F; }
 .v2-gear { border: 0; background: var(--sand-2); width: 44px; height: 44px; border-radius: 50%; font-size: 22px; line-height: 1; cursor: pointer; color: var(--ink); }

@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.168
+- Energy: cards no longer squash on shorter screens (e.g. with the HA sidebar showing); the page scrolls instead, so both Powerwall systems and the tiles are always readable. Chart buttons no longer wrap.
+
 ## 1.0.167
 - Energy (owners): the Guest room AC table moved to its own sub-tab ("Power" | "Guest room AC") so it no longer squeezes the power view.
 
