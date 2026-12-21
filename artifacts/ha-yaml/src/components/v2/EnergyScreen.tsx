@@ -37,6 +37,8 @@ export function EnergyScreen({ states, owner = true }: { states: Map<string, HAS
   const net = useMemo(() => { const end = Date.now(); return buildNetGridSeries(g1, g2, end - 24 * 3600_000, end); }, [g1, g2]);
   const [view, setView] = useState<"grid" | "solar">("grid");
   const [logOpen, setLogOpen] = useState(false);
+  // Owners get two sub-tabs: the live power view and the guest-room AC table.
+  const [page, setPage] = useState<"power" | "rooms">("power");
   const e = energyNow(states);
   const num = (id: string) => { const n = Number(states.get(id)?.state); return Number.isFinite(n) ? n : null; };
   const exported = (num(`${S1}grid_exported`) ?? 0) + (num(`${S2}grid_exported`) ?? 0);
@@ -50,6 +52,17 @@ export function EnergyScreen({ states, owner = true }: { states: Map<string, HAS
 
   return (
     <div className="v2-energy">
+      {owner && (
+        <div className="v2-tabs-row">
+          <div className="v2-seg v2-seg-sm" role="tablist" aria-label="Energy view">
+            <button type="button" role="tab" aria-selected={page === "power"} className={page === "power" ? "on" : ""} onClick={() => setPage("power")}>Power</button>
+            <button type="button" role="tab" aria-selected={page === "rooms"} className={page === "rooms" ? "on" : ""} onClick={() => setPage("rooms")}>Guest room AC</button>
+          </div>
+        </div>
+      )}
+      {owner && page === "rooms" ? (
+        <div className="v2-energy-rooms"><RoomAcCard states={states} /></div>
+      ) : (<>
       <EnergyStrip states={states} />
       <div className="v2-energy-mid">
         <section className="v2-card v2-chart-card" aria-label="Last 24 hours">
@@ -80,7 +93,7 @@ export function EnergyScreen({ states, owner = true }: { states: Map<string, HAS
         <Tile label="This month" big={s ? credit(-s.currentMonthCost) : "—"} unit="" sub={grid.loading ? "loading…" : grid.error ? "unavailable" : s && s.currentMonthCost > 0 ? "owed on the bill so far" : "credit on the bill so far"} color={s && s.currentMonthCost > 0 ? "#7A2E14" : "#2E6B3A"} />
         <Tile label="Solar last 7 days" big={solarRows.sevenDay.value.replace(" kWh", "")} unit={solarRows.sevenDay.value.includes("kWh") ? "kWh" : ""} sub="today + previous 6" color="#B07800" />
       </div>
-      {owner && <RoomAcCard states={states} />}
+      </>)}
       {logOpen && <BalanceLog onClose={() => setLogOpen(false)} />}
     </div>
   );
@@ -256,7 +269,7 @@ export function roomAcRows(states: Map<string, HAState>) {
 
 function RoomAcCard({ states }: { states: Map<string, HAState> }) {
   const rows = roomAcRows(states);
-  if (rows.every((r) => r.cells.every((c) => c.hours == null))) return null;
+  if (rows.every((r) => r.cells.every((c) => c.hours == null))) return <section className="v2-card v2-muted">Guest room AC tracking isn't reporting yet.</section>;
   const rate = Number(states.get("input_number.maui_ac_cost_per_kwh")?.state);
   const cell = (c: { hours: number | null; cost: number | null }) => (c.hours == null ? "—" : `${c.hours.toFixed(1)} h · $${(c.cost ?? 0).toFixed(2)}`);
   const total = (i: number) => rows.reduce((a, r) => a + (r.cells[i].cost ?? 0), 0);

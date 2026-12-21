@@ -520,3 +520,6 @@
 .v2-lux-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
 .v2-lux-row { display: grid; grid-template-columns: 130px 1fr; align-items: center; gap: 10px; }
 .v2-lux-row input[type="range"] { width: 100%; accent-color: var(--teal); }
+
+/* Energy → Guest room AC sub-tab */
+.v2-energy-rooms { flex: 1; min-height: 0; overflow-y: auto; }

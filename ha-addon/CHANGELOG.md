@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.167
+- Energy (owners): the Guest room AC table moved to its own sub-tab ("Power" | "Guest room AC") so it no longer squeezes the power view.
+
 ## 1.0.166
 - Energy (owners only): new **Guest room AC** card for Beach, Molokini, Mauka and Boardroom: hours each room's AC was cooling and the estimated cost, today, yesterday and this month, plus a total.
 
