@@ -943,3 +943,4 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
 - Dec 21: Wall 1.0.167: Energy screen sub-tabs for owners (Power | Guest room AC); the AC table was overlapping the power view.
 - Dec 21: Wall 1.0.168: Energy layout no longer overlaps on short screens (scrolls; chart min height; Powerwall card keeps both systems).
 - Dec 21: Wall 1.0.169: Energy "Totals" sub-tab holds the five tiles; Power tab is just the flow, chart and Powerwalls.
+- Dec 21: maui_presence.yaml: face name now taken from the face Protect matched (alarm.triggers[0].group.name), not the alarm name. First real events showed the Chef Jackie and Cathy alarms firing for Emily (blank extra face condition). Installed, config valid, parse tested.

@@ -8,6 +8,9 @@
 #    face", not whose. So Protect's Alarm Manager calls this webhook, one
 #    alarm per known person, alarm named "HA face: <Name>". The sensor below
 #    keeps the last recognised name and when each person was last seen.
+#    The name comes from the face Protect actually matched
+#    (alarm.triggers[0].group.name), not the alarm's name: an alarm with a
+#    blank face condition fires for every known face (seen Dec 21).
 #    Webhook (local network only): http://192.168.1.35:8123/api/webhook/maui_protect_face_0cd4fc7e014611b1
 #    Webhooks fire when Protect's event ends, so this is "last seen", too slow
 #    for instant actions. (T2, Dec 21 2026)
@@ -25,8 +28,10 @@ template:
         icon: mdi:face-recognition
         state: >
           {% set a = (trigger.json or {}).get('alarm', {}) if trigger.json is mapping else {} %}
-          {% set n = a.get('name', '') | string %}
-          {{ (n | regex_replace('(?i)^\\s*ha\\s*face\\s*:\\s*', '') | trim) or 'Unknown' }}
+          {% set t = a.get('triggers', []) %}
+          {% set g = (t[0].get('group', {}) if t and t[0] is mapping else {}) %}
+          {% set n = (g.get('name', '') if g is mapping else '') | string | trim %}
+          {{ n or ((a.get('name', '') | string | regex_replace('(?i)^\\s*ha\\s*face\\s*:\\s*', '') | trim) or 'Unknown') }}
         attributes:
           seen_at: "{{ now().isoformat() }}"
           camera: >
@@ -35,7 +40,9 @@ template:
             {{ (t[0].get('device') if t and t[0] is mapping else '') }}
           last_seen: >
             {% set a = (trigger.json or {}).get('alarm', {}) if trigger.json is mapping else {} %}
-            {% set n = (a.get('name', '') | string | regex_replace('(?i)^\\s*ha\\s*face\\s*:\\s*', '') | trim) or 'Unknown' %}
+            {% set t = a.get('triggers', []) %}
+            {% set g = (t[0].get('group', {}) if t and t[0] is mapping else {}) %}
+            {% set n = ((g.get('name', '') if g is mapping else '') | string | trim) or ((a.get('name', '') | string | regex_replace('(?i)^\\s*ha\\s*face\\s*:\\s*', '') | trim) or 'Unknown') %}
             {% set prev = this.attributes.last_seen if this is defined and this.attributes.last_seen is mapping else {} %}
             {{ dict(prev, **{n: now().isoformat()}) }}
           raw: "{{ (trigger.json | tojson)[:1000] if trigger.json is defined else '' }}"
