@@ -1,0 +1,56 @@
+# =============================================================================
+# Maui Presence — who's home, and who the cameras recognised
+# =============================================================================
+# 1. person.* entities follow phones (person.tom: device_tracker.temp GPS +
+#    device_tracker.t2_iphone_wifi UniFi Wi-Fi). Add others as their phones
+#    are identified (Settings > People in HA).
+# 2. UniFi Protect face recognition: HA's Protect integration only says "a
+#    face", not whose. So Protect's Alarm Manager calls this webhook, one
+#    alarm per known person, alarm named "HA face: <Name>". The sensor below
+#    keeps the last recognised name and when each person was last seen.
+#    Webhook (local network only): http://192.168.1.35:8123/api/webhook/maui_protect_face_0cd4fc7e014611b1
+#    Webhooks fire when Protect's event ends, so this is "last seen", too slow
+#    for instant actions. (T2, Dec 21 2026)
+# =============================================================================
+
+template:
+  - trigger:
+      - platform: webhook
+        webhook_id: maui_protect_face_0cd4fc7e014611b1
+        allowed_methods: [POST, PUT]
+        local_only: true
+    sensor:
+      - name: "Last recognised face"
+        unique_id: maui_last_recognised_face
+        icon: mdi:face-recognition
+        state: >
+          {% set a = (trigger.json or {}).get('alarm', {}) if trigger.json is mapping else {} %}
+          {% set n = a.get('name', '') | string %}
+          {{ (n | regex_replace('(?i)^\\s*ha\\s*face\\s*:\\s*', '') | trim) or 'Unknown' }}
+        attributes:
+          seen_at: "{{ now().isoformat() }}"
+          camera: >
+            {% set a = (trigger.json or {}).get('alarm', {}) if trigger.json is mapping else {} %}
+            {% set t = a.get('triggers', []) %}
+            {{ (t[0].get('device') if t and t[0] is mapping else '') }}
+          last_seen: >
+            {% set a = (trigger.json or {}).get('alarm', {}) if trigger.json is mapping else {} %}
+            {% set n = (a.get('name', '') | string | regex_replace('(?i)^\\s*ha\\s*face\\s*:\\s*', '') | trim) or 'Unknown' %}
+            {% set prev = this.attributes.last_seen if this is defined and this.attributes.last_seen is mapping else {} %}
+            {{ dict(prev, **{n: now().isoformat()}) }}
+          raw: "{{ (trigger.json | tojson)[:1000] if trigger.json is defined else '' }}"
+
+  - sensor:
+      - name: "People home"
+        unique_id: maui_people_home
+        icon: mdi:home-account
+        state: "{{ states.person | selectattr('state', 'eq', 'home') | list | count }}"
+        attributes:
+          names: "{{ states.person | selectattr('state', 'eq', 'home') | map(attribute='name') | list }}"
+          recently_seen_by_camera: >
+            {% set ls = state_attr('sensor.last_recognised_face', 'last_seen') or {} %}
+            {% set ns = namespace(out=[]) %}
+            {% for k, v in ls.items() if k != 'Unknown' and (now() - as_datetime(v)).total_seconds() < 3*3600 %}
+              {% set ns.out = ns.out + [k] %}
+            {% endfor %}
+            {{ ns.out }}
