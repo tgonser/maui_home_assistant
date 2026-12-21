@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { whosHere } from "@/lib/whosHere";
 import { turnLightsOn } from "@/lib/turnLightsOn";
 import { activityText, lastMotionFromHistory, recentActivity } from "@/lib/motionList";
 import { HOUSE_MODES, MODE_ENTITY, modeGuard } from "@/lib/houseMode";
@@ -304,6 +305,7 @@ function HomeScreen({ states, now }: { states: Map<string, HAState>; now: number
               {paused.length > 0 ? ` — ${paused.map(roomName).join(", ")} AC should pause` : ""}
             </div>
           )}
+          <WhoRow states={states} now={now} />
           <Row label="Guests staying" value={inUse.size ? GUEST_SUITES.filter((s) => inUse.has(s.id)).map((s) => s.name).join(" · ") : "None"} sub="Shown when a guest sets a wake-up in their suite" />
           <Row label="Music" value={playing.length ? playing.map((p) => String(p.attributes.friendly_name)).join(" + ") : "Nothing playing"} sub={song ? `${song.attributes.media_title}${song.attributes.media_artist ? ` · ${song.attributes.media_artist}` : ""}` : ""} />
           <Row label="Climate" value={avg != null ? `Inside avg ${avg}°` : "—"} sub={`${cooling} of ${temps.length} zones cooling`} />
@@ -427,6 +429,18 @@ function MotionRow({ states, now }: { states: Map<string, HAState>; now: number 
 }
 
 const titleCase = (s: string) => s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+
+function WhoRow({ states, now }: { states: Map<string, HAState>; now: number }) {
+  const w = useMemo(() => whosHere(states, now), [states, now]);
+  const list = (xs: { name: string; how: string }[]) => xs.map((p) => `${p.name} · ${p.how}`).join(", ");
+  return (
+    <Row
+      label="Who's here"
+      value={w.now.length ? `Now: ${list(w.now)}` : "Now: no one seen in the last 10 min"}
+      sub={w.today.length ? `Today: ${list(w.today)}` : "Today: no one else seen by cameras"}
+    />
+  );
+}
 
 function Row({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (

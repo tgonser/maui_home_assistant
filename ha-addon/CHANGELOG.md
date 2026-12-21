@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.170
+- Home (owners): "Who's here" row. Now = recognised by a camera in the last 10 min or phone home; Today = recognised by a camera in the last 24 h. From the Protect face-alarm webhook (sensor.last_recognised_face).
+
 ## 1.0.169
 - Energy: the totals row (solar today, sold, today vs. grid, this month, last 7 days) moved to its own "Totals" sub-tab. Tabs: Power | Totals | Guest room AC (owners).
 
