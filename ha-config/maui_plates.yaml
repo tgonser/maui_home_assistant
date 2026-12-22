@@ -5,7 +5,7 @@
 # detection" on; HA's Protect integration puts the plate in the
 # license_plate attribute of event.<camera>_vehicle.
 # - Alert to T2's iPhone (notify.mobile_app_temp) for ANY plate read.
-# - Same plate is alerted at most once per 15 min (the garage camera can
+# - Same car (named) or plate is alerted at most once per 15 min (the garage camera can
 #   read one parked car 10 times in half an hour).
 # - Cars with no plate read are not alerted (Garage PTZ alone logs ~900
 #   vehicle events a week).
@@ -35,7 +35,7 @@ automation:
     variables:
       names:
         LNY913: "Cathy & Greg's rental Jeep"
-        LLM795: "Tom's car"
+        LLM795: "Tom's Jeep"
         353G: "Tom's Jeep"
         LLA706: "Ellen's BMW"
         LA706: "Ellen's BMW"
@@ -48,9 +48,10 @@ automation:
         {% set t = a.vehicleType.val if a.vehicleType is defined and a.vehicleType is mapping else '' %}
         {{ (c ~ ' ' ~ t) | trim }}
       who: "{{ names[plate] if plate in names else '' }}"
+      key: "{{ who if who else plate }}"
       prev: >
         {% set d = state_attr('sensor.last_vehicle_plate', 'last_seen') %}
-        {{ d[plate] if d is mapping and plate in d else '' }}
+        {{ d[key] if d is mapping and key in d else '' }}
     condition:
       - "{{ trigger.to_state is not none and trigger.to_state.state not in ['unknown', 'unavailable'] }}"
       - "{{ plate | length >= 2 }}"
@@ -62,6 +63,7 @@ automation:
           camera: "{{ camera }}"
           kind: "{{ kind }}"
           who: "{{ who }}"
+          key: "{{ key }}"
       - service: notify.mobile_app_temp
         data:
           title: "{{ who ~ ' (' ~ plate ~ ')' if who else 'Car ' ~ plate }}"
@@ -87,4 +89,4 @@ template:
             {% for k, v in prev.items() if (now() - as_datetime(v)).total_seconds() < 7 * 86400 %}
               {% set ns.d = dict(ns.d, **{k: v}) %}
             {% endfor %}
-            {{ dict(ns.d, **{trigger.event.data.plate: now().isoformat()}) }}
+            {{ dict(ns.d, **{(trigger.event.data.key | default(trigger.event.data.plate, true)): now().isoformat()}) }}

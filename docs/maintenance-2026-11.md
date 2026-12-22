@@ -949,3 +949,4 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
 - Dec 21: maui_plates.yaml: LLM795 = Tom's car. Installed.
 - Dec 21: maui_plates.yaml: LLA706 (and misreads LA706, LEA706) = Ellen's BMW. Installed.
 - Dec 21: maui_plates.yaml: 353G = Tom's Jeep (partial read). Installed.
+- Dec 21: maui_plates.yaml: LLM795 and 353G both = Tom's Jeep; 15-min repeat limit now per named car (so two misreads of one car = one alert). Installed, config valid.
