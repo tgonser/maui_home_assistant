@@ -36,6 +36,9 @@ automation:
       names:
         LNY913: "Cathy & Greg's rental Jeep"
         LLM795: "Tom's car"
+        LLA706: "Ellen's BMW"
+        LA706: "Ellen's BMW"
+        LEA706: "Ellen's BMW"
       plate: "{{ (trigger.to_state.attributes.license_plate | default('', true) | string | upper | trim) if trigger.to_state else '' }}"
       camera: "{{ (trigger.to_state.attributes.friendly_name | default(trigger.entity_id) | string) | regex_replace(' Vehicle$', '') }}"
       kind: >
