@@ -1,0 +1,85 @@
+# =============================================================================
+# Maui Plates — phone alert when a camera reads a licence plate
+# =============================================================================
+# UniFi Protect already reads plates on the cameras with "License plate
+# detection" on; HA's Protect integration puts the plate in the
+# license_plate attribute of event.<camera>_vehicle.
+# - Alert to T2's iPhone (notify.mobile_app_temp) for ANY plate read.
+# - Same plate is alerted at most once per 15 min (the garage camera can
+#   read one parked car 10 times in half an hour).
+# - Cars with no plate read are not alerted (Garage PTZ alone logs ~900
+#   vehicle events a week).
+# - sensor.last_vehicle_plate keeps the last plate and, per plate, when it
+#   was last alerted (attribute last_seen). (T2, Dec 21 2026)
+# - Known plates: add to the "names" list below (plate: who).
+# =============================================================================
+
+automation:
+  - id: maui_plate_alert
+    alias: "Maui: licence plate alert"
+    mode: queued
+    max: 20
+    trigger:
+      - platform: state
+        entity_id:
+          - event.g6_pro_entry_vehicle
+          - event.garage_g5_ptz_vehicle
+          - event.entry_g6_ptz_vehicle
+          - event.bbq_g6_ptz_vehicle
+          - event.south_g6_turret_vehicle
+          - event.north_g6_turret_vehicle
+          - event.g6_turret_vehicle
+          - event.g6_instant_vehicle
+          - event.south_pool_g6_ptz_vehicle
+          - event.master_lanai_g6_ptz_vehicle
+    variables:
+      names:
+        LNY913: "Cathy & Greg's rental Jeep"
+      plate: "{{ (trigger.to_state.attributes.license_plate | default('', true) | string | upper | trim) if trigger.to_state else '' }}"
+      camera: "{{ (trigger.to_state.attributes.friendly_name | default(trigger.entity_id) | string) | regex_replace(' Vehicle$', '') }}"
+      kind: >
+        {% set a = trigger.to_state.attributes.attributes if trigger.to_state and trigger.to_state.attributes.attributes is mapping else {} %}
+        {% set c = a.color.val if a.color is defined and a.color is mapping else '' %}
+        {% set t = a.vehicleType.val if a.vehicleType is defined and a.vehicleType is mapping else '' %}
+        {{ (c ~ ' ' ~ t) | trim }}
+      who: "{{ names[plate] if plate in names else '' }}"
+      prev: >
+        {% set d = state_attr('sensor.last_vehicle_plate', 'last_seen') %}
+        {{ d[plate] if d is mapping and plate in d else '' }}
+    condition:
+      - "{{ trigger.to_state is not none and trigger.to_state.state not in ['unknown', 'unavailable'] }}"
+      - "{{ plate | length >= 2 }}"
+      - "{{ prev == '' or (now() - as_datetime(prev)).total_seconds() > 900 }}"
+    action:
+      - event: maui_plate_seen
+        event_data:
+          plate: "{{ plate }}"
+          camera: "{{ camera }}"
+          kind: "{{ kind }}"
+          who: "{{ who }}"
+      - service: notify.mobile_app_temp
+        data:
+          title: "{{ who ~ ' (' ~ plate ~ ')' if who else 'Car ' ~ plate }}"
+          message: "{{ camera }}{{ ' · ' ~ kind if kind else '' }} · {{ now().strftime('%-I:%M %p') }}"
+
+template:
+  - trigger:
+      - platform: event
+        event_type: maui_plate_seen
+    sensor:
+      - name: "Last vehicle plate"
+        unique_id: maui_last_vehicle_plate
+        icon: mdi:car-search
+        state: "{{ trigger.event.data.plate }}"
+        attributes:
+          camera: "{{ trigger.event.data.camera }}"
+          kind: "{{ trigger.event.data.kind }}"
+          who: "{{ trigger.event.data.who | default('') }}"
+          seen_at: "{{ now().isoformat() }}"
+          last_seen: >
+            {% set prev = this.attributes.last_seen if this is defined and this.attributes.last_seen is mapping else {} %}
+            {% set ns = namespace(d={}) %}
+            {% for k, v in prev.items() if (now() - as_datetime(v)).total_seconds() < 7 * 86400 %}
+              {% set ns.d = dict(ns.d, **{k: v}) %}
+            {% endfor %}
+            {{ dict(ns.d, **{trigger.event.data.plate: now().isoformat()}) }}
