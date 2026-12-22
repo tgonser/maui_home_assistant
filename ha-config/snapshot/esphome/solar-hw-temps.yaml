@@ -33,6 +33,9 @@ improv_serial:
 # Dec 22: tank probe + solar water probe. Picked by position on the wire
 # (index 0/1); swap the names here if the warm-hand test shows them reversed.
 # "Solar return pipe" keeps its name so HA keeps sensor.water_heater_tank_temperature.
+# Sun/shade test Dec 22: index 0 = TANK probe (HA: sensor.water_heater_tank_temperature,
+# "Water heater tank temp"); index 1 = SOLAR probe (HA: sensor.solar_water_temperature,
+# "Solar water temp"). Names set in HA; changing them here would make new entities.
 one_wire:
   - platform: gpio
     pin: GPIO4
