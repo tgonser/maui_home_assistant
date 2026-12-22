@@ -58,7 +58,18 @@ automation:
         target:
           entity_id: input_datetime.maui_t2_left_home
         data:
-          timestamp: "{{ now().timestamp() }}"
+          # Dec 21: count from when the phone left the house Wi-Fi if that was
+          # earlier (the iPhone sent its first away fix 46 min late, so a
+          # 49-min trip looked like 3 min and the gate stayed shut). Never
+          # earlier than when it last arrived home.
+          timestamp: >-
+            {% set s = states.sensor.temp_ssid %}
+            {% set arrived = trigger.from_state.last_changed.timestamp() %}
+            {% if s and s.state not in ['Gonzomatic', 'MainHouseIOT'] and s.last_changed.timestamp() > arrived %}
+              {{ s.last_changed.timestamp() }}
+            {% else %}
+              {{ now().timestamp() }}
+            {% endif %}
 
   - id: maui_gate_auto_open
     alias: "Maui Gate Auto-open (T2 arriving)"
