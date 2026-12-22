@@ -29,7 +29,10 @@ captive_portal:
 # Lets web.esphome.io set the Wi-Fi over USB
 improv_serial:
 
-# DS18B20 probe on the XIAO's D2 pin (GPIO4), 4.7k pull-up to 3V3
+# Two DS18B20 probes share the XIAO's D2 pin (GPIO4), one 4.7k pull-up to 3V3.
+# Dec 22: tank probe + solar water probe. Picked by position on the wire
+# (index 0/1); swap the names here if the warm-hand test shows them reversed.
+# "Solar return pipe" keeps its name so HA keeps sensor.water_heater_tank_temperature.
 one_wire:
   - platform: gpio
     pin: GPIO4
@@ -37,6 +40,11 @@ one_wire:
 sensor:
   - platform: dallas_temp
     name: "Solar return pipe"
+    index: 0
+    update_interval: 30s
+  - platform: dallas_temp
+    name: "Probe 2"
+    index: 1
     update_interval: 30s
   - platform: wifi_signal
     name: "WiFi signal"
