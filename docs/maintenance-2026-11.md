@@ -948,3 +948,4 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
 - Dec 21: maui_plates.yaml (new): phone alert to notify.mobile_app_temp for any licence plate Protect reads (event.*_vehicle license_plate), same plate max once per 15 min; names list (LNY913 = Cathy & Greg's rental Jeep); sensor.last_vehicle_plate. Also re-installed maui_presence.yaml (earlier save silently failed: File editor save needs urlencoded form, not multipart). Both installed, config valid, automation on.
 - Dec 21: maui_plates.yaml: LLM795 = Tom's car. Installed.
 - Dec 21: maui_plates.yaml: LLA706 (and misreads LA706, LEA706) = Ellen's BMW. Installed.
+- Dec 21: maui_plates.yaml: 353G = Tom's Jeep (partial read). Installed.
