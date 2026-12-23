@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.171
+- Energy (owners): new "Hot water" sub-tab: 24 h chart of the water heater tank probe and the solar return probe, shaded where solar is adding heat, plus current readings.
+
 ## 1.0.170
 - Home (owners): "Who's here" row. Now = recognised by a camera in the last 10 min or phone home; Today = recognised by a camera in the last 24 h. From the Protect face-alarm webhook (sensor.last_recognised_face).
 

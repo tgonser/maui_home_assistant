@@ -4,6 +4,7 @@ import { BALANCE_BOUGHT, BALANCE_MOVED, SOC5_S1, SOC5_S2, balanceDays, type Bala
 import { buildNetGridSeries } from "@/lib/netGrid";
 import { useSolarPeriods } from "@/lib/useSolarPeriods";
 import { useEntityHistory, useGridCostStatistics } from "@/components/Wall";
+import { HotWaterPanel } from "./HotWaterPanel";
 import { energyNow } from "@/lib/houseMap";
 import { EnergyStrip } from "./WallV2";
 
@@ -38,7 +39,7 @@ export function EnergyScreen({ states, owner = true }: { states: Map<string, HAS
   const [view, setView] = useState<"grid" | "solar">("grid");
   const [logOpen, setLogOpen] = useState(false);
   // Owners get two sub-tabs: the live power view and the guest-room AC table.
-  const [page, setPage] = useState<"power" | "totals" | "rooms">("power");
+  const [page, setPage] = useState<"power" | "totals" | "water" | "rooms">("power");
   const e = energyNow(states);
   const num = (id: string) => { const n = Number(states.get(id)?.state); return Number.isFinite(n) ? n : null; };
   const exported = (num(`${S1}grid_exported`) ?? 0) + (num(`${S2}grid_exported`) ?? 0);
@@ -54,14 +55,16 @@ export function EnergyScreen({ states, owner = true }: { states: Map<string, HAS
     <div className="v2-energy">
       <div className="v2-tabs-row">
         <div className="v2-seg v2-seg-sm" role="tablist" aria-label="Energy view">
-          {(owner ? (["power", "totals", "rooms"] as const) : (["power", "totals"] as const)).map((t) => (
+          {(owner ? (["power", "totals", "water", "rooms"] as const) : (["power", "totals"] as const)).map((t) => (
             <button key={t} type="button" role="tab" aria-selected={page === t} className={page === t ? "on" : ""} onClick={() => setPage(t)}>
-              {t === "power" ? "Power" : t === "totals" ? "Totals" : "Guest room AC"}
+              {t === "power" ? "Power" : t === "totals" ? "Totals" : t === "water" ? "Hot water" : "Guest room AC"}
             </button>
           ))}
         </div>
       </div>
-      {owner && page === "rooms" ? (
+      {owner && page === "water" ? (
+        <div className="v2-energy-rooms"><HotWaterPanel states={states} /></div>
+      ) : owner && page === "rooms" ? (
         <div className="v2-energy-rooms"><RoomAcCard states={states} /></div>
       ) : page === "totals" ? (
       <div className="v2-energy-tiles">
