@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.172
+- Home: "Who's here" now uses cameras only (no "phone home").
+
 ## 1.0.171
 - Energy (owners): new "Hot water" sub-tab: 24 h chart of the water heater tank probe and the solar return probe, shaded where solar is adding heat, plus current readings.
 

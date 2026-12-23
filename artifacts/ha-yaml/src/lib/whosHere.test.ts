@@ -9,17 +9,16 @@ test("whosHere splits Now (10 min) and Today (24 h)", () => {
       Emily: "2026-12-21T10:35:00-10:00",   // 5 min ago → Now
       Ellen: "2026-12-21T08:40:00-10:00",   // 2 h ago → Today
       Old: "2026-12-19T10:00:00-10:00",     // too old → hidden
-      Tom: "2026-12-21T09:00:00-10:00",     // phone home → Now, not Today
+      Tom: "2026-12-21T09:00:00-10:00",     // camera 1h40 ago → Today (phone home ignored)
     } } }],
     ["person.tom", { state: "home", attributes: { friendly_name: "Tom" } }],
     ["person.away", { state: "not_home", attributes: { friendly_name: "Away" } }],
   ]);
   const r = whosHere(st, now);
-  assert.deepEqual(r.now.map((p) => p.name), ["Emily", "Tom"]);
+  assert.deepEqual(r.now.map((p) => p.name), ["Emily"]);
   assert.equal(r.now[0].how, "5 min ago");
-  assert.equal(r.now[1].how, "phone home");
-  assert.deepEqual(r.today.map((p) => p.name), ["Ellen"]);
-  assert.equal(r.today[0].how, "2 h ago");
+  assert.deepEqual(r.today.map((p) => p.name), ["Tom", "Ellen"]);
+  assert.equal(r.today[1].how, "2 h ago");
 });
 
 test("whosHere copes with nothing yet", () => {
