@@ -25,7 +25,7 @@ export function HotWaterPanel({ states }: { states: Map<string, HAState> }) {
           <span><i style={{ background: "#B4442C" }} />Tank {tNow != null ? `${Math.round(tNow)}°` : "—"}</span>
           <span><i style={{ background: "#D9A400" }} />Solar return {sNow != null ? `${Math.round(sNow)}°` : "—"}</span>
           <span><i style={{ background: "#F6D98A" }} />Solar adding heat</span>
-          <span><i style={{ background: "#7A2E14" }} />Electric element on</span>
+          <span><i style={{ background: "#B4442C", opacity: 0.35 }} />Electric element on</span>
           <span>°F · 24 h</span>
         </span>
       </div>
@@ -65,6 +65,7 @@ function TempChart({ tank, solar, meter }: { tank: { t: number; v: number }[]; s
   }
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="v2-chart" role="img" aria-label="Water heater tank and solar return temperatures over the last 24 hours">
+      {elem.map((s) => <rect key={"e" + s.a} x={X(s.a)} y={T} width={Math.max(2, X(s.b) - X(s.a))} height={H - T - B} fill="#B4442C" opacity="0.18" />)}
       {spans.map((s) => <rect key={s.a} x={X(s.a)} y={T} width={Math.max(1.5, X(s.b) - X(s.a))} height={H - T - B} fill="#F6D98A" opacity="0.55" />)}
       {ticks.map((k) => (
         <g key={k}><line x1={L} x2={W - 6} y1={Y(k)} y2={Y(k)} stroke="#EFE8DC" /><text x={L - 6} y={Y(k) + 4} textAnchor="end" fontSize="11" fill="#56646A">{k}</text></g>
@@ -72,7 +73,7 @@ function TempChart({ tank, solar, meter }: { tank: { t: number; v: number }[]; s
       {hours.map(([t, lab]) => (
         <g key={t}><line x1={X(t)} x2={X(t)} y1={T} y2={H - B} stroke={lab === "12 AM" ? "#D8CFBF" : "#F3EEE4"} /><text x={X(t)} y={H - 6} textAnchor="middle" fontSize="11" fill="#56646A">{lab}</text></g>
       ))}
-      {elem.map((s) => <rect key={"e" + s.a} x={X(s.a)} y={H - B - 10} width={Math.max(2, X(s.b) - X(s.a))} height={10} fill="#7A2E14" opacity="0.85" />)}
+      
       {solar.length > 0 && <polyline points={line(solar)} fill="none" stroke="#D9A400" strokeWidth="2" />}
       {tank.length > 0 && <polyline points={line(tank)} fill="none" stroke="#B4442C" strokeWidth="2.2" />}
     </svg>

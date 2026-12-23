@@ -958,3 +958,4 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
 - Dec 22: Wall 1.0.171: Energy → Hot water sub-tab (owners): 24 h chart of sensor.water_heater_tank_temperature and sensor.solar_water_temperature, shaded where solar return > tank + 3°F. lib/hotWater.ts + test.
 - Dec 23: Wall 1.0.172: Who's here is camera-only (T2: drop 'Tom · phone home'). person.tom trackers unchanged (gate auto-open still uses the phone).
 - Dec 23: Wall 1.0.173: Hot water chart marks electric element runs (from sensor.span_panel_2_main_house_solar_water_heater_consumed_energy rising >1 kW; the _power sensor isn't recorded) and shows element kWh today.
+- Dec 23: Wall 1.0.174: Hot water chart element runs drawn as translucent full-height red bands.

@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.174
+- Energy → Hot water: element runs are now light red full-height bands, so you can see where they cross the tank line.
+
 ## 1.0.173
 - Energy → Hot water: dark bars along the bottom show when the electric element was heating (from the SPAN circuit's energy meter), plus "element heating now/off" and kWh used today.
 
