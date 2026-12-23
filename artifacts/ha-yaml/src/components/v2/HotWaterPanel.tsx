@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { HAState } from "@/lib/ha";
 import { useEntityHistory } from "@/components/Wall";
-import { SOLAR, TANK, solarSpans, tempRange } from "@/lib/hotWater";
+import { ELEMENT_ENERGY, ELEMENT_POWER, SOLAR, TANK, elementKwhSince, elementSpans, solarSpans, tempRange } from "@/lib/hotWater";
 
 const MAUI_TZ = "Pacific/Honolulu";
 
@@ -9,9 +9,14 @@ const MAUI_TZ = "Pacific/Honolulu";
 export function HotWaterPanel({ states }: { states: Map<string, HAState> }) {
   const tank = useEntityHistory(TANK);
   const solar = useEntityHistory(SOLAR);
+  const meter = useEntityHistory(ELEMENT_ENERGY);
   const num = (id: string) => { const n = Number(states.get(id)?.state); return Number.isFinite(n) ? n : null; };
   const tNow = num(TANK), sNow = num(SOLAR);
   const heating = tNow != null && sNow != null && sNow > tNow + 3;
+  const elemW = num(ELEMENT_POWER);
+  const elemOn = elemW != null && elemW > 1000;
+  const midnight = new Date(new Date().toLocaleDateString("en-CA", { timeZone: MAUI_TZ }) + "T00:00:00-10:00").getTime();
+  const elemToday = useMemo(() => elementKwhSince(meter, midnight), [meter, midnight]);
   return (
     <section className="v2-card v2-chart-card" aria-label="Hot water">
       <div className="v2-sec-head">
@@ -20,20 +25,26 @@ export function HotWaterPanel({ states }: { states: Map<string, HAState> }) {
           <span><i style={{ background: "#B4442C" }} />Tank {tNow != null ? `${Math.round(tNow)}°` : "—"}</span>
           <span><i style={{ background: "#D9A400" }} />Solar return {sNow != null ? `${Math.round(sNow)}°` : "—"}</span>
           <span><i style={{ background: "#F6D98A" }} />Solar adding heat</span>
+          <span><i style={{ background: "#7A2E14" }} />Electric element on</span>
           <span>°F · 24 h</span>
         </span>
       </div>
-      <div className="v2-small">{sNow == null || tNow == null ? "Probe offline" : heating ? "Solar is heating the tank now" : "Solar pump idle (return not hotter than tank)"}</div>
-      <TempChart tank={tank} solar={solar} />
+      <div className="v2-small">
+        {sNow == null || tNow == null ? "Probe offline" : heating ? "Solar is heating the tank now" : "Solar pump idle (return not hotter than tank)"}
+        {" · "}{elemOn ? "Electric element heating now" : "Electric element off"}
+        {" · "}element used {elemToday.toFixed(1)} kWh today
+      </div>
+      <TempChart tank={tank} solar={solar} meter={meter} />
     </section>
   );
 }
 
-function TempChart({ tank, solar }: { tank: { t: number; v: number }[]; solar: { t: number; v: number }[] }) {
+function TempChart({ tank, solar, meter }: { tank: { t: number; v: number }[]; solar: { t: number; v: number }[]; meter: { t: number; v: number }[] }) {
   const W = 640, H = 250, L = 34, B = 24, T = 8;
   const end = Date.now(), start = end - 24 * 3600_000;
   const { lo, hi } = useMemo(() => tempRange([tank, solar]), [tank, solar]);
   const spans = useMemo(() => solarSpans(tank, solar), [tank, solar]);
+  const elem = useMemo(() => elementSpans(meter), [meter]);
   if (!tank.length && !solar.length) return <div className="v2-muted v2-center" style={{ height: H }}>Loading history…</div>;
   const X = (t: number) => L + ((W - L - 6) * (Math.max(start, t) - start)) / (end - start);
   const Y = (v: number) => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
@@ -61,6 +72,7 @@ function TempChart({ tank, solar }: { tank: { t: number; v: number }[]; solar: {
       {hours.map(([t, lab]) => (
         <g key={t}><line x1={X(t)} x2={X(t)} y1={T} y2={H - B} stroke={lab === "12 AM" ? "#D8CFBF" : "#F3EEE4"} /><text x={X(t)} y={H - 6} textAnchor="middle" fontSize="11" fill="#56646A">{lab}</text></g>
       ))}
+      {elem.map((s) => <rect key={"e" + s.a} x={X(s.a)} y={H - B - 10} width={Math.max(2, X(s.b) - X(s.a))} height={10} fill="#7A2E14" opacity="0.85" />)}
       {solar.length > 0 && <polyline points={line(solar)} fill="none" stroke="#D9A400" strokeWidth="2" />}
       {tank.length > 0 && <polyline points={line(tank)} fill="none" stroke="#B4442C" strokeWidth="2.2" />}
     </svg>

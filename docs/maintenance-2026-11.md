@@ -957,3 +957,4 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
 - Dec 22 2:07 PM: solar probe moved from the pipe under the solar pump (pump inlet = tank-bottom water going up to the panels, read ~118°F, below tank) to the solar return pipe from the roof. Within 2 min it read 136°F and rising vs tank 123°F, Tempest ~680 W/m²: Helios pump running, solar loop delivering heat.
 - Dec 22: Wall 1.0.171: Energy → Hot water sub-tab (owners): 24 h chart of sensor.water_heater_tank_temperature and sensor.solar_water_temperature, shaded where solar return > tank + 3°F. lib/hotWater.ts + test.
 - Dec 23: Wall 1.0.172: Who's here is camera-only (T2: drop 'Tom · phone home'). person.tom trackers unchanged (gate auto-open still uses the phone).
+- Dec 23: Wall 1.0.173: Hot water chart marks electric element runs (from sensor.span_panel_2_main_house_solar_water_heater_consumed_energy rising >1 kW; the _power sensor isn't recorded) and shows element kWh today.
