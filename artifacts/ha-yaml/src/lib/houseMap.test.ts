@@ -104,3 +104,10 @@ test("houseFlows works per system: S1 sells spare sun while S2's battery runs S2
   assert.equal(f.batteryToHouse, 0.9);
   assert.equal(f.sunToHouse, 2.9); // 0.8 + 2.1 after per-system rounding
 });
+
+test("roomStatus leaves eFilm out of room light lists", () => {
+  const st = (id: string, state: string, name: string) => [id, { entity_id: id, state, attributes: { friendly_name: name }, last_changed: "2026-12-23T00:00:00Z" }] as const;
+  const states = new Map([st("light.floor_1_entry_floor_1_entry_front_dr_efilm", "on", "Floor 1 Entry Front Door eFilm")]) as never;
+  const s = roomStatus(states, Date.now());
+  for (const r of s.values()) assert.ok(!r.lightIds.some((id: string) => /efilm/.test(id)));
+});

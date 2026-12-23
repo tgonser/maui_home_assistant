@@ -1,3 +1,4 @@
+import { isEfilm } from "./lightOn.ts";
 import type { HAState } from "./ha";
 
 // The Mākena house map: room outlines traced from T2's floor plans (drawing
@@ -249,6 +250,9 @@ export function roomStatus(states: Map<string, HAState>, nowMs: number): Map<str
   for (const st of states.values()) {
     const g = lightGroup(st.entity_id);
     if (!g || st.state === "unavailable") continue;
+    // eFilm privacy glass is on Lutron dimmers but isn't a light: room taps,
+    // "All lights off" and light counts leave it alone (T2, Dec 23 2026).
+    if (isEfilm(st.entity_id, st)) continue;
     const s = get(g);
     s.lightIds.push(st.entity_id);
     if (st.state === "on") s.lightsOn += 1;

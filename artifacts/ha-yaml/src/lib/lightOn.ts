@@ -15,6 +15,11 @@ export function isFullOn(s: HAState | undefined, id: string): boolean {
   return /efilm/i.test(`${id} ${String(s?.attributes.friendly_name ?? "")}`);
 }
 
+/** eFilm privacy glass (a Lutron dimmer, but not a light). */
+export function isEfilm(id: string, s?: HAState): boolean {
+  return /efilm/i.test(`${id} ${String(s?.attributes.friendly_name ?? "")}`);
+}
+
 /** Split ids into [dimmable, on/off-only] using their current states. */
 export function splitDimmable(states: Map<string, HAState>, ids: string[]): [string[], string[]] {
   const dim: string[] = [], plain: string[] = [];

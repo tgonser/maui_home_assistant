@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.175
+- eFilm privacy glass is no longer switched by room taps on the house map, Lights → room on/off, Rooms "All on / All off", or Home "All lights off", and isn't counted as a light. Its own switch still works.
+
 ## 1.0.174
 - Energy → Hot water: element runs are now light red full-height bands, so you can see where they cross the tank line.
 

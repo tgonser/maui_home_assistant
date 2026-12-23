@@ -959,3 +959,4 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
 - Dec 23: Wall 1.0.172: Who's here is camera-only (T2: drop 'Tom · phone home'). person.tom trackers unchanged (gate auto-open still uses the phone).
 - Dec 23: Wall 1.0.173: Hot water chart marks electric element runs (from sensor.span_panel_2_main_house_solar_water_heater_consumed_energy rising >1 kW; the _power sensor isn't recorded) and shows element kWh today.
 - Dec 23: Wall 1.0.174: Hot water chart element runs drawn as translucent full-height red bands.
+- Dec 23: Wall 1.0.175: eFilm (light.*efilm, 3 entities: entry lower, entry front door, upstairs hall upper) left out of room taps / All on-off / All lights off / light counts (lib/lightOn.isEfilm; roomStatus skips it). Note: script.maui_leave still does light.turn_off all (includes eFilm) — asked T2.

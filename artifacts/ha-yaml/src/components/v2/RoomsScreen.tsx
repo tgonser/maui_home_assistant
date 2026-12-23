@@ -5,6 +5,7 @@ import { describeNowPlaying, effectivePlayer, LOUD_START, START_VOLUME } from "@
 import { STATIONS } from "@/lib/stations";
 import { NIGHT_PATH_END, NIGHT_PATH_START, NIGHT_PATH_SWITCH, nightPathHours } from "@/lib/nightPath";
 import { turnLightsOn } from "@/lib/turnLightsOn";
+import { isEfilm } from "@/lib/lightOn";
 import { shadeView } from "@/lib/shades";
 import { ShadeButtons, ShadeWindow } from "./ShadesScreen";
 
@@ -72,8 +73,8 @@ function RoomPanel({ room, states, guest }: { room: RoomDef; states: Map<string,
               <div className="v2-block-head">
                 <span className="v2-h">Lights</span>
                 <span className="v2-sec-actions">
-                  <button type="button" className="v2-mini" onClick={() => void turnLightsOn(states, lights.map((l) => l.entity_id))}>All on</button>
-                  <button type="button" className="v2-mini" disabled={!on.length} onClick={() => call("light", "turn_off", { entity_id: on.map((l) => l.entity_id) })}>All off</button>
+                  <button type="button" className="v2-mini" onClick={() => void turnLightsOn(states, lights.filter((l) => !isEfilm(l.entity_id, l)).map((l) => l.entity_id))}>All on</button>
+                  <button type="button" className="v2-mini" disabled={!on.length} onClick={() => call("light", "turn_off", { entity_id: on.filter((l) => !isEfilm(l.entity_id, l)).map((l) => l.entity_id) })}>All off</button>
                 </span>
               </div>
               <div className="v2-light-rows">
