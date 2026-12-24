@@ -961,3 +961,4 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
 - Dec 23: Wall 1.0.174: Hot water chart element runs drawn as translucent full-height red bands.
 - Dec 23: Wall 1.0.175: eFilm (light.*efilm, 3 entities: entry lower, entry front door, upstairs hall upper) left out of room taps / All on-off / All lights off / light counts (lib/lightOn.isEfilm; roomStatus skips it). Note: script.maui_leave still does light.turn_off all (includes eFilm) — asked T2.
 - Dec 24: Wall 1.0.176: compact open-doors line and shorter Who's here Today on Home (T2: Right now panel too busy).
+- Dec 24: Wall 1.0.177: Rooms → Gate (owners): cover.car_gate_remootio_garage_door_channel_1 status, sensor.car_gate_opened_by, open/close (cover.open_cover/close_cover) and script.car_gate_keep_open 30 min, tap-twice confirm.

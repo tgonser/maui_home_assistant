@@ -8,6 +8,7 @@ import { turnLightsOn } from "@/lib/turnLightsOn";
 import { isEfilm } from "@/lib/lightOn";
 import { shadeView } from "@/lib/shades";
 import { ShadeButtons, ShadeWindow } from "./ShadesScreen";
+import { GatePanel, GATE, gateSummary } from "./GatePanel";
 
 // Rooms: pick a room, control everything in it. Owners see every room;
 // a guest tablet starts in its own suite and never sees the master suite.
@@ -28,16 +29,22 @@ export function RoomsScreen({ states, role }: { states: Map<string, HAState>; ro
               const t = r.climate ? Number(states.get(r.climate)?.attributes.current_temperature) : NaN;
               const mine = role.kind === "guest" && role.room === r.id;
               return (
-                <button key={r.id} type="button" aria-current={r.id === room.id ? "true" : undefined} className={`v2-room-pick${r.id === room.id ? " on" : ""}`} onClick={() => setId(r.id)}>
+                <button key={r.id} type="button" aria-current={r.id === room.id ? "true" : undefined} className={`v2-room-pick${r.id === room.id && id !== "gate" ? " on" : ""}`} onClick={() => setId(r.id)}>
                   <span>{r.name}{mine ? " · yours" : ""}</span>
                   <small>{[Number.isFinite(t) ? `${Math.round(t)}°` : "", on ? `${on} on` : ""].filter(Boolean).join(" · ")}</small>
                 </button>
               );
             })}
+            {a === "Outside" && role.kind !== "guest" && (
+              <button type="button" aria-current={id === "gate" ? "true" : undefined} className={`v2-room-pick${id === "gate" ? " on" : ""}`} onClick={() => setId("gate")}>
+                <span>Gate</span>
+                <small>{gateSummary(states.get(GATE))}</small>
+              </button>
+            )}
           </div>
         ))}
       </nav>
-      <RoomPanel key={room.id} room={room} states={states} guest={role.kind === "guest"} />
+      {id === "gate" && role.kind !== "guest" ? <GatePanel states={states} /> : <RoomPanel key={room.id} room={room} states={states} guest={role.kind === "guest"} />}
     </div>
   );
 }

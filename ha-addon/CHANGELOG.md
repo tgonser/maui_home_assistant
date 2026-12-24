@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.177
+- Rooms → Outside → Gate (owners only): car gate Open/Closed/Held open, since when, who opened it; Open/Close and Keep open 30 min (each needs a second tap).
+
 ## 1.0.176
 - Home → Right now: open doors shown as one short line ("8 doors open · AC paused in 7 rooms"); the map still marks each door. Who's here "Today" lists 3 names + "N more".
 
