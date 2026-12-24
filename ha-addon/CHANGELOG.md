@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.176
+- Home → Right now: open doors shown as one short line ("8 doors open · AC paused in 7 rooms"); the map still marks each door. Who's here "Today" lists 3 names + "N more".
+
 ## 1.0.175
 - eFilm privacy glass is no longer switched by room taps on the house map, Lights → room on/off, Rooms "All on / All off", or Home "All lights off", and isn't counted as a light. Its own switch still works.
 

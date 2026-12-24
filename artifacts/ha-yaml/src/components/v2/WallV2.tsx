@@ -300,9 +300,10 @@ function HomeScreen({ states, now }: { states: Map<string, HAState>; now: number
           <ModeBar states={states} now={now} />
           <div className="v2-now-rows">
           {doors.length > 0 && (
-            <div className="v2-alert">
-              {doors.map((d) => doorName(d.sensor!)).join(", ")} open
-              {paused.length > 0 ? ` — ${paused.map(roomName).join(", ")} AC should pause` : ""}
+            // Compact (T2, Dec 24): the map already marks each open door.
+            <div className="v2-alert" title={doors.map((d) => doorName(d.sensor!)).join(", ")}>
+              {doors.length === 1 ? `${doorName(doors[0].sensor!)} open` : `${doors.length} doors open`}
+              {paused.length > 0 ? ` · AC paused in ${paused.length === 1 ? roomName(paused[0]) : `${paused.length} rooms`}` : ""}
             </div>
           )}
           <WhoRow states={states} now={now} />
@@ -437,7 +438,7 @@ function WhoRow({ states, now }: { states: Map<string, HAState>; now: number }) 
     <Row
       label="Who's here"
       value={w.now.length ? `Now: ${list(w.now)}` : "Now: no one seen in the last 10 min"}
-      sub={w.today.length ? `Today: ${list(w.today)}` : "Today: no one else seen by cameras"}
+      sub={w.today.length ? `Today: ${w.today.slice(0, 3).map((p) => p.name).join(", ")}${w.today.length > 3 ? ` +${w.today.length - 3} more` : ""}` : "Today: no one else seen by cameras"}
     />
   );
 }
