@@ -968,3 +968,4 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
 - Dec 25: Wall 1.0.178: Music optimistic UI (pending play/source 10 s; volume override until HA matches); Great Room TV button = join picked rooms to media_player.great_room + select_source 'Optical Input'. HA bluesound service calls measured ~160 ms; the lag was state reporting.
 - Dec 25: Wall 1.0.179: Music − / + volume buttons (step 3).
 - Dec 25: Wall 1.0.180: Great Room TV button plays in picked rooms only — great_room leads the group (optical input) and is muted when not picked.
+- Dec 25: Wall 1.0.181: TV sound fixed — the TV is the BluOS Hub's optical input (players show source 'Hub', artist 'Great Room TV'); HA's bluesound source_list can't select Hub inputs, so the button joins picked rooms to the speaker already playing it. Tested by hand: great_room + bbq_lanai joined to great_room_lanai → TV audible (T2).

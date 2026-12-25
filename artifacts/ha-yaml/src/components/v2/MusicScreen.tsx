@@ -10,9 +10,15 @@ import { describeNowPlaying, effectivePlayer, groupFor, musicGroups, MUSIC_SECTI
 
 const COLORS = ["#0E5A6B", "#B07800", "#7A2E14", "#2E6B3A", "#5B4B8A", "#8A6A00"];
 const call = (service: string, data: Record<string, unknown>) => haCallService("media_player", service, data);
-// Great Room TV audio arrives on the Great Room BluOS player's optical input.
-const TV_PLAYER = "media_player.great_room";
-const TV_SOURCE = "Optical Input";
+// Great Room TV audio is the Bluesound Hub's optical input; a speaker playing
+// it reports source "Hub" and artist "Great Room TV".
+function tvSpeaker(states: Map<string, HAState>, groups: ReturnType<typeof musicGroups>): string | undefined {
+  for (const g of groups) {
+    const a = states.get(g.leader)?.attributes;
+    if (a && String(a.source ?? "") === "Hub" && /great room tv/i.test(String(a.media_artist ?? ""))) return g.leader;
+  }
+  return undefined;
+}
 // − / + volume buttons move this much (T2: sliders too coarse).
 const VOL_STEP = 3;
 // Turn down any of these rooms that would start loud (see roomsToTame).
@@ -123,7 +129,6 @@ function Control({ states, picked, setPicked }: { states: Map<string, HAState>; 
   const live = pend && Date.now() < pend.until ? pend : null;
   const source = live?.source !== undefined && live.source !== realSource ? live.source : realSource;
   const playing = live?.playing !== undefined && live.playing !== realPlaying ? live.playing : realPlaying;
-  const srcLabel = (id: string, s: string) => (id === TV_PLAYER && s === TV_SOURCE ? "Great Room TV" : s);
   const names = picked.map((id) => PLAYER_NAMES.get(id) ?? id);
 
   const volOf = (id: string) => vols[id] ?? Math.round(Number(states.get(id)?.attributes.volume_level ?? 0) * 100);
@@ -178,24 +183,25 @@ function Control({ states, picked, setPicked }: { states: Map<string, HAState>; 
         })()}</div>
       </div>
 
-      <button type="button" className="v2-btn v2-wide" disabled={busy} onClick={() => {
-        setPend({ source: TV_SOURCE, playing: true, until: Date.now() + 10_000 });
-        void act(async () => {
-          // Great Room TV sound comes into the Great Room player's optical input;
-          // other picked rooms join it.
-          const others = picked.filter((id) => id !== TV_PLAYER);
-          for (const id of [TV_PLAYER, ...others]) if ((groupFor(groups, id)?.members.length ?? 1) > 1 && groupFor(groups, id)?.leader !== TV_PLAYER) await call("unjoin", { entity_id: id });
-          if (others.length) await call("join", { entity_id: TV_PLAYER, group_members: others });
-          await tame(states, [TV_PLAYER, ...others]);
-          await call("select_source", { entity_id: TV_PLAYER, source: TV_SOURCE });
-          // The TV's sound comes in through the Great Room speaker, so it
-          // always leads the group. If the Great Room wasn't picked, mute it
-          // there so the sound plays only in the rooms picked (T2, Dec 25).
-          await call("volume_mute", { entity_id: TV_PLAYER, is_volume_muted: !picked.includes(TV_PLAYER) });
-        });
-      }}>
-        📺 Play Great Room TV in {names.length === 1 ? names[0] : `these ${names.length} rooms`}
-      </button>
+      {(() => {
+        // TV sound comes from the Bluesound Hub's optical input ("Great Room TV").
+        // HA can't pick Hub inputs, so join the picked rooms to whichever
+        // speaker is already playing it (T2 tested this works, Dec 25).
+        const tvLeader = tvSpeaker(states, groups);
+        return (
+          <>
+            <button type="button" className="v2-btn v2-wide" disabled={busy || !tvLeader} onClick={() => tvLeader && void act(async () => {
+              const join = picked.filter((id) => id !== tvLeader && groupFor(groups, id)?.leader !== tvLeader);
+              for (const id of join) if ((groupFor(groups, id)?.members.length ?? 1) > 1) await call("unjoin", { entity_id: id });
+              if (join.length) await call("join", { entity_id: tvLeader, group_members: join });
+              await tame(states, join);
+            })}>
+              📺 Play Great Room TV in {names.join(", ")}
+            </button>
+            {!tvLeader && <div className="v2-tip v2-tip-quiet">To send the Great Room TV to other rooms, the TV sound has to be playing on one speaker first: in the BluOS app pick any room and choose "Great Room TV – Optical Input". Then come back here and tap the button.</div>}
+          </>
+        );
+      })()}
 
       <div className="v2-transport">
         <button type="button" className="v2-round" aria-label="Previous" disabled={busy} onClick={() => act(() => call("media_previous_track", { entity_id: leader }))}>⏮</button>
@@ -206,7 +212,7 @@ function Control({ states, picked, setPicked }: { states: Map<string, HAState>; 
       {sources.length > 0 && (
         <div className="v2-sources" role="group" aria-label="Source">
           {sources.map((s) => (
-            <button key={s} type="button" aria-pressed={s === source} className={s === source ? "on" : ""} disabled={busy} onClick={() => { setPend({ source: s, playing: true, until: Date.now() + 10_000 }); void act(async () => { await groupPicked(); if (!playing) await tame(states, [leader, ...picked]); await call("select_source", { entity_id: leader, source: s }); }); }}>{srcLabel(leader, s)}</button>
+            <button key={s} type="button" aria-pressed={s === source} className={s === source ? "on" : ""} disabled={busy} onClick={() => { setPend({ source: s, playing: true, until: Date.now() + 10_000 }); void act(async () => { await groupPicked(); if (!playing) await tame(states, [leader, ...picked]); await call("select_source", { entity_id: leader, source: s }); }); }}>{s}</button>
           ))}
         </div>
       )}
