@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.183
+- Music: "📺 Great Room TV" is now a source button, first in the row with the others (Spotify, inputs). It plays the TV in every picked room and lights up when the room is on the TV. The separate wide TV button is gone.
+
 ## 1.0.182
 - Music: "📺 Play Great Room TV in <rooms>" now works like the BluOS app: each picked room plays the Great Room TV Hub's optical input directly (Hub://192.168.1.103:11000/input2). No grouping or muting needed.
 
