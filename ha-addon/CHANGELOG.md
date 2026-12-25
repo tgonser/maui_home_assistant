@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.188
+- Music: the Spotify button just says "Spotify". It lights up when the picked rooms are on Spotify; tapping it joins them to Spotify wherever it is already playing.
+
 ## 1.0.187
 - Music: once the picked rooms have joined Spotify, the button reads "Spotify · with <room>" (lit) and tapping it again does nothing. Tapping any source that's already playing no longer re-sends it.
 

@@ -226,7 +226,7 @@ function Control({ states, picked, setPicked }: { states: Map<string, HAState>; 
                   }
                   await groupPicked(); if (!playing) await tame(states, [leader, ...picked]); await call("select_source", { entity_id: leader, source: s });
                 });
-              }}>{withIt ? `Spotify · with ${PLAYER_NAMES.get(spotifyLeader!) ?? "it"}` : joinSpotify ? `Spotify · join ${PLAYER_NAMES.get(spotifyLeader!) ?? "it"}` : s}</button>
+              }}>{s}</button>
             );
           })}
         </div>
