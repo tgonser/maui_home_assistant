@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { haCall, haCallService, haWsBatch, type HAState } from "@/lib/ha";
+import { STATIONS } from "@/lib/stations";
 import { planSpotify, playlistLabel, spotifyEntity, wallPlaylists, type Playlist } from "@/lib/spotify";
 import { usePlaylists } from "./usePlaylists";
 import { describeNowPlaying, effectivePlayer, groupFor, musicGroups, MUSIC_SECTIONS, pickLeader, PLAYER_NAMES, roomsToTame, settleVolume, START_VOLUME } from "@/lib/music";
@@ -91,6 +92,7 @@ function Control({ states, picked, setPicked }: { states: Map<string, HAState>; 
   // BluOS reports changes back to HA slowly, so the Wall shows what you just
   // asked for until HA catches up (or 10 s pass). T2, Dec 25: "big lag".
   const [pend, setPend] = useState<{ playing?: boolean; source?: string; until: number } | null>(null);
+  const [open, setOpen] = useState<"spotify" | "radio" | null>(null);
   useEffect(() => {
     // Drop volume overrides once HA reports the same value (or they're old).
     const stale = Object.entries(vols).filter(([id, v]) => Math.abs(Math.round(Number(states.get(id)?.attributes.volume_level ?? -1) * 100) - v) <= 2);
@@ -187,57 +189,79 @@ function Control({ states, picked, setPicked }: { states: Map<string, HAState>; 
         <button type="button" className="v2-round" aria-label="Next" disabled={busy} onClick={() => act(() => call("media_next_track", { entity_id: leader }))}>⏭</button>
       </div>
 
-      {(
-        <div className="v2-sources" role="group" aria-label="Source">
-          {(() => {
-            // "Great Room TV" works like the BluOS app: every picked room plays
-            // the TV Hub's optical input directly (T2, Dec 25).
-            const onTv = String(lst?.attributes.source ?? "") === "Hub" && /great room tv/i.test(String(lst?.attributes.media_artist ?? ""));
-            const tvOn = live?.source === TV_LABEL ? true : onTv;
-            return (
+      {(() => {
+        // Four sources (T2, Dec 25): Great Room TV · Spotify ▾ · Radio ▾ · Bluetooth.
+        // Spotify and Radio open a big tap-friendly list below the row.
+        const onTv = String(lst?.attributes.source ?? "") === "Hub" && /great room tv/i.test(String(lst?.attributes.media_artist ?? ""));
+        const tvOn = live?.source === TV_LABEL ? true : onTv;
+        const withSpotify = !!spotifyLeader && picked.every((id) => id === spotifyLeader || groupFor(groups, id)?.leader === spotifyLeader);
+        const spOn = live?.source === "Spotify" ? true : source === "Spotify" || withSpotify;
+        const stationUrl = String(lst?.attributes.media_content_id ?? "");
+        const radioOn = STATIONS.some((st) => st.url === stationUrl);
+        const btOn = source === "Bluetooth";
+        const hasBt = ((lst?.attributes.source_list as string[] | undefined) ?? []).includes("Bluetooth");
+        const each = async (fn: (id: string) => Promise<unknown>) => {
+          for (const id of picked) if ((groupFor(groups, id)?.members.length ?? 1) > 1) await call("unjoin", { entity_id: id });
+          await tame(states, picked);
+          await Promise.all(picked.map(fn));
+        };
+        return (
+          <>
+            <div className="v2-sources v2-sources-4" role="group" aria-label="Source">
               <button type="button" aria-pressed={tvOn} className={tvOn ? "on" : ""} disabled={busy} onClick={() => {
+                setOpen(null);
+                if (tvOn) return;
                 setPend({ source: TV_LABEL, playing: true, until: Date.now() + 10_000 });
-                void act(async () => {
-                  for (const id of picked) if ((groupFor(groups, id)?.members.length ?? 1) > 1) await call("unjoin", { entity_id: id });
-                  await tame(states, picked);
-                  await Promise.all(picked.map((id) => call("play_media", { entity_id: id, media_content_id: TV_URL, media_content_type: "music" })));
-                });
+                void act(() => each((id) => call("play_media", { entity_id: id, media_content_id: TV_URL, media_content_type: "music" })));
               }}>📺 {TV_LABEL}</button>
-            );
-          })()}
-          {(spotifyLeader && !sources.includes("Spotify") ? [...sources, "Spotify"] : sources).map((s) => {
-            // One Spotify account plays one stream: if Spotify is already
-            // playing in another room, picked rooms join it (T2, Dec 25)
-            // instead of taking the music away from that room.
-            const joinSpotify = s === "Spotify" && spotifyLeader && !picked.includes(spotifyLeader);
-            const withIt = joinSpotify && picked.every((id) => groupFor(groups, id)?.leader === spotifyLeader);
-            return (
-              <button key={s} type="button" aria-pressed={s === source || !!withIt} className={s === source || withIt ? "on" : ""} disabled={busy} onClick={() => {
-                // Tapping the source that's already on does nothing (T2, Dec 25).
-                if (withIt || (s === source && playing)) return;
-                setPend({ source: s, playing: true, until: Date.now() + 10_000 });
-                void act(async () => {
-                  if (joinSpotify) {
-                    const join = picked.filter((id) => groupFor(groups, id)?.leader !== spotifyLeader);
-                    for (const id of join) if ((groupFor(groups, id)?.members.length ?? 1) > 1) await call("unjoin", { entity_id: id });
-                    await tame(states, join);
-                    if (join.length) await call("join", { entity_id: spotifyLeader, group_members: join });
-                    return;
-                  }
-                  await groupPicked(); if (!playing) await tame(states, [leader, ...picked]); await call("select_source", { entity_id: leader, source: s });
-                });
-              }}>{s}</button>
-            );
-          })}
-        </div>
-      )}
+              <button type="button" aria-pressed={spOn} aria-expanded={open === "spotify"} className={`${spOn ? "on" : ""}${open === "spotify" ? " open" : ""}`} disabled={busy} onClick={() => setOpen(open === "spotify" ? null : "spotify")}>Spotify ▾</button>
+              <button type="button" aria-pressed={radioOn} aria-expanded={open === "radio"} className={`${radioOn ? "on" : ""}${open === "radio" ? " open" : ""}`} disabled={busy} onClick={() => setOpen(open === "radio" ? null : "radio")}>Radio ▾</button>
+              {hasBt && (
+                <button type="button" aria-pressed={btOn} className={btOn ? "on" : ""} disabled={busy} onClick={() => {
+                  setOpen(null);
+                  if (btOn) return;
+                  setPend({ source: "Bluetooth", playing: true, until: Date.now() + 10_000 });
+                  void act(async () => { await groupPicked(); await call("select_source", { entity_id: leader, source: "Bluetooth" }); });
+                }}>Bluetooth</button>
+              )}
+            </div>
+            {open === "spotify" && (
+              <div className="v2-biglist" role="list" aria-label="Spotify">
+                {spotifyLeader && !withSpotify && (
+                  <button type="button" className="v2-bigrow v2-bigrow-main" disabled={busy} onClick={() => {
+                    setOpen(null);
+                    setPend({ source: "Spotify", playing: true, until: Date.now() + 10_000 });
+                    void act(async () => {
+                      const join = picked.filter((id) => id !== spotifyLeader && groupFor(groups, id)?.leader !== spotifyLeader);
+                      for (const id of join) if ((groupFor(groups, id)?.members.length ?? 1) > 1) await call("unjoin", { entity_id: id });
+                      await tame(states, join);
+                      if (join.length) await call("join", { entity_id: spotifyLeader, group_members: join });
+                    });
+                  }}>
+                    <b>Play what's on Spotify now</b>
+                    <small>{describeNowPlaying(states.get(spotifyLeader)).title}</small>
+                  </button>
+                )}
+                <SpotifyPlaylists states={states} picked={picked} groups={groups} onStarted={() => setOpen(null)} />
+              </div>
+            )}
+            {open === "radio" && (
+              <div className="v2-biglist" role="list" aria-label="Radio stations">
+                {STATIONS.map((st) => (
+                  <button key={st.id} type="button" className={`v2-bigrow${stationUrl === st.url ? " on" : ""}`} disabled={busy} onClick={() => {
+                    setOpen(null);
+                    void act(() => each((id) => call("play_media", { entity_id: id, media_content_id: st.url, media_content_type: "music" })));
+                  }}>
+                    <b>{st.label}</b>
+                    <small>{st.sub}</small>
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
+        );
+      })()}
 
-      <SpotifyPlaylists states={states} picked={picked} groups={groups} />
-      {!sources.includes("Spotify") && (
-        <div className="v2-tip v2-tip-quiet">
-          No Spotify right now: Spotify only shows up while a phone is connected to a speaker. Start it from a phone (tap the speaker icon in Spotify and pick a room) — then you can spread it to other rooms here. Favourites saved as presets in the BluOS app will appear here as one-tap buttons.
-        </div>
-      )}
       <div className="v2-vols">
         {picked.length > 1 && (
           <label className="v2-vol v2-vol-all">
@@ -275,7 +299,7 @@ function Control({ states, picked, setPicked }: { states: Map<string, HAState>; 
 // Your Spotify playlists as one-tap buttons for the picked rooms. Spotify
 // starts the playlist on a speaker it can see, then Bluesound grouping
 // carries it to the other picked rooms.
-function SpotifyPlaylists({ states, picked, groups }: { states: Map<string, HAState>; picked: string[]; groups: ReturnType<typeof musicGroups> }) {
+function SpotifyPlaylists({ states, picked, groups, onStarted }: { states: Map<string, HAState>; picked: string[]; groups: ReturnType<typeof musicGroups>; onStarted?: () => void }) {
   const sp = spotifyEntity(states);
   const { lists } = usePlaylists(states);
   const [msg, setMsg] = useState<string | null>(null);
@@ -326,18 +350,19 @@ function SpotifyPlaylists({ states, picked, groups }: { states: Map<string, HASt
       for (const id of rooms) await call("volume_set", { entity_id: id, volume_level: settleVolume(before.get(id) ?? START_VOLUME) });
     }
     setBusy(null);
+    if (r.ok) onStarted?.();
     setMsg(r.ok ? `Playing "${playlistLabel(pl.title)}"${plan.joiners.length ? ` in ${1 + plan.joiners.length} rooms` : ""}.` : `Spotify couldn't start on ${plan.device} — the speaker didn't wake up for Spotify. Try once more, or start any song on it from the Spotify app to wake it.`);
   };
 
   return (
-    <div className="v2-playlists">
-      <div className="v2-cap">Your Spotify playlists{filtered ? "" : " — start a name with \"Maui-\" or \"MA-\" to show only those"}</div>
-      <div className="v2-sources">
-        {shown.map((pl) => (
-          <button key={pl.uri} type="button" className={confirm === pl.uri ? "on" : ""} disabled={busy != null} onClick={() => void play(pl)}>{busy === pl.uri ? "Starting…" : playlistLabel(pl.title)}</button>
-        ))}
-      </div>
+    <>
+      {shown.map((pl) => (
+        <button key={pl.uri} type="button" className="v2-bigrow" disabled={busy != null} onClick={() => void play(pl)}>
+          <b>{busy === pl.uri ? "Starting…" : playlistLabel(pl.title)}</b>
+        </button>
+      ))}
+      {!filtered && <div className="v2-small">Tip: start a playlist name with "Maui-" or "MA-" to show only those here.</div>}
       {msg && <div className="v2-small">{msg}</div>}
-    </div>
+    </>
   );
 }

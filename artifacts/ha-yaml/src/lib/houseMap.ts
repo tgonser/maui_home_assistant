@@ -65,7 +65,7 @@ export const FLOORS: MapFloor[] = [
     ],
     outdoor: [
       { name: "Great Room lanai", x0: 480, y0: 540, x1: 690, y1: 1100, group: "ext_lanai" },
-      { name: "BBQ", x0: 700, y0: 250, x1: 1065, y1: 535, group: "ext_bbq" },
+      { name: "BBQ lanai", x0: 700, y0: 250, x1: 1065, y1: 535, group: "ext_bbq" },
       { name: "Entry lanai", x0: 1210, y0: 870, x1: 1455, y1: 1092, group: "ext_entry" },
       { name: "Shower", x0: 748, y0: 1305, x1: 826, y1: 1531 },
       { name: "Shower", x0: 1163, y0: 1424, x1: 1247, y1: 1541 },
@@ -103,7 +103,7 @@ export const FLOORS: MapFloor[] = [
       { id: "bath5", name: "Bath 5", x0: 1045, y0: 1250, x1: 1135, y1: 1420, kind: "util" },
     ],
     outdoor: [
-      { name: "Lanai", x0: 440, y0: 545, x1: 590, y1: 1105 },
+      { name: "Master lanai", x0: 440, y0: 545, x1: 590, y1: 1105 },
       { name: "Master bath lanai", x0: 600, y0: 262, x1: 955, y1: 538 },
       { name: "Lanai", x0: 1255, y0: 420, x1: 1340, y1: 682 },
       { name: "Shower", x0: 1245, y0: 300, x1: 1328, y1: 405 },

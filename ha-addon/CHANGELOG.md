@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.191
+- Music: four source buttons — 📺 Great Room TV, Spotify ▾, Radio ▾, Bluetooth. Spotify opens a big list ("Play what's on Spotify now" + your playlists); Radio opens the stations (Mana'o, Radio Paradise, Mellow, Groove Salad), each playing in every picked room. The long playlist section is gone.
+- Music: room tiles shorter so the list fits without scrolling.
+- House map: upstairs Lanai by the master is now "Master lanai"; ground-floor "BBQ" is "BBQ lanai".
+
 ## 1.0.190
 - House map: upstairs "Master deck" renamed "Master bath lanai".
 
