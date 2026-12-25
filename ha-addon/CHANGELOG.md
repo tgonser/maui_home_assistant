@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.190
+- House map: upstairs "Master deck" renamed "Master bath lanai".
+
 ## 1.0.189
 - Music: rooms reordered. Main house: Great Room, Bar, Great Room lanai, BBQ lanai. Master suite: Master bed, Sitting room, Master bath, Master lanai, Master bath lanai. Guest suites: Molokini, Beach. Outside: Front yard, Back yard.
 

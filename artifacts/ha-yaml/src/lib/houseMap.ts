@@ -104,7 +104,7 @@ export const FLOORS: MapFloor[] = [
     ],
     outdoor: [
       { name: "Lanai", x0: 440, y0: 545, x1: 590, y1: 1105 },
-      { name: "Master deck", x0: 600, y0: 262, x1: 955, y1: 538 },
+      { name: "Master bath lanai", x0: 600, y0: 262, x1: 955, y1: 538 },
       { name: "Lanai", x0: 1255, y0: 420, x1: 1340, y1: 682 },
       { name: "Shower", x0: 1245, y0: 300, x1: 1328, y1: 405 },
       { name: "Shower", x0: 644, y0: 1338, x1: 855, y1: 1412 },
