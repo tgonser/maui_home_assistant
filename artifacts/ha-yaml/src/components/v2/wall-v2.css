@@ -525,3 +525,6 @@
 
 /* Energy → Guest room AC sub-tab */
 .v2-energy-rooms { flex: 1; min-height: 0; overflow-y: auto; }
+
+/* Music − / + volume buttons */
+.v2-step { min-width: 44px; height: 40px; font-size: 22px; font-weight: 700; padding: 0; }

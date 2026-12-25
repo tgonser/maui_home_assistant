@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.179
+- Music: − and + buttons beside every volume slider (and "All picked") for fine control, 3 steps per tap.
+
 ## 1.0.178
 - Music: play/pause, source and volume show your change straight away instead of waiting several seconds for BluOS to report back.
 - Music: "📺 Play Great Room TV sound" button groups the picked rooms with the Great Room player and switches it to the TV (optical input). The Great Room's Optical Input shows as "Great Room TV".

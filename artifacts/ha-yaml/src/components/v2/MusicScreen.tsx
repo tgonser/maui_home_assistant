@@ -13,6 +13,8 @@ const call = (service: string, data: Record<string, unknown>) => haCallService("
 // Great Room TV audio arrives on the Great Room BluOS player's optical input.
 const TV_PLAYER = "media_player.great_room";
 const TV_SOURCE = "Optical Input";
+// − / + volume buttons move this much (T2: sliders too coarse).
+const VOL_STEP = 3;
 // Turn down any of these rooms that would start loud (see roomsToTame).
 const tame = async (states: Map<string, HAState>, ids: string[]) => {
   for (const id of roomsToTame(states, ids)) await call("volume_set", { entity_id: id, volume_level: START_VOLUME });
@@ -215,7 +217,9 @@ function Control({ states, picked, setPicked }: { states: Map<string, HAState>; 
         {picked.length > 1 && (
           <label className="v2-vol v2-vol-all">
             <span>All picked</span>
+            <button type="button" className="v2-mini v2-step" aria-label="All picked quieter" onClick={(e) => { e.preventDefault(); setAll(Math.max(0, avg - VOL_STEP)); }}>−</button>
             <input type="range" min={0} max={100} value={avg} onChange={(e) => setAll(Number(e.target.value))} aria-label="Volume for all picked rooms" />
+            <button type="button" className="v2-mini v2-step" aria-label="All picked louder" onClick={(e) => { e.preventDefault(); setAll(Math.min(100, avg + VOL_STEP)); }}>+</button>
             <b>{avg}</b>
           </label>
         )}
@@ -226,7 +230,9 @@ function Control({ states, picked, setPicked }: { states: Map<string, HAState>; 
           return (
             <div key={id} className="v2-vol">
               <span>{PLAYER_NAMES.get(id)}</span>
+              <button type="button" className="v2-mini v2-step" aria-label={`${PLAYER_NAMES.get(id)} quieter`} onClick={() => sendVol(id, Math.max(0, volOf(id) - VOL_STEP))}>−</button>
               <input type="range" min={0} max={100} value={volOf(id)} onChange={(e) => sendVol(id, Number(e.target.value))} aria-label={`${PLAYER_NAMES.get(id)} volume`} />
+              <button type="button" className="v2-mini v2-step" aria-label={`${PLAYER_NAMES.get(id)} louder`} onClick={() => sendVol(id, Math.min(100, volOf(id) + VOL_STEP))}>+</button>
               <b>{volOf(id)}</b>
               <button type="button" className={`v2-mini${muted ? " v2-mini-on" : ""}`} aria-pressed={muted} onClick={() => call("volume_mute", { entity_id: id, is_volume_muted: !muted })}>{muted ? "Muted" : "Mute"}</button>
               {grouped && <button type="button" className="v2-mini" onClick={() => act(async () => { await call("unjoin", { entity_id: id }); })}>Remove</button>}
