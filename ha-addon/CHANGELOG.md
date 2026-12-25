@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.187
+- Music: once the picked rooms have joined Spotify, the button reads "Spotify · with <room>" (lit) and tapping it again does nothing. Tapping any source that's already playing no longer re-sends it.
+
 ## 1.0.186
 - Music: when Spotify is already playing in another room, the Spotify button reads "Spotify (join <room>)" and the picked rooms join that music instead of taking it away.
 

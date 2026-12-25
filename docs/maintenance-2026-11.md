@@ -977,3 +977,4 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
 - Dec 25 QUEUED (T2: don't start yet), Wall Music screen layout:
   1. Sources = 4 buttons: Great Room TV, Spotify, Radio, Bluetooth. Spotify opens the playlists and Radio opens the stations, each as a big tap-friendly list (not a tiny native dropdown); playlists no longer listed on the screen.
   2. Room tiles take too much space: make them more compact (T2 raised; details to agree).
+- Dec 25: Wall 1.0.187: Spotify join label 'with <room>' once joined; active source taps ignored (T2 tapping 'join' turned it off).

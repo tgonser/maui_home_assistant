@@ -210,8 +210,11 @@ function Control({ states, picked, setPicked }: { states: Map<string, HAState>; 
             // playing in another room, picked rooms join it (T2, Dec 25)
             // instead of taking the music away from that room.
             const joinSpotify = s === "Spotify" && spotifyLeader && !picked.includes(spotifyLeader);
+            const withIt = joinSpotify && picked.every((id) => groupFor(groups, id)?.leader === spotifyLeader);
             return (
-              <button key={s} type="button" aria-pressed={s === source} className={s === source ? "on" : ""} disabled={busy} onClick={() => {
+              <button key={s} type="button" aria-pressed={s === source || !!withIt} className={s === source || withIt ? "on" : ""} disabled={busy} onClick={() => {
+                // Tapping the source that's already on does nothing (T2, Dec 25).
+                if (withIt || (s === source && playing)) return;
                 setPend({ source: s, playing: true, until: Date.now() + 10_000 });
                 void act(async () => {
                   if (joinSpotify) {
@@ -223,7 +226,7 @@ function Control({ states, picked, setPicked }: { states: Map<string, HAState>; 
                   }
                   await groupPicked(); if (!playing) await tame(states, [leader, ...picked]); await call("select_source", { entity_id: leader, source: s });
                 });
-              }}>{joinSpotify ? `Spotify (join ${PLAYER_NAMES.get(spotifyLeader!) ?? "it"})` : s}</button>
+              }}>{withIt ? `Spotify · with ${PLAYER_NAMES.get(spotifyLeader!) ?? "it"}` : joinSpotify ? `Spotify · join ${PLAYER_NAMES.get(spotifyLeader!) ?? "it"}` : s}</button>
             );
           })}
         </div>
