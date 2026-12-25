@@ -15,7 +15,8 @@
 #        - the phone joins the house Wi-Fi (Gonzomatic or MainHouseIOT), as
 #          reported by the HA app or seen by UniFi (device_tracker.t2_iphone_wifi,
 #          Dec 18 — also starts the check on its own if the app is asleep).
-#      HA asks the phone for a fresh location every ~10 s during that window,
+#      HA asks the phone for a fresh location every ~5 s during that window
+#      (only new fixes count; Dec 24),
 #      because on its own the iPhone reports only every few minutes.
 #   3. The gate is closed.
 # Then it opens the gate (the gate closes itself ~80 s later) and sends a note.
@@ -118,14 +119,17 @@ automation:
           near_count: 0
           opened: false
           best: 9999
+          last_fix: 0
       - repeat:
           sequence:
             - action: notify.mobile_app_temp
               continue_on_error: true
               data:
                 message: request_location_update
-            - delay: "00:00:10"
+            - delay: "00:00:05"
             - variables:
+                fix_ts: "{{ states.device_tracker.temp.last_updated.timestamp() }}"
+                fresh: "{{ fix_ts > last_fix }}"
                 dist: >-
                   {% set lat2 = state_attr('device_tracker.temp', 'latitude') | float(0) %}
                   {% set lon2 = state_attr('device_tracker.temp', 'longitude') | float(0) %}
@@ -137,7 +141,10 @@ automation:
                 acc: "{{ state_attr('device_tracker.temp', 'gps_accuracy') | float(999) }}"
                 on_wifi: "{{ states('sensor.temp_ssid') in home_ssids or is_state('device_tracker.t2_iphone_wifi', 'home') }}"
                 near: "{{ dist <= gate_radius and acc <= 40 }}"
-                near_count: "{{ near_count + 1 if near else 0 }}"
+                # Dec 24: only a NEW location fix counts (or resets the count);
+                # the same fix read twice must not look like "stopped".
+                near_count: "{{ (near_count + 1 if near else 0) if fresh else near_count }}"
+                last_fix: "{{ fix_ts if fresh else last_fix }}"
                 best: "{{ [best, dist] | min }}"
             - if:
                 - condition: template
@@ -165,7 +172,7 @@ automation:
           until:
             - condition: template
               value_template: >-
-                {{ opened or repeat.index >= 16
+                {{ opened or repeat.index >= 36
                    or not is_state('device_tracker.temp', 'home') }}
       - if:
           - condition: template
