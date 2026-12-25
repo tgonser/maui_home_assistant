@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.189
+- Music: rooms reordered. Main house: Great Room, Bar, Great Room lanai, BBQ lanai. Master suite: Master bed, Sitting room, Master bath, Master lanai, Master bath lanai. Guest suites: Molokini, Beach. Outside: Front yard, Back yard.
+
 ## 1.0.188
 - Music: the Spotify button just says "Spotify". It lights up when the picked rooms are on Spotify; tapping it joins them to Spotify wherever it is already playing.
 

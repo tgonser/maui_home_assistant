@@ -979,3 +979,4 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
   2. Room tiles take too much space: make them more compact (T2 raised; details to agree).
 - Dec 25: Wall 1.0.187: Spotify join label 'with <room>' once joined; active source taps ignored (T2 tapping 'join' turned it off).
 - Dec 25: Wall 1.0.188: Spotify button label plain 'Spotify' (T2).
+- Dec 25: Wall 1.0.189: Music room order per T2 (lib/music.ts MUSIC_SECTIONS).

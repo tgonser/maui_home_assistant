@@ -4,14 +4,17 @@ import type { HAState } from "./ha";
 // HA's group_members lists the leader first; an ungrouped player has none.
 
 export const MUSIC_SECTIONS: Array<{ title: string; players: Array<[string, string]> }> = [
-  { title: "Main house", players: [["media_player.great_room", "Great Room"], ["media_player.great_room_tv_bsr", "Bar"]] },
-  { title: "Master suite", players: [["media_player.master_bed", "Master bed"], ["media_player.master_sitting_room", "Sitting room"], ["media_player.master_bath", "Master bath"]] },
-  { title: "Guest suites", players: [["media_player.molokini_guest_bed", "Molokini"], ["media_player.beach_guest_bed", "Beach"]] },
-  { title: "Outside", players: [
+  // Order set by T2, Dec 25 2026. Mauka and Boardroom have no speakers yet.
+  { title: "Main house", players: [
+    ["media_player.great_room", "Great Room"], ["media_player.great_room_tv_bsr", "Bar"],
     ["media_player.great_room_lanai", "Great Room lanai"], ["media_player.bbq_lanai", "BBQ lanai"],
-    ["media_player.master_lanai", "Master lanai"], ["media_player.master_bath_lanai", "Master bath lanai"],
-    ["media_player.back_yard", "Back yard"], ["media_player.front_yard", "Front yard"],
   ] },
+  { title: "Master suite", players: [
+    ["media_player.master_bed", "Master bed"], ["media_player.master_sitting_room", "Sitting room"], ["media_player.master_bath", "Master bath"],
+    ["media_player.master_lanai", "Master lanai"], ["media_player.master_bath_lanai", "Master bath lanai"],
+  ] },
+  { title: "Guest suites", players: [["media_player.molokini_guest_bed", "Molokini"], ["media_player.beach_guest_bed", "Beach"]] },
+  { title: "Outside", players: [["media_player.front_yard", "Front yard"], ["media_player.back_yard", "Back yard"]] },
 ];
 
 export const PLAYER_NAMES = new Map(MUSIC_SECTIONS.flatMap((s) => s.players));
