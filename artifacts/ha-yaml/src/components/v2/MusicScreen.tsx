@@ -188,9 +188,13 @@ function Control({ states, picked, setPicked }: { states: Map<string, HAState>; 
           if (others.length) await call("join", { entity_id: TV_PLAYER, group_members: others });
           await tame(states, [TV_PLAYER, ...others]);
           await call("select_source", { entity_id: TV_PLAYER, source: TV_SOURCE });
+          // The TV's sound comes in through the Great Room speaker, so it
+          // always leads the group. If the Great Room wasn't picked, mute it
+          // there so the sound plays only in the rooms picked (T2, Dec 25).
+          await call("volume_mute", { entity_id: TV_PLAYER, is_volume_muted: !picked.includes(TV_PLAYER) });
         });
       }}>
-        📺 Play Great Room TV sound {picked.filter((id) => id !== TV_PLAYER).length ? `here (with the Great Room)` : "in the Great Room"}
+        📺 Play Great Room TV in {names.length === 1 ? names[0] : `these ${names.length} rooms`}
       </button>
 
       <div className="v2-transport">

@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.180
+- Music: "📺 Play Great Room TV in …" plays the TV in whichever rooms are picked. The Great Room speaker still carries it (the TV feeds it), but is muted unless the Great Room is one of the picked rooms.
+
 ## 1.0.179
 - Music: − and + buttons beside every volume slider (and "All picked") for fine control, 3 steps per tap.
 
