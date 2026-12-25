@@ -973,3 +973,4 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
 - Dec 25: Wall 1.0.183: Great Room TV moved into the Music source buttons (T2).
 - Dec 25: Wall 1.0.184: Spotify no longer borrows an unpicked leader (plan.extraRoom → message only). Bar (great_room_tv_bsr) isn't in Spotify's device list; T2 picked Bar, Wall started Back Yard + Bar (then paused); unjoined and paused by hand.
 - Dec 25: Wall 1.0.185: Music hides wired-input sources (T2).
+- Dec 25: Wall 1.0.186: Spotify source joins the room already playing Spotify (one stream per account).

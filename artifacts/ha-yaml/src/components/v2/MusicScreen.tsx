@@ -120,6 +120,7 @@ function Control({ states, picked, setPicked }: { states: Map<string, HAState>; 
   const np = describeNowPlaying(lst);
   // Speakers' own wired inputs aren't used (only the TV, which has its own
   // button) — hide them (T2, Dec 25). Spotify, Bluetooth etc. stay.
+  const spotifyLeader = groups.find((g) => { const st = states.get(g.leader); return st?.state === "playing" && String(st.attributes.source ?? "") === "Spotify"; })?.leader;
   const sources = ((lst?.attributes.source_list as string[] | undefined) ?? []).filter((x) => !/analog|optical|hdmi|\barc\b|usb|coax|phono/i.test(x));
   const realSource = lst?.attributes.source as string | undefined;
   const realPlaying = lst?.state === "playing";
@@ -204,9 +205,27 @@ function Control({ states, picked, setPicked }: { states: Map<string, HAState>; 
               }}>📺 {TV_LABEL}</button>
             );
           })()}
-          {sources.map((s) => (
-            <button key={s} type="button" aria-pressed={s === source} className={s === source ? "on" : ""} disabled={busy} onClick={() => { setPend({ source: s, playing: true, until: Date.now() + 10_000 }); void act(async () => { await groupPicked(); if (!playing) await tame(states, [leader, ...picked]); await call("select_source", { entity_id: leader, source: s }); }); }}>{s}</button>
-          ))}
+          {(spotifyLeader && !sources.includes("Spotify") ? [...sources, "Spotify"] : sources).map((s) => {
+            // One Spotify account plays one stream: if Spotify is already
+            // playing in another room, picked rooms join it (T2, Dec 25)
+            // instead of taking the music away from that room.
+            const joinSpotify = s === "Spotify" && spotifyLeader && !picked.includes(spotifyLeader);
+            return (
+              <button key={s} type="button" aria-pressed={s === source} className={s === source ? "on" : ""} disabled={busy} onClick={() => {
+                setPend({ source: s, playing: true, until: Date.now() + 10_000 });
+                void act(async () => {
+                  if (joinSpotify) {
+                    const join = picked.filter((id) => groupFor(groups, id)?.leader !== spotifyLeader);
+                    for (const id of join) if ((groupFor(groups, id)?.members.length ?? 1) > 1) await call("unjoin", { entity_id: id });
+                    await tame(states, join);
+                    if (join.length) await call("join", { entity_id: spotifyLeader, group_members: join });
+                    return;
+                  }
+                  await groupPicked(); if (!playing) await tame(states, [leader, ...picked]); await call("select_source", { entity_id: leader, source: s });
+                });
+              }}>{joinSpotify ? `Spotify (join ${PLAYER_NAMES.get(spotifyLeader!) ?? "it"})` : s}</button>
+            );
+          })}
         </div>
       )}
 

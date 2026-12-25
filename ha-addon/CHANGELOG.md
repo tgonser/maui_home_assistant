@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.186
+- Music: when Spotify is already playing in another room, the Spotify button reads "Spotify (join <room>)" and the picked rooms join that music instead of taking it away.
+
 ## 1.0.185
 - Music: speakers' wired inputs (Analog, Optical, HDMI ARC, USB-C, Coax, Phono) are hidden from the source buttons. Great Room TV, Spotify and Bluetooth remain.
 
