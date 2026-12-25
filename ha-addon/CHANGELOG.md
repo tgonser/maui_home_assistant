@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.182
+- Music: "📺 Play Great Room TV in <rooms>" now works like the BluOS app: each picked room plays the Great Room TV Hub's optical input directly (Hub://192.168.1.103:11000/input2). No grouping or muting needed.
+
 ## 1.0.181
 - Music: "📺 Play Great Room TV in <rooms>" now joins the picked rooms to whichever speaker is already playing the TV (Bluesound Hub optical input, "Great Room TV"). If none is, it explains how to start it once in the BluOS app. No longer switches the Great Room speaker's own optical input or mutes anything.
 

@@ -10,15 +10,9 @@ import { describeNowPlaying, effectivePlayer, groupFor, musicGroups, MUSIC_SECTI
 
 const COLORS = ["#0E5A6B", "#B07800", "#7A2E14", "#2E6B3A", "#5B4B8A", "#8A6A00"];
 const call = (service: string, data: Record<string, unknown>) => haCallService("media_player", service, data);
-// Great Room TV audio is the Bluesound Hub's optical input; a speaker playing
-// it reports source "Hub" and artist "Great Room TV".
-function tvSpeaker(states: Map<string, HAState>, groups: ReturnType<typeof musicGroups>): string | undefined {
-  for (const g of groups) {
-    const a = states.get(g.leader)?.attributes;
-    if (a && String(a.source ?? "") === "Hub" && /great room tv/i.test(String(a.media_artist ?? ""))) return g.leader;
-  }
-  return undefined;
-}
+// Great Room TV = the Bluesound Hub "Great Room TV" (192.168.1.103, not in
+// HA), optical input. Any player can play it with this URL, as BluOS does.
+const TV_URL = "Hub://192.168.1.103:11000/input2";
 // − / + volume buttons move this much (T2: sliders too coarse).
 const VOL_STEP = 3;
 // Turn down any of these rooms that would start loud (see roomsToTame).
@@ -183,25 +177,15 @@ function Control({ states, picked, setPicked }: { states: Map<string, HAState>; 
         })()}</div>
       </div>
 
-      {(() => {
-        // TV sound comes from the Bluesound Hub's optical input ("Great Room TV").
-        // HA can't pick Hub inputs, so join the picked rooms to whichever
-        // speaker is already playing it (T2 tested this works, Dec 25).
-        const tvLeader = tvSpeaker(states, groups);
-        return (
-          <>
-            <button type="button" className="v2-btn v2-wide" disabled={busy || !tvLeader} onClick={() => tvLeader && void act(async () => {
-              const join = picked.filter((id) => id !== tvLeader && groupFor(groups, id)?.leader !== tvLeader);
-              for (const id of join) if ((groupFor(groups, id)?.members.length ?? 1) > 1) await call("unjoin", { entity_id: id });
-              if (join.length) await call("join", { entity_id: tvLeader, group_members: join });
-              await tame(states, join);
-            })}>
-              📺 Play Great Room TV in {names.join(", ")}
-            </button>
-            {!tvLeader && <div className="v2-tip v2-tip-quiet">To send the Great Room TV to other rooms, the TV sound has to be playing on one speaker first: in the BluOS app pick any room and choose "Great Room TV – Optical Input". Then come back here and tap the button.</div>}
-          </>
-        );
-      })()}
+      <button type="button" className="v2-btn v2-wide" disabled={busy} onClick={() => void act(async () => {
+        // Same as the BluOS app: each picked room plays the Great Room TV
+        // Hub's optical input directly (tested on BBQ Lanai, Dec 25).
+        for (const id of picked) if ((groupFor(groups, id)?.members.length ?? 1) > 1) await call("unjoin", { entity_id: id });
+        await tame(states, picked);
+        await Promise.all(picked.map((id) => call("play_media", { entity_id: id, media_content_id: TV_URL, media_content_type: "music" })));
+      })}>
+        📺 Play Great Room TV in {names.join(", ")}
+      </button>
 
       <div className="v2-transport">
         <button type="button" className="v2-round" aria-label="Previous" disabled={busy} onClick={() => act(() => call("media_previous_track", { entity_id: leader }))}>⏮</button>
