@@ -1,4 +1,6 @@
 # =============================================================================
+# Dec 24: Garage G5 PTZ vehicle trigger removed — it re-detects the parked Jeep
+# every few minutes; cars are caught by G6 Pro Entry (T2 used it for cars).
 # Maui Drive Lights — help people find the house in the dark
 # =============================================================================
 # After dark, when someone (or a car) shows up at the garage end:
@@ -33,7 +35,6 @@ automation:
           - binary_sensor.g6_pro_entry_person_detected
           - binary_sensor.g6_pro_entry_vehicle_detected
           - binary_sensor.garage_g5_ptz_person_detected
-          - binary_sensor.garage_g5_ptz_vehicle_detected
         to: "on"
     condition:
       - condition: state
@@ -70,8 +71,7 @@ automation:
       - wait_template: >
           {{ is_state('binary_sensor.g6_pro_entry_person_detected', 'off')
              and is_state('binary_sensor.g6_pro_entry_vehicle_detected', 'off')
-             and is_state('binary_sensor.garage_g5_ptz_person_detected', 'off')
-             and is_state('binary_sensor.garage_g5_ptz_vehicle_detected', 'off') }}
+             and is_state('binary_sensor.garage_g5_ptz_person_detected', 'off') }}
         timeout: "00:30:00"
       - delay: "00:05:00"
       - action: script.maui_drive_restore

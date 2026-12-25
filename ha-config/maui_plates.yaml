@@ -11,6 +11,8 @@
 #   vehicle events a week).
 # - sensor.last_vehicle_plate keeps the last plate and, per plate, when it
 #   was last alerted (attribute last_seen). (T2, Dec 21 2026)
+# - Garage G5 PTZ left out (Dec 24): it re-reads the parked Jeep every few
+#   minutes with a different garbled plate each time.
 # - Known plates: add to the "names" list below (plate: who).
 # =============================================================================
 
@@ -23,7 +25,6 @@ automation:
       - platform: state
         entity_id:
           - event.g6_pro_entry_vehicle
-          - event.garage_g5_ptz_vehicle
           - event.entry_g6_ptz_vehicle
           - event.bbq_g6_ptz_vehicle
           - event.south_g6_turret_vehicle
