@@ -974,3 +974,6 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
 - Dec 25: Wall 1.0.184: Spotify no longer borrows an unpicked leader (plan.extraRoom → message only). Bar (great_room_tv_bsr) isn't in Spotify's device list; T2 picked Bar, Wall started Back Yard + Bar (then paused); unjoined and paused by hand.
 - Dec 25: Wall 1.0.185: Music hides wired-input sources (T2).
 - Dec 25: Wall 1.0.186: Spotify source joins the room already playing Spotify (one stream per account).
+- Dec 25 QUEUED (T2: don't start yet), Wall Music screen layout:
+  1. Sources = 4 buttons: Great Room TV, Spotify, Radio, Bluetooth. Spotify opens the playlists and Radio opens the stations, each as a big tap-friendly list (not a tiny native dropdown); playlists no longer listed on the screen.
+  2. Room tiles take too much space: make them more compact (T2 raised; details to agree).
