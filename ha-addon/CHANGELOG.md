@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.178
+- Music: play/pause, source and volume show your change straight away instead of waiting several seconds for BluOS to report back.
+- Music: "📺 Play Great Room TV sound" button groups the picked rooms with the Great Room player and switches it to the TV (optical input). The Great Room's Optical Input shows as "Great Room TV".
+
 ## 1.0.177
 - Rooms → Outside → Gate (owners only): car gate Open/Closed/Held open, since when, who opened it; Open/Close and Keep open 30 min (each needs a second tap).
 

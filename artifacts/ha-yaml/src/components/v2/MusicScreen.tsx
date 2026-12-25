@@ -10,6 +10,9 @@ import { describeNowPlaying, effectivePlayer, groupFor, musicGroups, MUSIC_SECTI
 
 const COLORS = ["#0E5A6B", "#B07800", "#7A2E14", "#2E6B3A", "#5B4B8A", "#8A6A00"];
 const call = (service: string, data: Record<string, unknown>) => haCallService("media_player", service, data);
+// Great Room TV audio arrives on the Great Room BluOS player's optical input.
+const TV_PLAYER = "media_player.great_room";
+const TV_SOURCE = "Optical Input";
 // Turn down any of these rooms that would start loud (see roomsToTame).
 const tame = async (states: Map<string, HAState>, ids: string[]) => {
   for (const id of roomsToTame(states, ids)) await call("volume_set", { entity_id: id, volume_level: START_VOLUME });
@@ -82,6 +85,19 @@ function Control({ states, picked, setPicked }: { states: Map<string, HAState>; 
   const [vols, setVols] = useState<Record<string, number>>({});
   const timers = useRef<Record<string, number>>({});
   const [busy, setBusy] = useState(false);
+  // BluOS reports changes back to HA slowly, so the Wall shows what you just
+  // asked for until HA catches up (or 10 s pass). T2, Dec 25: "big lag".
+  const [pend, setPend] = useState<{ playing?: boolean; source?: string; until: number } | null>(null);
+  useEffect(() => {
+    // Drop volume overrides once HA reports the same value (or they're old).
+    const stale = Object.entries(vols).filter(([id, v]) => Math.abs(Math.round(Number(states.get(id)?.attributes.volume_level ?? -1) * 100) - v) <= 2);
+    if (stale.length) setVols((p) => { const n = { ...p }; for (const [id] of stale) delete n[id]; return n; });
+  }, [states, vols]);
+  useEffect(() => {
+    if (!pend) return;
+    const t = window.setTimeout(() => setPend(null), Math.max(0, pend.until - Date.now()));
+    return () => window.clearTimeout(t);
+  }, [pend]);
 
   if (picked.length === 0) {
     const playing = groups.filter((g) => states.get(g.leader)?.state === "playing");
@@ -100,8 +116,12 @@ function Control({ states, picked, setPicked }: { states: Map<string, HAState>; 
   const lst = states.get(leader);
   const np = describeNowPlaying(lst);
   const sources = (lst?.attributes.source_list as string[] | undefined) ?? [];
-  const source = lst?.attributes.source as string | undefined;
-  const playing = lst?.state === "playing";
+  const realSource = lst?.attributes.source as string | undefined;
+  const realPlaying = lst?.state === "playing";
+  const live = pend && Date.now() < pend.until ? pend : null;
+  const source = live?.source !== undefined && live.source !== realSource ? live.source : realSource;
+  const playing = live?.playing !== undefined && live.playing !== realPlaying ? live.playing : realPlaying;
+  const srcLabel = (id: string, s: string) => (id === TV_PLAYER && s === TV_SOURCE ? "Great Room TV" : s);
   const names = picked.map((id) => PLAYER_NAMES.get(id) ?? id);
 
   const volOf = (id: string) => vols[id] ?? Math.round(Number(states.get(id)?.attributes.volume_level ?? 0) * 100);
@@ -110,8 +130,9 @@ function Control({ states, picked, setPicked }: { states: Map<string, HAState>; 
     window.clearTimeout(timers.current[id]);
     timers.current[id] = window.setTimeout(async () => {
       await call("volume_set", { entity_id: id, volume_level: v / 100 });
-      window.setTimeout(() => setVols((p) => { const n = { ...p }; delete n[id]; return n; }), 1500);
-    }, 250);
+      // Fallback: forget the override after 10 s even if HA never confirms.
+      window.setTimeout(() => setVols((p) => { if (p[id] !== v) return p; const n = { ...p }; delete n[id]; return n; }), 10_000);
+    }, 150);
   };
   const avg = Math.round(picked.reduce((a, id) => a + volOf(id), 0) / picked.length);
   const setAll = (target: number) => {
@@ -155,16 +176,31 @@ function Control({ states, picked, setPicked }: { states: Map<string, HAState>; 
         })()}</div>
       </div>
 
+      <button type="button" className="v2-btn v2-wide" disabled={busy} onClick={() => {
+        setPend({ source: TV_SOURCE, playing: true, until: Date.now() + 10_000 });
+        void act(async () => {
+          // Great Room TV sound comes into the Great Room player's optical input;
+          // other picked rooms join it.
+          const others = picked.filter((id) => id !== TV_PLAYER);
+          for (const id of [TV_PLAYER, ...others]) if ((groupFor(groups, id)?.members.length ?? 1) > 1 && groupFor(groups, id)?.leader !== TV_PLAYER) await call("unjoin", { entity_id: id });
+          if (others.length) await call("join", { entity_id: TV_PLAYER, group_members: others });
+          await tame(states, [TV_PLAYER, ...others]);
+          await call("select_source", { entity_id: TV_PLAYER, source: TV_SOURCE });
+        });
+      }}>
+        📺 Play Great Room TV sound {picked.filter((id) => id !== TV_PLAYER).length ? `here (with the Great Room)` : "in the Great Room"}
+      </button>
+
       <div className="v2-transport">
         <button type="button" className="v2-round" aria-label="Previous" disabled={busy} onClick={() => act(() => call("media_previous_track", { entity_id: leader }))}>⏮</button>
-        <button type="button" className="v2-round v2-round-big" aria-label={playing ? "Pause" : "Play"} disabled={busy} onClick={() => act(async () => { if (!playing) { await groupPicked(); await tame(states, [leader, ...picked]); } await call(playing ? "media_pause" : "media_play", { entity_id: leader }); })}>{playing ? "⏸" : "▶"}</button>
+        <button type="button" className="v2-round v2-round-big" aria-label={playing ? "Pause" : "Play"} disabled={busy} onClick={() => { const want = !playing; setPend({ playing: want, until: Date.now() + 10_000 }); void act(async () => { if (want) { await groupPicked(); await tame(states, [leader, ...picked]); } await call(want ? "media_play" : "media_pause", { entity_id: leader }); }); }}>{playing ? "⏸" : "▶"}</button>
         <button type="button" className="v2-round" aria-label="Next" disabled={busy} onClick={() => act(() => call("media_next_track", { entity_id: leader }))}>⏭</button>
       </div>
 
       {sources.length > 0 && (
         <div className="v2-sources" role="group" aria-label="Source">
           {sources.map((s) => (
-            <button key={s} type="button" aria-pressed={s === source} className={s === source ? "on" : ""} disabled={busy} onClick={() => act(async () => { await groupPicked(); if (!playing) await tame(states, [leader, ...picked]); await call("select_source", { entity_id: leader, source: s }); })}>{s}</button>
+            <button key={s} type="button" aria-pressed={s === source} className={s === source ? "on" : ""} disabled={busy} onClick={() => { setPend({ source: s, playing: true, until: Date.now() + 10_000 }); void act(async () => { await groupPicked(); if (!playing) await tame(states, [leader, ...picked]); await call("select_source", { entity_id: leader, source: s }); }); }}>{srcLabel(leader, s)}</button>
           ))}
         </div>
       )}
