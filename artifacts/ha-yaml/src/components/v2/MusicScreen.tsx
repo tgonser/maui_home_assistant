@@ -263,9 +263,10 @@ function SpotifyPlaylists({ states, picked, groups }: { states: Map<string, HASt
   const play = async (pl: Playlist) => {
     const plan = planSpotify(states, (sp.attributes.source_list as string[] | undefined) ?? [], picked);
     if (!plan) { setMsg("Spotify can't see any of the speakers right now. Play anything on one speaker from the Spotify app once to wake it, then try again."); return; }
-    if (plan.extraRoom && confirm !== pl.uri) {
-      setConfirm(pl.uri);
-      setMsg(`Spotify can't see the picked rooms right now, so this will start in ${PLAYER_NAMES.get(plan.leader) ?? plan.device} and spread from there. Tap the playlist again to go ahead.`);
+    if (plan.extraRoom) {
+      // Never borrow a room that wasn't picked (T2, Dec 25: "I only picked Bar").
+      const names = picked.map((id) => PLAYER_NAMES.get(id) ?? id).join(", ");
+      setMsg(`Spotify can't reach ${names} yet. On a phone, open Spotify, tap the speaker icon and choose ${names}, play anything once — then playlists here will start there.`);
       return;
     }
     setConfirm(null); setBusy(pl.uri); setMsg(null);

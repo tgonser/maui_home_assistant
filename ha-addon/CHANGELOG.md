@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.184
+- Music: Spotify playlists never start in a room you didn't pick. If Spotify can't reach the picked rooms yet, the Wall says how to wake them from a phone instead of borrowing another speaker.
+
 ## 1.0.183
 - Music: "📺 Great Room TV" is now a source button, first in the row with the others (Spotify, inputs). It plays the TV in every picked room and lights up when the room is on the TV. The separate wide TV button is gone.
 
