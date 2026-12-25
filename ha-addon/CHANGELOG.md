@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.185
+- Music: speakers' wired inputs (Analog, Optical, HDMI ARC, USB-C, Coax, Phono) are hidden from the source buttons. Great Room TV, Spotify and Bluetooth remain.
+
 ## 1.0.184
 - Music: Spotify playlists never start in a room you didn't pick. If Spotify can't reach the picked rooms yet, the Wall says how to wake them from a phone instead of borrowing another speaker.
 

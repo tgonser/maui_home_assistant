@@ -972,3 +972,4 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
 - Dec 25: Wall 1.0.182: TV sound = media_player.play_media media_content_id 'Hub://192.168.1.103:11000/input2' on each picked room (URL read from a player's /RadioBrowse?service=Capture; tested on bbq_lanai → playing 'Great Room TV / Optical Input'). The Hub (GreatRoomTV, 192.168.1.103) isn't in HA; give it a fixed IP in UniFi or the URL breaks.
 - Dec 25: Wall 1.0.183: Great Room TV moved into the Music source buttons (T2).
 - Dec 25: Wall 1.0.184: Spotify no longer borrows an unpicked leader (plan.extraRoom → message only). Bar (great_room_tv_bsr) isn't in Spotify's device list; T2 picked Bar, Wall started Back Yard + Bar (then paused); unjoined and paused by hand.
+- Dec 25: Wall 1.0.185: Music hides wired-input sources (T2).

@@ -118,7 +118,9 @@ function Control({ states, picked, setPicked }: { states: Map<string, HAState>; 
   const leader = together ? groupFor(groups, picked[0])!.leader : pickLeader(states, picked)!;
   const lst = states.get(leader);
   const np = describeNowPlaying(lst);
-  const sources = (lst?.attributes.source_list as string[] | undefined) ?? [];
+  // Speakers' own wired inputs aren't used (only the TV, which has its own
+  // button) — hide them (T2, Dec 25). Spotify, Bluetooth etc. stay.
+  const sources = ((lst?.attributes.source_list as string[] | undefined) ?? []).filter((x) => !/analog|optical|hdmi|\barc\b|usb|coax|phono/i.test(x));
   const realSource = lst?.attributes.source as string | undefined;
   const realPlaying = lst?.state === "playing";
   const live = pend && Date.now() < pend.until ? pend : null;
