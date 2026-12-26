@@ -982,3 +982,4 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
 - Dec 25: Wall 1.0.189: Music room order per T2 (lib/music.ts MUSIC_SECTIONS).
 - Dec 25: Wall 1.0.190: house map label Master deck → Master bath lanai (T2).
 - Dec 25: Wall 1.0.191: queued Music cleanup done (T2 go-ahead): 4 sources with Spotify/Radio big lists; tiles 70→56 px; map labels Master lanai, BBQ lanai.
+- Dec 25: Wall 1.0.192: Music fixes from T2's screenshot: tile text clipping (60 px), sources one row, no Play together when rooms already match.

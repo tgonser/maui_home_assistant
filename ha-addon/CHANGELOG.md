@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.192
+- Music: room tiles no longer cut off their second line; the four source buttons sit on one row; "Play together" is hidden when the picked rooms already play the same thing (e.g. all on TV sound), and its text is shorter.
+
 ## 1.0.191
 - Music: four source buttons — 📺 Great Room TV, Spotify ▾, Radio ▾, Bluetooth. Spotify opens a big list ("Play what's on Spotify now" + your playlists); Radio opens the stations (Mana'o, Radio Paradise, Mellow, Groove Salad), each playing in every picked room. The long playlist section is gone.
 - Music: room tiles shorter so the list fits without scrolling.

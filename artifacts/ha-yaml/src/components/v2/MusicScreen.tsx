@@ -156,6 +156,8 @@ function Control({ states, picked, setPicked }: { states: Map<string, HAState>; 
     await call("join", { entity_id: leader, group_members: others });
   };
 
+  const playKey = (id: string) => { const a = states.get(id)?.attributes ?? {}; return states.get(id)?.state === "playing" ? `${a.source ?? ""}|${a.media_content_id ?? a.media_title ?? ""}` : ""; };
+  const samePlay = picked.length > 1 && playKey(picked[0]) !== "" && picked.every((id) => playKey(id) === playKey(picked[0]));
   return (
     <section className="v2-card v2-music-ctl" aria-label="Controls for picked rooms">
       <div className="v2-sec-head">
@@ -163,13 +165,13 @@ function Control({ states, picked, setPicked }: { states: Map<string, HAState>; 
         <button type="button" className="v2-mini" onClick={() => setPicked([])}>Clear</button>
       </div>
 
-      {!together && picked.length > 1 && (
+      {!together && picked.length > 1 && !samePlay && (
         <button type="button" className="v2-btn v2-primary v2-wide" disabled={busy} onClick={() => act(async () => {
           const others = picked.filter((id) => id !== leader);
           for (const id of others) if ((groupFor(groups, id)?.members.length ?? 1) > 1) await call("unjoin", { entity_id: id });
           await call("join", { entity_id: leader, group_members: others });
         })}>
-          Play together in {picked.length} rooms{lst?.state === "playing" ? ` (from ${PLAYER_NAMES.get(leader)})` : ""} — or just pick a source
+          Play together in {picked.length} rooms{lst?.state === "playing" ? ` (from ${PLAYER_NAMES.get(leader)})` : ""}
         </button>
       )}
 
