@@ -56,9 +56,11 @@ automation:
                   continue_on_error: true
                   data:
                     title: "Car gate open"
+                    # Times, not a minute count, so a late or re-shown copy
+                    # is obviously old (T2, Dec 26).
                     message: >-
-                      The car gate has been open {{ ((now() - states.cover.car_gate_remootio_garage_door_channel_1.last_changed).total_seconds() / 60) | round(0) | int }} minutes
-                      (opened by {{ states('sensor.car_gate_opened_by') }}).
+                      Open since {{ as_local(states.cover.car_gate_remootio_garage_door_channel_1.last_changed).strftime('%-I:%M %p') }}
+                      (opened by {{ states('sensor.car_gate_opened_by') }}). Alert sent {{ now().strftime('%-I:%M %p') }}.
                     data:
                       tag: maui_gate_left_open
                       push:
@@ -88,7 +90,7 @@ automation:
             continue_on_error: true
             data:
               title: "Car gate open"
-              message: "The car gate has been open 5 minutes (opened by {{ states('sensor.car_gate_opened_by') }})."
+              message: "Open since {{ as_local(states.cover.car_gate_remootio_garage_door_channel_1.last_changed).strftime('%-I:%M %p') }} (opened by {{ states('sensor.car_gate_opened_by') }}). Alert sent {{ now().strftime('%-I:%M %p') }}."
               data:
                 tag: maui_gate_left_open
                 push:
