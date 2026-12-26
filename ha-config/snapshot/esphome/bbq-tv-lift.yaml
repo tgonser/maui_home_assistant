@@ -1,0 +1,145 @@
+# =============================================================================
+# BBQ lanai TV lift (Maior Flip 900R) — hold-to-move from the Wall
+# =============================================================================
+# XIAO ESP32-C3 + 4-channel solid-state relay board (AQY212-type), in a sealed
+# IP65 box in the BBQ lanai ceiling. Each relay shorts the lift's RJ45 COMMON
+# pin to one movement pin: Up / Down (flip) and Extend / Retract (drop).
+# The lift's wires never touch the ESP32.
+#
+# The lift is a dead-man control, so this keeps that rule (T2, Dec 26 2026):
+#   - Movement only while the Wall keeps sending "hold" (every ~250 ms).
+#     No hold for 700 ms (finger lifted, tablet froze, Wi-Fi drop) → stop.
+#   - Up/Down never on together; Extend/Retract never on together.
+#   - Any one movement stops after MAX_RUN_MS even if holds keep coming.
+#   - All relays start released after power-up or reboot.
+#
+# PIN MAP — fill in once measured (jumper COMMON to each pin, note the move):
+#   RJ45 pin ? = COMMON, ? = Up, ? = Down, ? = Extend, ? = Retract
+# ESP32 pins avoid the C3 strapping pins (GPIO2/8/9):
+#   D1 GPIO3 = Up, D2 GPIO4 = Down, D3 GPIO5 = Extend, D10 GPIO10 = Retract
+#
+# Status: WRITTEN, NOT FLASHED (no hardware yet). Flash like solar-hw-temps.
+# =============================================================================
+
+substitutions:
+  max_run_ms: "40000"   # set to one full movement + ~5 s once timed
+
+esphome:
+  name: bbq-tv-lift
+  friendly_name: BBQ TV lift
+  on_boot:
+    priority: 600
+    then:
+      - script.execute: stop_all
+
+esp32:
+  board: seeed_xiao_esp32c3
+  framework:
+    type: esp-idf
+
+logger:
+api:
+  encryption:
+    key: !secret bbq_tv_lift_api_key
+  actions:
+    # The Wall calls esphome.bbq_tv_lift_hold {direction: up|down|extend|retract}
+    # about every 250 ms while a button is held.
+    - action: hold
+      variables:
+        direction: string
+      then:
+        - lambda: |-
+            const uint32_t now = millis();
+            if (direction != id(active_dir)) {
+              id(active_dir) = direction;
+              id(started_ms) = now;
+            }
+            if (now - id(started_ms) > ${max_run_ms}) {
+              id(stop_all).execute();
+              return;
+            }
+            if (direction == "up") id(up).turn_on();
+            else if (direction == "down") id(down).turn_on();
+            else if (direction == "extend") id(extend).turn_on();
+            else if (direction == "retract") id(retract).turn_on();
+            else { id(stop_all).execute(); return; }
+            id(release_timer).execute();   // restart the 700 ms dead-man timer
+    - action: stop
+      then:
+        - script.execute: stop_all
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap: {}
+
+globals:
+  - id: active_dir
+    type: std::string
+    initial_value: '""'
+  - id: started_ms
+    type: uint32_t
+    initial_value: "0"
+
+script:
+  - id: release_timer
+    mode: restart
+    then:
+      - delay: 700ms
+      - script.execute: stop_all
+  - id: stop_all
+    then:
+      - switch.turn_off: up
+      - switch.turn_off: down
+      - switch.turn_off: extend
+      - switch.turn_off: retract
+      - lambda: 'id(active_dir) = "";'
+
+# Relays are internal: Home Assistant can't latch one on by mistake. Only the
+# hold/stop actions above move the lift.
+switch:
+  - platform: gpio
+    id: up
+    pin: GPIO3
+    internal: true
+    restore_mode: ALWAYS_OFF
+    interlock: [down]
+    interlock_wait_time: 300ms
+  - platform: gpio
+    id: down
+    pin: GPIO4
+    internal: true
+    restore_mode: ALWAYS_OFF
+    interlock: [up]
+    interlock_wait_time: 300ms
+  - platform: gpio
+    id: extend
+    pin: GPIO5
+    internal: true
+    restore_mode: ALWAYS_OFF
+    interlock: [retract]
+    interlock_wait_time: 300ms
+  - platform: gpio
+    id: retract
+    pin: GPIO10
+    internal: true
+    restore_mode: ALWAYS_OFF
+    interlock: [extend]
+    interlock_wait_time: 300ms
+
+# So the Wall can show what's moving.
+text_sensor:
+  - platform: template
+    name: Moving
+    id: moving
+    update_interval: 500ms
+    lambda: 'return id(active_dir).empty() ? std::string("stopped") : id(active_dir);'
+
+sensor:
+  - platform: wifi_signal
+    name: WiFi signal
+    update_interval: 60s

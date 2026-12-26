@@ -986,3 +986,4 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
 - Dec 25: Wall 1.0.193: Spotify/Radio lists were squashed to 0 height in the flex column; flex: none.
 - Dec 25: Wall 1.0.194: planSpotify matches Spotify group device names (\"A+B\" → leader A); Spotify list message on top; tiles height auto; sources grid min-width 0.
 - Dec 26: maui_gate_alert.yaml: alert text now 'Open since 9:16 PM … Alert sent 11:59 PM' instead of a minute count (a re-shown old copy looked new). automation.maui_gate_alert_car_gate_left_open. Installed, config checked, template tested.
+- Dec 26: ha-config/snapshot/esphome/bbq-tv-lift.yaml written (BBQ lanai Maior Flip 900R, 4 SSR relays, hold-to-move with 700 ms dead-man, interlocks, max run). NOT flashed — waiting for hardware and RJ45 pin map. Wall panel not built yet.
