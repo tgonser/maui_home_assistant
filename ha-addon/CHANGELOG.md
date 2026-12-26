@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.193
+- Music: the Spotify and Radio lists now actually open (they were squashed to nothing above the volume controls).
+
 ## 1.0.192
 - Music: room tiles no longer cut off their second line; the four source buttons sit on one row; "Play together" is hidden when the picked rooms already play the same thing (e.g. all on TV sound), and its text is shorter.
 
