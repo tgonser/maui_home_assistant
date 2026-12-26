@@ -984,3 +984,4 @@ Modern Forms fans; next bill (Nov 23–Dec 22) is the first full test of balance
 - Dec 25: Wall 1.0.191: queued Music cleanup done (T2 go-ahead): 4 sources with Spotify/Radio big lists; tiles 70→56 px; map labels Master lanai, BBQ lanai.
 - Dec 25: Wall 1.0.192: Music fixes from T2's screenshot: tile text clipping (60 px), sources one row, no Play together when rooms already match.
 - Dec 25: Wall 1.0.193: Spotify/Radio lists were squashed to 0 height in the flex column; flex: none.
+- Dec 25: Wall 1.0.194: planSpotify matches Spotify group device names (\"A+B\" → leader A); Spotify list message on top; tiles height auto; sources grid min-width 0.

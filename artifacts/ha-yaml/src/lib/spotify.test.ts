@@ -53,3 +53,12 @@ test("MA- lists are for wake-up only, Maui- for Music", () => {
   assert.deepEqual(wallPlaylists(all).shown.map((p) => p.title), ["MauiCool"]);
   assert.deepEqual(wallPlaylists([all[0], all[2]]).shown.map((p) => p.title), ["Boats"]);
 });
+
+test("planSpotify: a Bluesound group name 'Back Yard+Bar' maps to its leader", () => {
+  const st = (id: string, name: string) => [id, { entity_id: id, state: "playing", attributes: { friendly_name: name } }] as const;
+  const states = new Map([st("media_player.back_yard", "Back Yard"), st("media_player.great_room_tv_bsr", "Bar"), st("media_player.great_room", "Great Room")]) as unknown as Map<string, import("./ha.ts").HAState>;
+  const plan = planSpotify(states, ["Back Yard+Bar", "Great Room"], ["media_player.back_yard", "media_player.great_room_tv_bsr"]);
+  assert.equal(plan?.device, "Back Yard+Bar");
+  assert.equal(plan?.leader, "media_player.back_yard");
+  assert.equal(plan?.extraRoom, false);
+});

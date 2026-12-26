@@ -358,13 +358,13 @@ function SpotifyPlaylists({ states, picked, groups, onStarted }: { states: Map<s
 
   return (
     <>
+      {msg && <div className="v2-tip">{msg}</div>}
       {shown.map((pl) => (
         <button key={pl.uri} type="button" className="v2-bigrow" disabled={busy != null} onClick={() => void play(pl)}>
           <b>{busy === pl.uri ? "Starting…" : playlistLabel(pl.title)}</b>
         </button>
       ))}
-      {!filtered && <div className="v2-small">Tip: start a playlist name with "Maui-" or "MA-" to show only those here.</div>}
-      {msg && <div className="v2-small">{msg}</div>}
+      {!filtered && <div className="v2-small">Tip: start a playlist name with "Maui-" to show only those here.</div>}
     </>
   );
 }

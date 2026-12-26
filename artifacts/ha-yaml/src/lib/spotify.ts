@@ -25,7 +25,9 @@ export function planSpotify(
     byName.set(String(s.attributes.friendly_name ?? "").toLowerCase(), s.entity_id);
   }
   const visible = spotifySources
-    .map((name) => ({ name, id: byName.get(name.toLowerCase()) }))
+    // A Bluesound group shows in Spotify as "Back Yard+Bar": that's the
+    // group's leader speaker (T2, Dec 25).
+    .map((name) => ({ name, id: byName.get(name.toLowerCase()) ?? byName.get(name.split("+")[0].trim().toLowerCase()) }))
     .filter((d): d is { name: string; id: string } => !!d.id);
   const inPicked = visible.find((d) => picked.includes(d.id));
   const pick = inPicked ?? visible[0];

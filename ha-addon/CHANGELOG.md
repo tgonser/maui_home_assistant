@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.194
+- Music: Spotify playlists now start on grouped rooms — Spotify names a Bluesound group "Back Yard+Bar", which the Wall didn't recognise, so it silently refused. Any message now shows at the top of the list, not below 17 playlists.
+- Music: tiles size to their text (no more clipped second line); source buttons stay inside the panel.
+
 ## 1.0.193
 - Music: the Spotify and Radio lists now actually open (they were squashed to nothing above the volume controls).
 
