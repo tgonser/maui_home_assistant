@@ -7,11 +7,16 @@
 # "Main House Solar Water Heater" (Garage panel, Tesla System 2).
 #
 # What it does (while input_boolean.maui_water_heater_schedule is on)
-#   Follows the tank probe (sensor.water_heater_tank_temperature), daytime rate only:
-#     9 AM-3 PM  solar first: element only if the tank is under 110F, stops at 120F.
-#     3 PM       if solar hasn't reached 130F, element tops the tank up to 130F.
-#     3-5 PM     after that, again only if it falls under 125F, stops at 130F.
+#   Follows the tank probe (sensor.water_heater_tank_temperature) and the solar return probe
+#   (sensor.solar_water_temperature), daytime rate only:
+#     Solar water 110F or more -> element off, whatever the tank says (T2, Dec 27 2026).
+#                It may start again once solar is under 105F.
+#     9 AM-3 PM  solar weak: only if the tank is under 110F, stops at 120F.
+#     3-5 PM     solar weak: only if the tank is under 125F, stops at 130F.
+#     4-5 PM     last call so there is hot water until ~9 PM: if the tank is still under
+#                120F it is heated to 130F even with solar on. The one exception to the 110F rule.
 #     5 PM-9 AM  off.
+#   Solar probe missing -> tank rules only.
 #   Probe missing or silent for 30 min -> plain 9 AM-5 PM, tank's own thermostat decides.
 #   Re-checked on every probe change, every 5 min and on restart, so a manual flip in the
 #   SPAN app is put back.
@@ -40,13 +45,16 @@ automation:
         at: "09:00:00"
       - trigger: time
         at: "15:00:00"
-        id: topup
+      - trigger: time
+        at: "16:00:00"
       - trigger: time
         at: "17:00:00"
       - trigger: time_pattern
         minutes: "/5"
       - trigger: state
-        entity_id: sensor.water_heater_tank_temperature
+        entity_id:
+          - sensor.water_heater_tank_temperature
+          - sensor.solar_water_temperature
       - trigger: homeassistant
         event: start
       - trigger: state
@@ -59,13 +67,21 @@ automation:
       probe_ok: >-
         {{ has_value(probe) and 40 < tank < 200
            and (now() - states[probe].last_reported).total_seconds() < 1800 }}
+      solar_probe: sensor.solar_water_temperature
+      solar: "{{ states(solar_probe) | float(0) }}"
+      solar_hot: >-
+        {{ has_value(solar_probe) and solar >= (110 if is_on else 105)
+           and (now() - states[solar_probe].last_reported).total_seconds() < 1800 }}
+      last_call: "{{ now().hour == 16 }}"
       stop_at: "{{ 120 if now().hour < 15 else 130 }}"
-      start_below: "{{ 110 if now().hour < 15 else (130 if trigger.id == 'topup' else 125) }}"
+      start_below: "{{ 110 if now().hour < 15 else 125 }}"
       # On: keep going until stop_at. Off: start only when under start_below.
       want_on: >-
         {% if not is_state('input_boolean.maui_water_heater_schedule', 'on') %}{{ true }}
         {%- elif not 9 <= now().hour < 17 %}{{ false }}
         {%- elif not probe_ok %}{{ true }}
+        {%- elif last_call and tank < (stop_at if is_on else 120) %}{{ true }}
+        {%- elif solar_hot %}{{ false }}
         {%- elif is_on %}{{ tank < stop_at }}
         {%- else %}{{ tank < start_below }}{% endif %}
       why: >-
@@ -73,6 +89,7 @@ automation:
         {%- elif not 9 <= now().hour < 17 %}outside 9 AM–5 PM
         {%- elif not probe_ok %}tank probe not reporting — plain 9 AM–5 PM
         {%- elif want_on %}tank {{ tank | round(0) }}°F, heating to {{ stop_at }}°F
+        {%- elif solar_hot %}solar water {{ solar | round(0) }}°F is doing the heating, tank {{ tank | round(0) }}°F
         {%- else %}tank {{ tank | round(0) }}°F, warm enough{% endif %}
     conditions:
       - condition: template
