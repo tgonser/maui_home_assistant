@@ -63,9 +63,9 @@ automation:
       start_below: "{{ 110 if now().hour < 15 else (130 if trigger.id == 'topup' else 125) }}"
       # On: keep going until stop_at. Off: start only when under start_below.
       want_on: >-
-        {% if not is_state('input_boolean.maui_water_heater_schedule', 'on') %}true
-        {%- elif not 9 <= now().hour < 17 %}false
-        {%- elif not probe_ok %}true
+        {% if not is_state('input_boolean.maui_water_heater_schedule', 'on') %}{{ true }}
+        {%- elif not 9 <= now().hour < 17 %}{{ false }}
+        {%- elif not probe_ok %}{{ true }}
         {%- elif is_on %}{{ tank < stop_at }}
         {%- else %}{{ tank < start_below }}{% endif %}
       why: >-
