@@ -1,0 +1,41 @@
+# =============================================================================
+# Maui Spa Off — spa pump and jets off at 11 PM
+# =============================================================================
+# Why (Dec 27 2026): on Dec 24 the spa pump and jets were left on from about 9 PM to
+# 7:15 AM and used ~30 kWh from System 2 / the grid (~$15).
+# Once at 11 PM. If the pool controller misses the command it is sent again, up to 3
+# times. Someone can switch the spa back on afterwards; it is then left alone.
+# =============================================================================
+
+automation:
+  - id: maui_spa_off_11pm
+    alias: Maui Spa — pump and jets off at 11 PM
+    mode: single
+    triggers:
+      - trigger: time
+        at: "23:00:00"
+    variables:
+      spa:
+        - switch.back_yard_omnilogic_spa_jets
+        - switch.back_yard_omnilogic_spa_spa_pump
+    conditions:
+      - condition: template
+        value_template: "{{ spa | select('is_state', 'on') | list | count > 0 }}"
+    actions:
+      - action: logbook.log
+        data:
+          name: Maui Spa
+          entity_id: switch.back_yard_omnilogic_spa_spa_pump
+          message: "Spa still running at 11 PM — turning the pump and jets off."
+      - repeat:
+          sequence:
+            - action: switch.turn_off
+              continue_on_error: true
+              target:
+                entity_id: "{{ spa | select('is_state', 'on') | list }}"
+            - delay:
+                seconds: 45
+          until:
+            - condition: template
+              value_template: >-
+                {{ spa | select('is_state', 'on') | list | count == 0 or repeat.index >= 3 }}

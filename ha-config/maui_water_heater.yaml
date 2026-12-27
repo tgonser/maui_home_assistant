@@ -1,36 +1,37 @@
 # =============================================================================
-# Maui Water Heater — electric backup element only in the cheap afternoon window
+# Maui Water Heater — SPAN runs the electric backup element, daytime rate only
 # =============================================================================
 #
-# Why (Dec 8 2026): the house has solar hot water; the electric element is only a
-# backup, but it was on all the time, so it reheated the tank overnight (49c/kWh) and
-# during the 5-9 PM peak (73c). The element is on SPAN circuit "Main House Solar
-# Water Heater" (System 1 side).
+# Why: the house has solar hot water; the electric element is only a backup. Left alone
+# it reheats the tank at 6-9 AM (49c/kWh) and 5-6 PM (73c). It is on SPAN circuit
+# "Main House Solar Water Heater" (Garage panel, Tesla System 2).
 #
 # What it does (while input_boolean.maui_water_heater_schedule is on)
-#   The circuit is ON 1:00-4:00 PM (daytime rate; the tank's own thermostat decides
-#   whether the element actually heats) and OFF the rest of the day. Re-checked every
-#   15 min and on restart, so a manual flip in the SPAN app is put back.
-#   Turn the helper off -> circuit stays ON all the time (the old behaviour).
-#   Leave the wall switch ON; Home Assistant does the scheduling.
-# If the tank ever runs cold: widen the window (change the two times below) or add a
-# short morning slot.
+#   Circuit ON 9 AM-5 PM (~25c; the tank's own thermostat decides whether the element
+#   actually heats) and OFF the rest of the day. Re-checked every 15 min and on restart,
+#   so a manual flip in the SPAN app is put back.
+#   Helper off -> circuit stays ON all the time (use this if the tank runs cold).
+#
+# The Intermatic timer must be out of the way (T2, Dec 27 2026: SPAN controls it, not the
+# timer): lever ON and BOTH trippers removed. Its clock is probably fed by this circuit, so it
+# would stop whenever SPAN is off and its trippers would then fire at the wrong hours.
+# History: 1-4 PM from Dec 8 2026, helper off by Dec 9; 9 AM-5 PM from Dec 27 2026.
 # =============================================================================
 
 input_boolean:
   maui_water_heater_schedule:
-    name: Maui water heater afternoon-only
+    name: Maui water heater 9 AM–5 PM only (SPAN)
     icon: mdi:water-boiler-auto
 
 automation:
   - id: maui_water_heater_schedule
-    alias: Maui Water Heater — afternoon-only element
+    alias: Maui Water Heater — daytime-only element
     mode: queued
     triggers:
       - trigger: time
-        at: "13:00:00"
+        at: "09:00:00"
       - trigger: time
-        at: "16:00:00"
+        at: "17:00:00"
       - trigger: time_pattern
         minutes: "/15"
       - trigger: homeassistant
@@ -41,7 +42,7 @@ automation:
       sw: switch.span_panel_2_main_house_solar_water_heater_breaker
       want_on: >-
         {{ not is_state('input_boolean.maui_water_heater_schedule', 'on')
-           or '13:00' <= now().strftime('%H:%M') < '16:00' }}
+           or 9 <= now().hour < 17 }}
     conditions:
       - condition: template
         value_template: >-
@@ -57,4 +58,4 @@ automation:
           message: >-
             Electric element {{ 'on' if want_on else 'off' }}
             ({{ 'schedule off — always on' if not is_state('input_boolean.maui_water_heater_schedule', 'on')
-                else ('1–4 PM window' if want_on else 'outside 1–4 PM') }}).
+                else ('9 AM–5 PM window' if want_on else 'outside 9 AM–5 PM') }}).

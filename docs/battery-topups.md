@@ -13,7 +13,7 @@ Power costs about **25¢/kWh by day**, **49¢ overnight** and **73¢ from 5 to 9
 is to start 5 PM with both batteries as full as possible, so the house buys little or
 nothing in the evening. Any power that has to come from the grid should be bought by day.
 
-## What runs each day (9 AM–3:30 PM)
+## What runs each day (9 AM–4:30 PM)
 
 1. **Balancer** (since Nov 22): when one system is full and sending solar out to the grid,
    the other system charges from that spare solar.
@@ -26,7 +26,7 @@ nothing in the evening. Any power that has to come from the grid should be bough
    - **System 2:** its top-up target goes up from 80% to **95%**.
    - The cloudy-day mark clears at midnight.
 
-Everything stops at **3:30 PM**. Safety checks at 3:45, 4:15 and 4:40 PM put both batteries
+Everything stops at **4:30 PM**. Safety checks at 4:35, 4:45 and 4:52 PM put both batteries
 back to normal (10% reserve), so nothing carries into the 5 PM peak. Storm prep and
 Tesla Storm Watch always take priority.
 

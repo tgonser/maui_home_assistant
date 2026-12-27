@@ -11,30 +11,31 @@
 #   5.0 kW while the house as a whole kept exporting ~2.8 kW (nothing bought).
 #
 # What it does (only when input_boolean.maui_balance_enabled is on)
-#   Every 5 min between 9:00 AM and 3:30 PM HST (Smart Export pays nothing 9 AM–4 PM):
+#   Every 5 min between 9:00 AM and 4:30 PM HST (Smart Export pays nothing 9 AM–4 PM;
+#   the daytime rate runs to 5 PM. Window ended at 3:30 PM until Dec 27 2026):
 #   - START: if one side is >= 80% and has been exporting > 2 kW for 10 min, and the other
 #     side is at least 15 points lower and below 75%, raise the low side's backup reserve
 #     to (its charge + 25), max 95%. When it reaches that and the other side is still exporting,
 #     it goes straight to the next +25 step. (Was +15 / 80% / 9:30–2:30, one step, until Nov 27 2026.)
 #   - STOP (reserve back to 10%): when the boosted side reaches its target, the whole house
-#     has been importing for 5 min (the surplus is gone), or it's 3:30 PM.
+#     has been importing for 5 min (the surplus is gone), or it's 4:30 PM.
 #   At most one change per side every 10 minutes.
 #
 # Safety
-#   - Hard reset of BOTH reserves to 10% at 3:45 PM, on HA start, when the master switch
+#   - Hard reset of BOTH reserves to 10% at 4:35 PM, on HA start, when the master switch
 #     is turned off, and if either system's Tesla data is unavailable for 15 min — so a
 #     raised reserve can never carry into the 5–9 PM peak.
 #   - Never acts during storm prep (active / pending / recovery) or Tesla Storm Watch.
 #   - While enabled, any reserve above 10% (including one set by hand) is treated as a
-#     boost and is returned to 10% by 3:30–3:45 PM.
+#     boost and is returned to 10% by 4:30–4:35 PM.
 #   - Every change is written to the logbook ("Maui Battery Balance").
 #
 # System 2 daytime top-up (Dec 8 2026, input_boolean.maui_s2_topup_enabled)
 #   With the house lived in, System 2 carries ~2x System 1's load on less solar, never
-#   charges, and buys 20-30 kWh/day at the 5-9 PM rate. While on, from 9 AM to 3:30 PM
+#   charges, and buys 20-30 kWh/day at the 5-9 PM rate. While on, from 9 AM to 4:30 PM
 #   System 2's reserve is held at input_number.maui_s2_topup_target (default 80%) until it
 #   gets there, so it charges from the grid at the daytime rate (~25c) instead of buying at
-#   73c in the evening and 49c overnight. The 3:30 PM stop and the safety resets above
+#   73c in the evening and 49c overnight. The 4:30 PM stop and the safety resets above
 #   return it to 10%. "Bought during boost" now includes this deliberate daytime charging.
 #
 # Cloudy-day top-up (Dec 12 2026, input_boolean.maui_cloudy_topup_enabled)
@@ -43,11 +44,11 @@
 #   and ~20 kWh overnight. Sunny days have System 1 at 57-100% by 1 PM; that cloudy day
 #   it was 37%. So at 12:30 PM the house checks System 1's charge:
 #   - below input_number.maui_cloudy_day_soc (default 50%) -> it's a cloudy day
-#     (input_boolean.maui_cloudy_day on until midnight), and until 3:30 PM:
+#     (input_boolean.maui_cloudy_day on until midnight), and until 4:30 PM:
 #       * System 1's reserve is held at input_number.maui_s1_topup_target (default 80%)
 #         so it also charges at the daytime rate, and
 #       * System 2's top-up target goes up to 95% (from its usual 80%).
-#   The same 3:30 PM stop and 3:45 / 4:15 / 4:40 PM safety resets apply, so no raised
+#   The same 4:30 PM stop and 4:35 / 4:45 / 4:52 PM safety resets apply, so no raised
 #   reserve ever reaches the 5 PM peak. The solar forecast isn't used: it has been
 #   reading about a third of real production.
 
@@ -153,13 +154,13 @@ template:
           {% set hm = now().strftime('%H:%M') %}
           {% if is_state('input_boolean.maui_storm_prep_active', 'on') or is_state('input_boolean.maui_storm_prep_pending', 'on') or is_state('sensor.gonser_4680_system_1_storm_watch_active', 'on') or is_state('sensor.4680_system_2_storm_watch_active', 'on') %}Paused (storm prep / Storm Watch)
           {%- elif not is_state('input_boolean.maui_balance_enabled', 'on') %}Off
-          {%- elif r1 > 10 and r2 > 10 and is_state('input_boolean.maui_cloudy_day', 'on') and '09:00' <= hm < '15:30' %}Cloudy day: topping up System 1 to {{ r1 | int }}% and System 2 to {{ r2 | int }}% (daytime rate)
-          {%- elif r1 > 10 and is_state('input_boolean.maui_cloudy_day', 'on') and '09:00' <= hm < '15:30' %}Cloudy day: topping up System 1 to {{ r1 | int }}% (daytime rate)
-          {%- elif r2 > 10 and is_state('input_boolean.maui_s2_topup_enabled', 'on') and '09:00' <= hm < '15:30' %}Topping up System 2 to {{ r2 | int }}% (daytime rate){{ ' — cloudy day' if is_state('input_boolean.maui_cloudy_day', 'on') else '' }}
+          {%- elif r1 > 10 and r2 > 10 and is_state('input_boolean.maui_cloudy_day', 'on') and '09:00' <= hm < '16:30' %}Cloudy day: topping up System 1 to {{ r1 | int }}% and System 2 to {{ r2 | int }}% (daytime rate)
+          {%- elif r1 > 10 and is_state('input_boolean.maui_cloudy_day', 'on') and '09:00' <= hm < '16:30' %}Cloudy day: topping up System 1 to {{ r1 | int }}% (daytime rate)
+          {%- elif r2 > 10 and is_state('input_boolean.maui_s2_topup_enabled', 'on') and '09:00' <= hm < '16:30' %}Topping up System 2 to {{ r2 | int }}% (daytime rate){{ ' — cloudy day' if is_state('input_boolean.maui_cloudy_day', 'on') else '' }}
           {%- elif r2 > 10 %}Boosting System 2 to {{ r2 | int }}%
           {%- elif r1 > 10 %}Boosting System 1 to {{ r1 | int }}%
-          {%- elif '09:00' <= hm < '15:30' %}Watching (no boost needed)
-          {%- else %}Idle (works 9 AM to 3:30 PM){% endif %}
+          {%- elif '09:00' <= hm < '16:30' %}Watching (no boost needed)
+          {%- else %}Idle (works 9 AM to 4:30 PM){% endif %}
 
   # Accumulated once a minute; reset at midnight. Restored across restarts.
   - triggers:
@@ -228,7 +229,7 @@ automation:
         state: "on"
       - condition: time
         after: "09:00:00"
-        before: "15:45:00"
+        before: "16:40:00"
       - condition: template
         value_template: >-
           {{ not is_state('input_boolean.maui_storm_prep_active', 'on')
@@ -252,7 +253,7 @@ automation:
       ready2: >-
         {{ (now() - states.number['4680_system_2_backup_reserve'].last_changed).total_seconds()
            > cooldown_min * 60 }}
-      past_window: "{{ now().strftime('%H:%M') >= '15:30' }}"
+      past_window: "{{ now().strftime('%H:%M') >= '16:30' }}"
       importing: "{{ is_state('binary_sensor.maui_house_importing', 'on') }}"
       data_ok: "{{ soc1 >= 0 and soc2 >= 0 and res1 >= 0 and res2 >= 0 }}"
       topup_on: "{{ is_state('input_boolean.maui_s2_topup_enabled', 'on') }}"
@@ -264,7 +265,7 @@ automation:
         {{ max_reserve if cloudy
            else states('input_number.maui_s2_topup_target') | float(80) | round(0) | int }}
       s1_target: "{{ states('input_number.maui_s1_topup_target') | float(80) | round(0) | int }}"
-      # Cloudy day: hold System 1's reserve at its target until it gets there (by 3:30 PM).
+      # Cloudy day: hold System 1's reserve at its target until it gets there (by 4:30 PM).
       s1_topup: "{{ cloudy and not past_window and soc1 < s1_target - 1 }}"
     actions:
       - condition: template
@@ -293,7 +294,7 @@ automation:
           # Since the house is lived in, System 2's own loads use all its solar and it
           # buys 20-30 kWh at the 5-9 PM peak rate (73c). Charging it from the grid by day
           # (~25c) instead saves ~48c per kWh. Holds System 2's reserve at the target until
-          # it gets there; 3:30 PM and the safety resets put it back to 10% before the peak.
+          # it gets there; 4:30 PM and the safety resets put it back to 10% before the peak.
           - conditions:
               - condition: template
                 value_template: >-
@@ -481,7 +482,7 @@ automation:
               entity_id: input_boolean.maui_cloudy_day
               message: >-
                 Cloudy day: System 1 only {{ states('sensor.gonser_4680_system_1_percentage_charged') | float(0) | round(0) }}%
-                at 12:30 PM — topping up both systems at the daytime rate until 3:30 PM.
+                at 12:30 PM — topping up both systems at the daytime rate until 4:30 PM.
         else:
           - action: input_boolean.turn_off
             target:
@@ -495,14 +496,14 @@ automation:
     mode: queued
     triggers:
       - trigger: time
-        at: "15:45:00"
+        at: "16:35:00"
       # Re-assert before the 5 PM peak: Tesla's cloud can report a stale
-      # reserve, so one check at 15:45 is not enough (Nov 23: it read 20%
+      # reserve, so one check is not enough (Nov 23: it read 20%
       # while System 2 was really still held at 73%).
       - trigger: time
-        at: "16:15:00"
+        at: "16:45:00"
       - trigger: time
-        at: "16:40:00"
+        at: "16:52:00"
       - trigger: homeassistant
         event: start
       - trigger: state
