@@ -218,8 +218,23 @@ function TabletDialog({ role, onSet, onClose }: { role: TabletRole; onSet: (r: T
 }
 
 function LiveDot({ mode, error }: { mode: LiveMode; error: string | null }) {
-  const label = mode === "live" ? "Live" : mode === "polling" ? "Updating every 6 s" : mode === "error" ? `Offline: ${error ?? ""}` : "Connecting";
-  return <span className={`v2-live v2-live-${mode}`} title={label} role="status" aria-label={label}><i />{mode === "live" ? "Live" : mode === "polling" ? "Polling" : mode === "error" ? "Offline" : "…"}</span>;
+  // Tap shows why it's offline (a hover tooltip never shows on a tablet), with
+  // a Reload button (T2, Dec 26).
+  const [open, setOpen] = useState(false);
+  const label = mode === "live" ? "Live" : mode === "polling" ? "Updating every 6 s" : mode === "error" ? `Offline: ${error || "can't reach Home Assistant"}` : "Connecting";
+  return (
+    <span className="v2-live-wrap">
+      <button type="button" className={`v2-live v2-live-${mode}`} title={label} aria-label={label} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <i />{mode === "live" ? "Live" : mode === "polling" ? "Polling" : mode === "error" ? "Offline" : "…"}
+      </button>
+      {open && (
+        <span className="v2-live-pop" role="status">
+          {label}
+          <button type="button" className="v2-mini" onClick={() => window.location.reload()}>Reload</button>
+        </span>
+      )}
+    </span>
+  );
 }
 
 function NotYet({ name }: { name: string; built: Nav[] }) {

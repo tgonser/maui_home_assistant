@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.195
+- Header: tap the Live / Offline dot to see why it's offline, with a Reload button (tooltips don't show on a tablet).
+
 ## 1.0.194
 - Music: Spotify playlists now start on grouped rooms — Spotify names a Bluesound group "Back Yard+Bar", which the Wall didn't recognise, so it silently refused. Any message now shows at the top of the list, not below 17 playlists.
 - Music: tiles size to their text (no more clipped second line); source buttons stay inside the panel.
