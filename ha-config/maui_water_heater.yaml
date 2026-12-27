@@ -7,46 +7,76 @@
 # "Main House Solar Water Heater" (Garage panel, Tesla System 2).
 #
 # What it does (while input_boolean.maui_water_heater_schedule is on)
-#   Circuit ON 9 AM-5 PM (~25c; the tank's own thermostat decides whether the element
-#   actually heats) and OFF the rest of the day. Re-checked every 15 min and on restart,
-#   so a manual flip in the SPAN app is put back.
+#   Follows the tank probe (sensor.water_heater_tank_temperature), daytime rate only:
+#     9 AM-3 PM  solar first: element only if the tank is under 110F, stops at 120F.
+#     3 PM       if solar hasn't reached 130F, element tops the tank up to 130F.
+#     3-5 PM     after that, again only if it falls under 125F, stops at 130F.
+#     5 PM-9 AM  off.
+#   Probe missing or silent for 30 min -> plain 9 AM-5 PM, tank's own thermostat decides.
+#   Re-checked on every probe change, every 5 min and on restart, so a manual flip in the
+#   SPAN app is put back.
 #   Helper off -> circuit stays ON all the time (use this if the tank runs cold).
+# Why the temperature (Dec 27 2026): with a plain 9-5 window the tank's thermostat (cuts
+# out ~148F on the probe) fired 6 times by 12:20 PM, 4.1 kWh, while solar was heating.
 #
 # The Intermatic timer must be out of the way (T2, Dec 27 2026: SPAN controls it, not the
 # timer): lever ON and BOTH trippers removed. Its clock is probably fed by this circuit, so it
 # would stop whenever SPAN is off and its trippers would then fire at the wrong hours.
-# History: 1-4 PM from Dec 8 2026, helper off by Dec 9; 9 AM-5 PM from Dec 27 2026.
+# History: 1-4 PM from Dec 8 2026, helper off by Dec 9; 9 AM-5 PM on Dec 27 2026,
+# then temperature-based from the same afternoon.
 # =============================================================================
 
 input_boolean:
   maui_water_heater_schedule:
-    name: Maui water heater 9 AM–5 PM only (SPAN)
+    name: Maui water heater solar-first schedule (SPAN)
     icon: mdi:water-boiler-auto
 
 automation:
   - id: maui_water_heater_schedule
-    alias: Maui Water Heater — daytime-only element
+    alias: Maui Water Heater — solar-first element
     mode: queued
     triggers:
       - trigger: time
         at: "09:00:00"
       - trigger: time
+        at: "15:00:00"
+        id: topup
+      - trigger: time
         at: "17:00:00"
       - trigger: time_pattern
-        minutes: "/15"
+        minutes: "/5"
+      - trigger: state
+        entity_id: sensor.water_heater_tank_temperature
       - trigger: homeassistant
         event: start
       - trigger: state
         entity_id: input_boolean.maui_water_heater_schedule
     variables:
       sw: switch.span_panel_2_main_house_solar_water_heater_breaker
+      probe: sensor.water_heater_tank_temperature
+      is_on: "{{ is_state(sw, 'on') }}"
+      tank: "{{ states(probe) | float(0) }}"
+      probe_ok: >-
+        {{ has_value(probe) and 40 < tank < 200
+           and (now() - states[probe].last_reported).total_seconds() < 1800 }}
+      stop_at: "{{ 120 if now().hour < 15 else 130 }}"
+      start_below: "{{ 110 if now().hour < 15 else (130 if trigger.id == 'topup' else 125) }}"
+      # On: keep going until stop_at. Off: start only when under start_below.
       want_on: >-
-        {{ not is_state('input_boolean.maui_water_heater_schedule', 'on')
-           or 9 <= now().hour < 17 }}
+        {% if not is_state('input_boolean.maui_water_heater_schedule', 'on') %}true
+        {%- elif not 9 <= now().hour < 17 %}false
+        {%- elif not probe_ok %}true
+        {%- elif is_on %}{{ tank < stop_at }}
+        {%- else %}{{ tank < start_below }}{% endif %}
+      why: >-
+        {% if not is_state('input_boolean.maui_water_heater_schedule', 'on') %}schedule off — always on
+        {%- elif not 9 <= now().hour < 17 %}outside 9 AM–5 PM
+        {%- elif not probe_ok %}tank probe not reporting — plain 9 AM–5 PM
+        {%- elif want_on %}tank {{ tank | round(0) }}°F, heating to {{ stop_at }}°F
+        {%- else %}tank {{ tank | round(0) }}°F, warm enough{% endif %}
     conditions:
       - condition: template
-        value_template: >-
-          {{ states(sw) in ['on', 'off'] and (states(sw) == 'on') != want_on }}
+        value_template: "{{ states(sw) in ['on', 'off'] and is_on != want_on }}"
     actions:
       - action: "switch.turn_{{ 'on' if want_on else 'off' }}"
         target:
@@ -55,7 +85,4 @@ automation:
         data:
           name: Maui Water Heater
           entity_id: input_boolean.maui_water_heater_schedule
-          message: >-
-            Electric element {{ 'on' if want_on else 'off' }}
-            ({{ 'schedule off — always on' if not is_state('input_boolean.maui_water_heater_schedule', 'on')
-                else ('9 AM–5 PM window' if want_on else 'outside 9 AM–5 PM') }}).
+          message: "Electric element {{ 'on' if want_on else 'off' }} ({{ why }})."
