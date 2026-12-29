@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { haCallService, type HAState } from "@/lib/ha";
-import { clockLabel, onTimeLabel, stepTime, YARD, YARD_COLOR_SWATCH } from "@/lib/yardSchedule";
+import { clockLabel, encodeLook, LOOK_ACTIVE, LOOK_SLOTS, lookEntity, lookSlotFor, onTimeLabel, parseLook, slotSwatch, stepTime, YARD, YARD_COLOR_SWATCH, type LuxorGroup } from "@/lib/yardSchedule";
 
 // Lights → Yard → Schedule (T2, Dec 28): every Luxor group on after sunset in
 // one colour and brightness, off at a set time; pool, step and spa lights can
@@ -12,6 +12,9 @@ const short = (c: string) => (c === "Keep each light's colour" ? "Keep colours" 
 export function YardSchedulePanel({ states }: { states: Map<string, HAState> }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [drag, setDrag] = useState<number | null>(null);
+  const [naming, setNaming] = useState<string | null>(null);
+  const [editLooks, setEditLooks] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
   const en = states.get(YARD.enabled);
   if (!en) return null;
   const pool = states.get(YARD.pool);
@@ -22,6 +25,20 @@ export function YardSchedulePanel({ states }: { states: Map<string, HAState> }) 
   const show = String(states.get(YARD.poolShow)?.state ?? "");
   const sunset = states.get("sun.sun")?.attributes.next_setting as string | undefined;
   const on = en.state === "on";
+  const raws: Record<number, string | undefined> = Object.fromEntries(LOOK_SLOTS.map((n) => [n, states.get(lookEntity(n))?.state]));
+  const looks = LOOK_SLOTS.map((n) => ({ slot: n, look: parseLook(raws[n]) })).filter((x) => x.look);
+  const activeLook = String(states.get(LOOK_ACTIVE)?.state ?? "");
+  const usingLook = looks.some((x) => String(x.slot) === activeLook);
+  const setActive = (v: string) => haCallService("input_text", "set_value", { entity_id: LOOK_ACTIVE, value: v });
+  const saveLook = async (name: string) => {
+    const groups = (states.get("sensor.luxor_groups")?.attributes.GroupList as LuxorGroup[] | undefined) ?? [];
+    if (!groups.length) { setMsg("Can't read the yard lights right now — try again in a minute."); return; }
+    const slot = lookSlotFor(name, raws);
+    if (slot == null) { setMsg("All 6 look slots are used — delete one first (Edit)."); return; }
+    await run("save", () => haCallService("input_text", "set_value", { entity_id: lookEntity(slot), value: encodeLook(name, groups) }));
+    setNaming(null);
+    setMsg(`Saved "${name.trim()}" from the yard lights as they are now.`);
+  };
 
   const run = async (key: string, fn: () => Promise<unknown>) => { setBusy(key); try { await fn(); } finally { setBusy(null); } };
   const setNum = (id: string, value: number) => run(id, () => haCallService("input_number", "set_value", { entity_id: id, value }));
@@ -61,14 +78,46 @@ export function YardSchedulePanel({ states }: { states: Map<string, HAState> }) 
         </div>
       </div>
 
-      <div className="v2-cap">Yard light colour</div>
+      <div className="v2-cap">Colour — one for every yard light</div>
       <div className="v2-yard-chips" role="group" aria-label="Yard light colour">
-        {opts(states.get(YARD.color)).map((c) => (
-          <button key={c} type="button" className={`v2-yard-chip${c === color ? " on" : ""}`} aria-pressed={c === color} onClick={() => pick(YARD.color, c)}>
-            <i style={{ background: YARD_COLOR_SWATCH[c] ?? "#ccc" }} />{short(c)}
-          </button>
-        ))}
+        {opts(states.get(YARD.color)).map((c) => {
+          const sel = !usingLook && c === color;
+          return (
+            <button key={c} type="button" className={`v2-yard-chip${sel ? " on" : ""}`} aria-pressed={sel} onClick={() => run(YARD.color + c, async () => { if (usingLook) await setActive(""); await haCallService("input_select", "select_option", { entity_id: YARD.color, option: c }); })}>
+              <i style={{ background: YARD_COLOR_SWATCH[c] ?? "#ccc" }} />{short(c)}
+            </button>
+          );
+        })}
       </div>
+
+      <div className="v2-cap v2-yard-poolhead">
+        Or a saved look — each light its own colour and brightness
+        {looks.length > 0 && <button type="button" className={`v2-mini${editLooks ? " on" : ""}`} onClick={() => setEditLooks(!editLooks)}>{editLooks ? "Done" : "Edit"}</button>}
+      </div>
+      <div className="v2-yard-chips" role="group" aria-label="Saved looks">
+        {looks.map(({ slot, look }) => {
+          const sel = String(slot) === activeLook;
+          return editLooks ? (
+            <button key={slot} type="button" className="v2-yard-chip v2-yard-del" onClick={() => run("del" + slot, async () => { await haCallService("input_text", "set_value", { entity_id: lookEntity(slot), value: "" }); if (sel) await setActive(""); })}>✕ {look!.name}</button>
+          ) : (
+            <button key={slot} type="button" className={`v2-yard-chip${sel ? " on" : ""}`} aria-pressed={sel} onClick={() => run("look" + slot, () => setActive(sel ? "" : String(slot)))}>
+              <span className="v2-yard-dots">{[...new Set(look!.groups.filter((g) => g.level > 0).map((g) => g.color))].slice(0, 4).map((c) => <i key={c} style={{ background: slotSwatch(c) }} />)}</span>
+              {look!.name}
+            </button>
+          );
+        })}
+        {naming == null ? (
+          <button type="button" className="v2-yard-chip" onClick={() => { setMsg(null); setNaming(""); }}>＋ Save lights as they are now</button>
+        ) : (
+          <form className="v2-yard-name" onSubmit={(e) => { e.preventDefault(); if (naming.trim()) void saveLook(naming); }}>
+            <input autoFocus value={naming} maxLength={24} placeholder="Name, e.g. Christmas" onChange={(e) => setNaming(e.target.value)} aria-label="Look name" />
+            <button type="submit" className="v2-mini on" disabled={!naming.trim() || busy === "save"}>Save</button>
+            <button type="button" className="v2-mini" onClick={() => setNaming(null)}>Cancel</button>
+          </form>
+        )}
+      </div>
+      <div className="v2-small">Set each light's colour and brightness below (Front, Palms, …), then save them as a look. {usingLook ? "The schedule uses the look's own brightness; the slider above sets the pool lights." : ""}</div>
+      {msg && <div className="v2-small"><b>{msg}</b></div>}
 
       {pool && (
         <>

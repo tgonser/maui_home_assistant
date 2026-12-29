@@ -10,6 +10,11 @@
 #   - Pool, step and spa lights (Hayward) come on/off with them when
 #     input_boolean.maui_yard_pool_lights is on, in the show/colour
 #     input_select.maui_yard_pool_show at the same brightness (T2, Dec 28).
+#   - Or a saved LOOK: each group its own colour + brightness (T2, Dec 28).
+#     Looks live in input_text.maui_yard_look_1..6 as
+#     "Name|grp:colour:intensity,…"; input_text.maui_yard_look_active holds the
+#     slot the schedule uses ("" = one colour for every group). Saved and
+#     picked on the Wall (Lights → Yard).
 #   - OFF at input_datetime.maui_yard_off_time (may be after midnight).
 # Groups are sent one at a time (the controller drops requests that arrive
 # together), then read back; any group that didn't take is sent again, up to
@@ -31,6 +36,17 @@ input_boolean:
   maui_yard_pool_lights:
     name: "Yard lights — include pool, step and spa lights"
     icon: mdi:pool
+
+input_text:
+  maui_yard_look_active:
+    name: "Yard lights — look the schedule uses (slot, blank = one colour)"
+    max: 4
+  maui_yard_look_1: {name: "Yard look 1", max: 255}
+  maui_yard_look_2: {name: "Yard look 2", max: 255}
+  maui_yard_look_3: {name: "Yard look 3", max: 255}
+  maui_yard_look_4: {name: "Yard look 4", max: 255}
+  maui_yard_look_5: {name: "Yard look 5", max: 255}
+  maui_yard_look_6: {name: "Yard look 6", max: 255}
 
 input_number:
   maui_yard_on_offset:
@@ -101,8 +117,11 @@ input_select:
 
 script:
   maui_yard_on:
-    alias: "Yard lights — all on (schedule colour + brightness)"
+    alias: "Yard lights — all on (schedule colour/look + brightness)"
     mode: restart
+    fields:
+      look:
+        description: "Look slot 1–6 to show now (optional; default = the schedule's choice)"
     variables:
       slots:
         "Warm white": 1
@@ -122,6 +141,25 @@ script:
         "Violet": 15
       color: "{{ slots.get(states('input_select.maui_yard_color'), 0) | int }}"
       level: "{{ states('input_number.maui_yard_brightness') | int(70) }}"
+      look_slot: "{{ (look | default(states('input_text.maui_yard_look_active'))) | string | trim }}"
+      look_raw: >-
+        {% set n = look_slot | string | trim %}
+        {{ states('input_text.maui_yard_look_' ~ n) if n in ['1','2','3','4','5','6'] else '' }}
+      # {"grp": [colour slot (0 = keep), intensity]}
+      plan: >-
+        {% set ns = namespace(d={}) %}
+        {% set parts = look_raw.split('|') %}
+        {% if parts | count == 2 and parts[1] | length > 0 %}
+          {% for p in parts[1].split(',') %}
+            {% set x = p.split(':') %}
+            {% if x | count == 3 %}{% set ns.d = dict(ns.d, **{x[0] | trim: [x[1] | int(0), x[2] | int(0)]}) %}{% endif %}
+          {% endfor %}
+        {% else %}
+          {% for g in state_attr('sensor.luxor_groups', 'GroupList') or [] %}
+            {% set ns.d = dict(ns.d, **{g.Grp | string: [color, level]}) %}
+          {% endfor %}
+        {% endif %}
+        {{ ns.d }}
     sequence:
       - if:
           - condition: state
@@ -142,8 +180,9 @@ script:
                 todo: >-
                   {% set ns = namespace(out=[]) %}
                   {% for g in state_attr('sensor.luxor_groups', 'GroupList') or [] %}
-                    {% if repeat.index == 1 or (g.Inten | int) != level or (color > 0 and (g.Colr | int) != color) %}
-                      {% set ns.out = ns.out + [[g.Grp | int, g.Name]] %}
+                    {% set want = plan.get(g.Grp | string) %}
+                    {% if want and (repeat.index == 1 or (g.Inten | int) != want[1] or (want[0] > 0 and (g.Colr | int) != want[0])) %}
+                      {% set ns.out = ns.out + [[g.Grp | int, g.Name, want[0], want[1]]] %}
                     {% endif %}
                   {% endfor %}
                   {{ ns.out }}
@@ -154,21 +193,41 @@ script:
                 sequence:
                   - if:
                       - condition: template
-                        value_template: "{{ color > 0 }}"
+                        value_template: "{{ repeat.item[2] > 0 }}"
                     then:
                       - action: rest_command.luxor_group_color
                         continue_on_error: true
-                        data: {name: "{{ repeat.item[1] }}", group: "{{ repeat.item[0] }}", color: "{{ color }}"}
+                        data: {name: "{{ repeat.item[1] }}", group: "{{ repeat.item[0] }}", color: "{{ repeat.item[2] }}"}
                       - delay: 1
                   - action: rest_command.luxor_group
                     continue_on_error: true
-                    data: {group: "{{ repeat.item[0] }}", intensity: "{{ level }}"}
+                    data: {group: "{{ repeat.item[0] }}", intensity: "{{ repeat.item[3] }}"}
                   - delay: 1
             - delay: 2
             - action: homeassistant.update_entity
               continue_on_error: true
               target: {entity_id: sensor.luxor_groups}
             - delay: 2
+
+  # One group's colour, from the Wall's colour picker (Lights → Yard).
+  maui_yard_group_color:
+    alias: "Yard lights — set one group's colour"
+    mode: queued
+    fields:
+      group: {description: "Luxor group number"}
+      color: {description: "Colour slot 1–15"}
+    variables:
+      name: >-
+        {{ (state_attr('sensor.luxor_groups', 'GroupList') or []) | selectattr('Grp', 'eq', group | int) | map(attribute='Name') | first | default('') }}
+    sequence:
+      - condition: template
+        value_template: "{{ name != '' and 1 <= (color | int(0)) <= 15 }}"
+      - action: rest_command.luxor_group_color
+        data: {name: "{{ name }}", group: "{{ group | int }}", color: "{{ color | int }}"}
+      - delay: 1
+      - action: homeassistant.update_entity
+        continue_on_error: true
+        target: {entity_id: sensor.luxor_groups}
 
   maui_yard_off:
     alias: "Yard lights — all off"

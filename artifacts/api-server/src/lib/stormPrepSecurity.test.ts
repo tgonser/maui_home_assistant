@@ -315,7 +315,7 @@ test("proxy uses the shared protected transaction helper set", () => {
 });
 
 test("the wall's everyday scripts and light scenes run without the PIN", () => {
-  for (const id of ["script.wake_master_stop", "script.wake_master_snooze", "script.wake_molokini_stop", "script.maui_leave", "script.maui_yard_on", "script.maui_yard_off"]) {
+  for (const id of ["script.wake_master_stop", "script.wake_master_snooze", "script.wake_molokini_stop", "script.maui_leave", "script.maui_yard_on", "script.maui_yard_off", "script.maui_yard_group_color"]) {
     assert.equal(isSensitiveStormPrepCall("/api/services/script/turn_on", { entity_id: id }), false, id);
   }
   assert.equal(isSensitiveStormPrepCall("/api/services/script/wake_beach_snooze", {}), false);

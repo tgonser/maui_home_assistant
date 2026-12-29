@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.197
+- Lights → Yard: each yard light group has a colour button (15 Luxor colours).
+- Yard schedule: save the yard lights as they are now as a named look (up to 6), pick a look for the nightly schedule instead of one colour, Edit to delete looks.
+
 ## 1.0.196
 - Lights → Yard: new Nightly schedule card — on at sunset + N minutes, off at a set time, one brightness and colour for every Luxor group, pool/step/spa lights included with their own colour show, plus All on now / All off now.
 

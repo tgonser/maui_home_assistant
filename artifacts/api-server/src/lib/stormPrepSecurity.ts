@@ -23,7 +23,7 @@ const INDIRECT_DOMAIN = /^(script|automation|scene)$/;
 // they run without the homeowner PIN. Everything else in these domains stays
 // locked.
 // maui_yard_on/off: Luxor + pool lights only (ha-config/maui_yard_schedule.yaml).
-const SAFE_WALL_SCRIPT = /^script\.(?:wake_(?:beach|boardroom|molokini|mauka|master)_(?:snooze|stop)|maui_leave|maui_yard_(?:on|off))$/;
+const SAFE_WALL_SCRIPT = /^script\.(?:wake_(?:beach|boardroom|molokini|mauka|master)_(?:snooze|stop)|maui_leave|maui_yard_(?:on|off|group_color))$/;
 const SAFE_WALL_SCENE = /^scene\.wall_[a-z0-9_]{1,80}$/;
 const STORM_PREP_NAMESPACE =
   /^(?:input_text|input_boolean|input_datetime|input_number|input_select|timer|script|automation)\.maui_storm_prep_/;

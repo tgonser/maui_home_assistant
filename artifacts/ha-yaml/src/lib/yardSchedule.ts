@@ -56,3 +56,40 @@ export function onTimeLabel(nextSettingIso: string | undefined, offsetMin: numbe
   if (Number.isNaN(t.getTime())) return "";
   return t.toLocaleTimeString("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" });
 }
+
+/** Luxor colour slot → name (slots 1–15 on the controller). */
+export const SLOT_NAMES = ["", "Warm white", "Soft white", "Cool white", "Red", "Green", "Blue", "Light pink", "Mint", "Ice blue", "Lavender", "Purple", "Yellow", "Teal", "Magenta", "Violet"];
+export const slotSwatch = (slot: number) => YARD_COLOR_SWATCH[SLOT_NAMES[slot] ?? ""] ?? "#ccc";
+
+export const LOOK_SLOTS = [1, 2, 3, 4, 5, 6] as const;
+export const lookEntity = (slot: number) => `input_text.maui_yard_look_${slot}`;
+export const LOOK_ACTIVE = "input_text.maui_yard_look_active";
+export const GROUP_COLOR_SCRIPT = "script.maui_yard_group_color";
+
+export type LuxorGroup = { Grp: number; Name?: string; Colr: number; Inten: number };
+export type Look = { name: string; groups: Array<{ grp: number; color: number; level: number }> };
+
+/** Saved as "Name|grp:colour:intensity,…" in a 255-character input_text. */
+export function encodeLook(name: string, groups: LuxorGroup[]): string {
+  const clean = name.replace(/[|,:]/g, " ").replace(/\s+/g, " ").trim().slice(0, 24) || "Look";
+  const body = groups
+    .filter((g) => Number.isFinite(g.Grp))
+    .map((g) => `${g.Grp}:${Math.max(0, Math.min(15, g.Colr | 0))}:${Math.max(0, Math.min(100, g.Inten | 0))}`)
+    .join(",");
+  return `${clean}|${body}`.slice(0, 255);
+}
+
+export function parseLook(raw: string | undefined): Look | null {
+  if (!raw || !raw.includes("|")) return null;
+  const [name, body] = raw.split("|");
+  const groups = (body ?? "").split(",").map((p) => p.split(":").map(Number)).filter((x) => x.length === 3 && x.every(Number.isFinite)).map(([grp, color, level]) => ({ grp, color, level }));
+  return groups.length ? { name: name.trim() || "Look", groups } : null;
+}
+
+/** Where to save a look: the slot with the same name, else the first empty one. */
+export function lookSlotFor(name: string, raws: Record<number, string | undefined>): number | null {
+  const n = name.trim().toLowerCase();
+  for (const s of LOOK_SLOTS) if (parseLook(raws[s])?.name.toLowerCase() === n) return s;
+  for (const s of LOOK_SLOTS) if (!parseLook(raws[s])) return s;
+  return null;
+}

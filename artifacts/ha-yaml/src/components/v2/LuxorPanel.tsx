@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { haCallService, type HAState } from "@/lib/ha";
 import { YardSchedulePanel } from "./YardSchedulePanel";
+import { GROUP_COLOR_SCRIPT, SLOT_NAMES, slotSwatch, type LuxorGroup } from "@/lib/yardSchedule";
 
 // Yard lights (FX Luminaire Luxor): the controller's themes, then every Luxor
 // group by area with on/off and brightness. Owners only (Lights screen).
@@ -20,6 +21,9 @@ const pct = (s: HAState) => (s.state === "on" ? Math.round((Number(s.attributes.
 export function LuxorPanel({ states }: { states: Map<string, HAState> }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [drag, setDrag] = useState<Record<string, number>>({});
+  const [palette, setPalette] = useState<string | null>(null);
+  const groupList = (states.get("sensor.luxor_groups")?.attributes.GroupList as LuxorGroup[] | undefined) ?? [];
+  const groupOf = (s: HAState) => groupList.find((g) => (g.Name ?? "").toLowerCase() === label(s).toLowerCase());
   const lights = [...states.values()].filter((s) => s.entity_id.startsWith("light.luxor_"));
   const themes = [...states.values()].filter((s) => s.entity_id.startsWith("switch.luxor_theme_"));
   if (!lights.length && !themes.length) return <div className="v2-card v2-muted">Yard lights (Luxor) aren't connected.</div>;
@@ -75,6 +79,19 @@ export function LuxorPanel({ states }: { states: Map<string, HAState> }) {
                   <input type="range" min={0} max={100} step={5} value={v} disabled={s.state === "unavailable"} aria-label={`${label(s)} brightness`}
                     onChange={(e) => setDrag((d) => ({ ...d, [s.entity_id]: Number(e.target.value) }))}
                     onPointerUp={() => commit(s)} onKeyUp={() => commit(s)} onBlur={() => commit(s)} />
+                  {groupOf(s) && (
+                    <button type="button" className="v2-lux-swatch" aria-label={`${label(s)} colour: ${SLOT_NAMES[groupOf(s)!.Colr] ?? ""}`} aria-expanded={palette === s.entity_id}
+                      style={{ background: slotSwatch(groupOf(s)!.Colr) }} onClick={() => setPalette(palette === s.entity_id ? null : s.entity_id)} />
+                  )}
+                  {palette === s.entity_id && groupOf(s) && (
+                    <div className="v2-lux-palette" role="group" aria-label={`${label(s)} colour`}>
+                      {SLOT_NAMES.map((n, slot) => slot > 0 && (
+                        <button key={slot} type="button" title={n} aria-label={n} aria-pressed={groupOf(s)!.Colr === slot} className={groupOf(s)!.Colr === slot ? "on" : ""}
+                          style={{ background: slotSwatch(slot) }} disabled={busy === s.entity_id + "c"}
+                          onClick={() => run(s.entity_id + "c", () => haCallService("script", "turn_on", { entity_id: GROUP_COLOR_SCRIPT, variables: { group: groupOf(s)!.Grp, color: slot } }))} />
+                      ))}
+                    </div>
+                  )}
                 </div>
               );
             })}

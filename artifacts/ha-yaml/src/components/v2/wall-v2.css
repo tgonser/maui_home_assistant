@@ -557,3 +557,13 @@ button.v2-live { background: none; border: 0; font: inherit; color: inherit; cur
 .v2-yard-chip.on { border-color: var(--teal); background: #E3EEF0; color: var(--teal); }
 .v2-yard-poolhead { display: flex; align-items: center; gap: 10px; }
 .v2-yard-now { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.v2-yard-dots { display: inline-flex; gap: 2px; }
+.v2-yard-dots i { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.15); }
+.v2-yard-del { border-color: #B4442C; color: #B4442C; }
+.v2-yard-name { display: inline-flex; gap: 6px; align-items: center; }
+.v2-yard-name input { height: 36px; padding: 0 10px; border-radius: 10px; border: 1.5px solid #C9BFAE; font: inherit; font-size: 14px; width: 200px; }
+.v2-lux-row { grid-template-columns: 130px 1fr 40px; }
+.v2-lux-swatch { width: 34px; height: 34px; flex: none; border-radius: 50%; border: 2px solid #FFF; box-shadow: 0 0 0 1.5px #C9BFAE; cursor: pointer; }
+.v2-lux-palette { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0 4px; }
+.v2-lux-palette button { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #FFF; box-shadow: 0 0 0 1.5px #C9BFAE; cursor: pointer; }
+.v2-lux-palette button.on { box-shadow: 0 0 0 3px var(--teal); }
