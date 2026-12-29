@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.196
+- Lights → Yard: new Nightly schedule card — on at sunset + N minutes, off at a set time, one brightness and colour for every Luxor group, pool/step/spa lights included with their own colour show, plus All on now / All off now.
+
 ## 1.0.195
 - Header: tap the Live / Offline dot to see why it's offline, with a Reload button (tooltips don't show on a tablet).
 

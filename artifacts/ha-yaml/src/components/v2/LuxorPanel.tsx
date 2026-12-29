@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { haCallService, type HAState } from "@/lib/ha";
+import { YardSchedulePanel } from "./YardSchedulePanel";
 
 // Yard lights (FX Luminaire Luxor): the controller's themes, then every Luxor
 // group by area with on/off and brightness. Owners only (Lights screen).
@@ -41,6 +42,7 @@ export function LuxorPanel({ states }: { states: Map<string, HAState> }) {
 
   return (
     <div className="v2-light-sections">
+      <YardSchedulePanel states={states} />
       {themes.length > 0 && (
         <section className="v2-card v2-light-sec" aria-label="Luxor themes">
           <div className="v2-sec-head">

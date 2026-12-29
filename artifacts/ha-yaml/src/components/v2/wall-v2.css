@@ -541,3 +541,19 @@
 .v2-live-wrap { position: relative; display: inline-flex; }
 button.v2-live { background: none; border: 0; font: inherit; color: inherit; cursor: pointer; padding: 4px 6px; }
 .v2-live-pop { position: absolute; top: 110%; left: 0; z-index: 50; display: flex; align-items: center; gap: 10px; white-space: nowrap; padding: 8px 12px; border-radius: 10px; background: #FFF; box-shadow: 0 4px 16px rgba(0,0,0,0.15); font-size: 14px; color: var(--ink); }
+
+/* Yard lights schedule (Dec 28) */
+.v2-yard .v2-mini.on { background: var(--teal); color: #FFF; border-color: var(--teal); }
+.v2-yard-rows { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 12px; }
+.v2-yard-row { display: flex; align-items: center; gap: 10px; }
+.v2-yard-row input[type=range] { flex: 1; max-width: 320px; }
+.v2-yard-k { width: 92px; font-weight: 600; font-size: 14px; }
+.v2-yard-v { min-width: 150px; text-align: center; font-size: 16px; font-weight: 600; }
+.v2-yard-v small { font-weight: 400; color: var(--muted); font-size: 13px; }
+.v2-yard-pct { width: 42px; text-align: right; font-weight: 600; }
+.v2-yard-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+.v2-yard-chip { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 999px; border: 1.5px solid #C9BFAE; background: #FFF; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink-2); cursor: pointer; }
+.v2-yard-chip i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.15); }
+.v2-yard-chip.on { border-color: var(--teal); background: #E3EEF0; color: var(--teal); }
+.v2-yard-poolhead { display: flex; align-items: center; gap: 10px; }
+.v2-yard-now { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
