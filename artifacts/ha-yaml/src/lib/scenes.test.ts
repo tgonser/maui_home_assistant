@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildSceneConfig, sceneSlug } from "./scenes.ts";
+import { buildSceneConfig, isYardLight, sceneSlug } from "./scenes.ts";
 import { lightGroup } from "./houseMap.ts";
 
 const st = (entity_id: string, state: string, attributes: Record<string, unknown> = {}) =>
@@ -45,4 +45,23 @@ test("buildSceneConfig keeps a Luxor theme switch", () => {
 
 test("Luxor yard lights stay out of the room groups", () => {
   assert.equal(lightGroup("light.luxor_palm1"), null);
+});
+
+test("scenes keep yard and pool light colours", () => {
+  const c = buildSceneConfig("Night", [
+    st("light.luxor_front_gate", "on", { brightness: 255, effect: "Red" }),
+    st("light.back_yard_omnilogic_pool_pool_lights", "on", { brightness: 255, effect: "Royal Blue" }),
+    st("light.back_yard_omnilogic_spa_spa_lights", "off", { effect: "Teal" }),
+    st("light.a", "on", { brightness: 10, effect: null }),
+  ]);
+  assert.deepEqual(c.entities["light.luxor_front_gate"], { state: "on", brightness: 255, effect: "Red" });
+  assert.deepEqual(c.entities["light.back_yard_omnilogic_pool_pool_lights"], { state: "on", brightness: 255, effect: "Royal Blue" });
+  assert.deepEqual(c.entities["light.back_yard_omnilogic_spa_spa_lights"], { state: "off" });
+  assert.deepEqual(c.entities["light.a"], { state: "on", brightness: 10 });
+});
+
+test("isYardLight covers Luxor and the pool controller's lights only", () => {
+  assert.equal(isYardLight("light.luxor_palm1"), true);
+  assert.equal(isYardLight("light.back_yard_omnilogic_pool_step_lights"), true);
+  assert.equal(isYardLight("light.floor_1_bar_downlights"), false);
 });

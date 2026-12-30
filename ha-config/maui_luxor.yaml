@@ -5,8 +5,10 @@
 #   - sensor.luxor_groups / _themes: read back every 60 s (colours, name hourly)
 #   - light.luxor_<group>: each of the 21 Luxor groups, on/off + brightness
 #   - switch.luxor_theme_<name>: the Luxor themes
-# Colours are not changed from HA (they're saved on the controller and the
-# themes use them). Luxor's own timers and app keep working. (T2, Dec 16 2026)
+# Each light reports its Luxor colour as its "effect" (names = the controller's 15
+# colour slots) and can be set to one, so HA scenes save and restore colours as well as
+# brightness (T2, Dec 29 2026). Setting a colour changes the group's saved colour on the
+# controller. Luxor's own app keeps working. (T2, Dec 16 2026)
 # =============================================================================
 
 rest:
@@ -85,12 +87,30 @@ script:
   luxor_set_group:
     alias: "Luxor — set group"
     mode: queued
+    # A scene can set all 21 groups at once; the default of 10 dropped the rest.
+    max: 60
     fields:
       group: {description: "Luxor group number"}
-      intensity: {description: "0–100"}
+      intensity: {description: "0–100 (blank = keep, or 100 if it's off)"}
+      color: {description: "Colour name (optional)"}
+    variables:
+      names: ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet']
+      cur: "{{ (state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',group | int) | list | first | default({}) }}"
+      slot: "{{ (names.index(color) + 1) if color is defined and color in names else 0 }}"
+      level: >-
+        {% if intensity is defined and intensity | string | trim != '' %}{{ intensity | int }}
+        {%- else %}{{ (cur.Inten | default(0) | int) or 100 }}{% endif %}
     sequence:
+      - if:
+          - condition: template
+            value_template: "{{ slot > 0 and cur.Name is defined and slot != (cur.Colr | int(0)) }}"
+        then:
+          - action: rest_command.luxor_group_color
+            continue_on_error: true
+            data: {name: "{{ cur.Name }}", group: "{{ group }}", color: "{{ slot }}"}
+          - delay: 1
       - action: rest_command.luxor_group
-        data: {group: "{{ group }}", intensity: "{{ intensity }}"}
+        data: {group: "{{ group }}", intensity: "{{ level }}"}
       - delay: 1
       - action: homeassistant.update_entity
         target: {entity_id: sensor.luxor_groups}
@@ -115,6 +135,11 @@ template:
         availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
         state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',1) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
         level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',1) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        effect_list: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'] }}"
+        effect: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'][((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',1) | map(attribute='Colr') | first | default(1)) | int - 1] }}"
+        set_effect:
+          - action: script.luxor_set_group
+            data: {group: 1, color: "{{ effect }}", intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness is defined and brightness is not none else '' }}"}
         turn_on:
           - action: script.luxor_set_group
             data: {group: 1, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
@@ -130,6 +155,11 @@ template:
         availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
         state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',2) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
         level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',2) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        effect_list: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'] }}"
+        effect: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'][((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',2) | map(attribute='Colr') | first | default(1)) | int - 1] }}"
+        set_effect:
+          - action: script.luxor_set_group
+            data: {group: 2, color: "{{ effect }}", intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness is defined and brightness is not none else '' }}"}
         turn_on:
           - action: script.luxor_set_group
             data: {group: 2, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
@@ -145,6 +175,11 @@ template:
         availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
         state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',3) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
         level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',3) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        effect_list: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'] }}"
+        effect: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'][((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',3) | map(attribute='Colr') | first | default(1)) | int - 1] }}"
+        set_effect:
+          - action: script.luxor_set_group
+            data: {group: 3, color: "{{ effect }}", intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness is defined and brightness is not none else '' }}"}
         turn_on:
           - action: script.luxor_set_group
             data: {group: 3, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
@@ -160,6 +195,11 @@ template:
         availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
         state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',4) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
         level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',4) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        effect_list: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'] }}"
+        effect: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'][((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',4) | map(attribute='Colr') | first | default(1)) | int - 1] }}"
+        set_effect:
+          - action: script.luxor_set_group
+            data: {group: 4, color: "{{ effect }}", intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness is defined and brightness is not none else '' }}"}
         turn_on:
           - action: script.luxor_set_group
             data: {group: 4, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
@@ -175,6 +215,11 @@ template:
         availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
         state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',5) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
         level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',5) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        effect_list: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'] }}"
+        effect: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'][((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',5) | map(attribute='Colr') | first | default(1)) | int - 1] }}"
+        set_effect:
+          - action: script.luxor_set_group
+            data: {group: 5, color: "{{ effect }}", intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness is defined and brightness is not none else '' }}"}
         turn_on:
           - action: script.luxor_set_group
             data: {group: 5, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
@@ -190,6 +235,11 @@ template:
         availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
         state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',6) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
         level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',6) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        effect_list: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'] }}"
+        effect: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'][((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',6) | map(attribute='Colr') | first | default(1)) | int - 1] }}"
+        set_effect:
+          - action: script.luxor_set_group
+            data: {group: 6, color: "{{ effect }}", intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness is defined and brightness is not none else '' }}"}
         turn_on:
           - action: script.luxor_set_group
             data: {group: 6, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
@@ -205,6 +255,11 @@ template:
         availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
         state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',7) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
         level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',7) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        effect_list: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'] }}"
+        effect: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'][((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',7) | map(attribute='Colr') | first | default(1)) | int - 1] }}"
+        set_effect:
+          - action: script.luxor_set_group
+            data: {group: 7, color: "{{ effect }}", intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness is defined and brightness is not none else '' }}"}
         turn_on:
           - action: script.luxor_set_group
             data: {group: 7, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
@@ -220,6 +275,11 @@ template:
         availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
         state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',8) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
         level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',8) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        effect_list: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'] }}"
+        effect: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'][((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',8) | map(attribute='Colr') | first | default(1)) | int - 1] }}"
+        set_effect:
+          - action: script.luxor_set_group
+            data: {group: 8, color: "{{ effect }}", intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness is defined and brightness is not none else '' }}"}
         turn_on:
           - action: script.luxor_set_group
             data: {group: 8, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
@@ -235,6 +295,11 @@ template:
         availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
         state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',9) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
         level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',9) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        effect_list: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'] }}"
+        effect: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'][((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',9) | map(attribute='Colr') | first | default(1)) | int - 1] }}"
+        set_effect:
+          - action: script.luxor_set_group
+            data: {group: 9, color: "{{ effect }}", intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness is defined and brightness is not none else '' }}"}
         turn_on:
           - action: script.luxor_set_group
             data: {group: 9, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
@@ -250,6 +315,11 @@ template:
         availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
         state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',10) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
         level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',10) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        effect_list: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'] }}"
+        effect: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'][((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',10) | map(attribute='Colr') | first | default(1)) | int - 1] }}"
+        set_effect:
+          - action: script.luxor_set_group
+            data: {group: 10, color: "{{ effect }}", intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness is defined and brightness is not none else '' }}"}
         turn_on:
           - action: script.luxor_set_group
             data: {group: 10, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
@@ -265,6 +335,11 @@ template:
         availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
         state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',11) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
         level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',11) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        effect_list: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'] }}"
+        effect: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'][((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',11) | map(attribute='Colr') | first | default(1)) | int - 1] }}"
+        set_effect:
+          - action: script.luxor_set_group
+            data: {group: 11, color: "{{ effect }}", intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness is defined and brightness is not none else '' }}"}
         turn_on:
           - action: script.luxor_set_group
             data: {group: 11, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
@@ -280,6 +355,11 @@ template:
         availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
         state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',12) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
         level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',12) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        effect_list: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'] }}"
+        effect: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'][((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',12) | map(attribute='Colr') | first | default(1)) | int - 1] }}"
+        set_effect:
+          - action: script.luxor_set_group
+            data: {group: 12, color: "{{ effect }}", intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness is defined and brightness is not none else '' }}"}
         turn_on:
           - action: script.luxor_set_group
             data: {group: 12, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
@@ -295,6 +375,11 @@ template:
         availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
         state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',13) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
         level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',13) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        effect_list: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'] }}"
+        effect: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'][((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',13) | map(attribute='Colr') | first | default(1)) | int - 1] }}"
+        set_effect:
+          - action: script.luxor_set_group
+            data: {group: 13, color: "{{ effect }}", intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness is defined and brightness is not none else '' }}"}
         turn_on:
           - action: script.luxor_set_group
             data: {group: 13, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
@@ -310,6 +395,11 @@ template:
         availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
         state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',14) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
         level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',14) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        effect_list: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'] }}"
+        effect: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'][((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',14) | map(attribute='Colr') | first | default(1)) | int - 1] }}"
+        set_effect:
+          - action: script.luxor_set_group
+            data: {group: 14, color: "{{ effect }}", intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness is defined and brightness is not none else '' }}"}
         turn_on:
           - action: script.luxor_set_group
             data: {group: 14, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
@@ -325,6 +415,11 @@ template:
         availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
         state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',15) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
         level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',15) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        effect_list: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'] }}"
+        effect: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'][((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',15) | map(attribute='Colr') | first | default(1)) | int - 1] }}"
+        set_effect:
+          - action: script.luxor_set_group
+            data: {group: 15, color: "{{ effect }}", intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness is defined and brightness is not none else '' }}"}
         turn_on:
           - action: script.luxor_set_group
             data: {group: 15, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
@@ -340,6 +435,11 @@ template:
         availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
         state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',16) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
         level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',16) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        effect_list: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'] }}"
+        effect: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'][((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',16) | map(attribute='Colr') | first | default(1)) | int - 1] }}"
+        set_effect:
+          - action: script.luxor_set_group
+            data: {group: 16, color: "{{ effect }}", intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness is defined and brightness is not none else '' }}"}
         turn_on:
           - action: script.luxor_set_group
             data: {group: 16, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
@@ -355,6 +455,11 @@ template:
         availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
         state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',17) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
         level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',17) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        effect_list: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'] }}"
+        effect: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'][((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',17) | map(attribute='Colr') | first | default(1)) | int - 1] }}"
+        set_effect:
+          - action: script.luxor_set_group
+            data: {group: 17, color: "{{ effect }}", intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness is defined and brightness is not none else '' }}"}
         turn_on:
           - action: script.luxor_set_group
             data: {group: 17, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
@@ -370,6 +475,11 @@ template:
         availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
         state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',18) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
         level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',18) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        effect_list: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'] }}"
+        effect: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'][((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',18) | map(attribute='Colr') | first | default(1)) | int - 1] }}"
+        set_effect:
+          - action: script.luxor_set_group
+            data: {group: 18, color: "{{ effect }}", intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness is defined and brightness is not none else '' }}"}
         turn_on:
           - action: script.luxor_set_group
             data: {group: 18, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
@@ -385,6 +495,11 @@ template:
         availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
         state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',19) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
         level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',19) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        effect_list: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'] }}"
+        effect: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'][((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',19) | map(attribute='Colr') | first | default(1)) | int - 1] }}"
+        set_effect:
+          - action: script.luxor_set_group
+            data: {group: 19, color: "{{ effect }}", intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness is defined and brightness is not none else '' }}"}
         turn_on:
           - action: script.luxor_set_group
             data: {group: 19, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
@@ -400,6 +515,11 @@ template:
         availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
         state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',20) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
         level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',20) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        effect_list: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'] }}"
+        effect: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'][((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',20) | map(attribute='Colr') | first | default(1)) | int - 1] }}"
+        set_effect:
+          - action: script.luxor_set_group
+            data: {group: 20, color: "{{ effect }}", intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness is defined and brightness is not none else '' }}"}
         turn_on:
           - action: script.luxor_set_group
             data: {group: 20, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}
@@ -415,6 +535,11 @@ template:
         availability: "{{ state_attr('sensor.luxor_groups','GroupList') is not none }}"
         state: "{{ ((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',21) | map(attribute='Inten') | first | default(0)) | int > 0 }}"
         level: "{{ (((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',21) | map(attribute='Inten') | first | default(0)) | int * 255 / 100) | round(0) | int }}"
+        effect_list: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'] }}"
+        effect: "{{ ['Warm white', 'Soft white', 'Cool white', 'Red', 'Green', 'Blue', 'Light pink', 'Mint', 'Ice blue', 'Lavender', 'Purple', 'Yellow', 'Teal', 'Magenta', 'Violet'][((state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq',21) | map(attribute='Colr') | first | default(1)) | int - 1] }}"
+        set_effect:
+          - action: script.luxor_set_group
+            data: {group: 21, color: "{{ effect }}", intensity: "{{ [ (brightness * 100 / 255) | round(0) | int, 1 ] | max if brightness is defined and brightness is not none else '' }}"}
         turn_on:
           - action: script.luxor_set_group
             data: {group: 21, intensity: "{{ ((brightness | default(255)) * 100 / 255) | round(0) | int if brightness is defined else 100 }}"}

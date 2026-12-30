@@ -6,6 +6,11 @@ import type { HAState } from "./ha";
 
 export const PLANNED_SCENES = ["Good morning", "Sunset", "Good night", "Dinner", "Master reading", "Master night"];
 
+/** Yard lights a scene can hold: every Luxor group plus the pool, step and spa lights. */
+export function isYardLight(entityId: string): boolean {
+  return entityId.startsWith("light.luxor_") || /^light\.back_yard_omnilogic_(pool|spa)_/.test(entityId);
+}
+
 export function sceneSlug(name: string): string {
   const s = name.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
   return `wall_${s || "scene"}`;
@@ -14,7 +19,7 @@ export function sceneSlug(name: string): string {
 type SceneEntity = Record<string, unknown> & { state: string };
 
 /** Build the scene config HA's config API expects. Lights keep brightness
- *  when on; shades keep their position. */
+ *  and colour (effect) when on; shades keep their position. */
 export function buildSceneConfig(name: string, states: HAState[]): { id: string; name: string; entities: Record<string, SceneEntity>; icon: string } {
   const entities: Record<string, SceneEntity> = {};
   for (const st of states) {
@@ -23,6 +28,9 @@ export function buildSceneConfig(name: string, states: HAState[]): { id: string;
       const e: SceneEntity = { state: st.state };
       const b = Number(st.attributes.brightness);
       if (st.state === "on" && Number.isFinite(b)) e.brightness = b;
+      // Yard (Luxor) and pool lights report their colour or light show as the effect.
+      const fx = st.attributes.effect;
+      if (st.state === "on" && typeof fx === "string" && fx) e.effect = fx;
       entities[st.entity_id] = e;
     } else if (st.entity_id.startsWith("cover.")) {
       const pos = Number(st.attributes.current_position);

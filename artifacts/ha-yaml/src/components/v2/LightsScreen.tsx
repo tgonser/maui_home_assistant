@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { turnLightsOn } from "@/lib/turnLightsOn";
 import { haCall, haCallService, type HAState } from "@/lib/ha";
 import { LIGHT_SECTIONS, roomStatus } from "@/lib/houseMap";
-import { buildSceneConfig, PLANNED_SCENES, sceneSlug } from "@/lib/scenes";
+import { buildSceneConfig, isYardLight, PLANNED_SCENES, sceneSlug } from "@/lib/scenes";
 import { LuxorPanel } from "./LuxorPanel";
 
 // Lights: every room by floor (tap = on/off, whole house fits on one screen)
@@ -164,10 +164,10 @@ function CaptureDialog({ initialName, states, status, onClose }: { initialName: 
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  const scopes: Array<[string, string]> = [["house", "Whole house"], ["yard", "Yard (Luxor)"], ...LIGHT_SECTIONS.map((s) => [`sec:${s.title}`, s.title] as [string, string]), ...LIGHT_SECTIONS.flatMap((s) => s.groups.filter(([g]) => (status.get(g)?.lightIds.length ?? 0) > 0))];
+  const scopes: Array<[string, string]> = [["house", "Whole house"], ["yard", "Yard and pool lights"], ...LIGHT_SECTIONS.map((s) => [`sec:${s.title}`, s.title] as [string, string]), ...LIGHT_SECTIONS.flatMap((s) => s.groups.filter(([g]) => (status.get(g)?.lightIds.length ?? 0) > 0))];
   const ids = useMemo(() => {
-    // Yard lights (Luxor groups) and Luxor themes; a theme is saved only when it's on.
-    const luxor = [...states.values()].filter((s) => s.entity_id.startsWith("light.luxor_") || (s.entity_id.startsWith("switch.luxor_theme_") && (onlyOn ? s.state === "on" : true))).map((s) => s.entity_id);
+    // Yard lights (Luxor groups, pool, steps, spa) and Luxor themes; a theme is saved only when it's on.
+    const luxor = [...states.values()].filter((s) => isYardLight(s.entity_id) || (s.entity_id.startsWith("switch.luxor_theme_") && (onlyOn ? s.state === "on" : true))).map((s) => s.entity_id);
     if (scope === "house") {
       const lights = [...status.values()].flatMap((s) => s.lightIds);
       const shades = [...states.values()].filter((s) => s.entity_id.startsWith("cover.") && s.attributes.device_class === "shade").map((s) => s.entity_id);
@@ -201,7 +201,7 @@ function CaptureDialog({ initialName, states, status, onClose }: { initialName: 
     <div className="v2-modal" role="dialog" aria-modal="true" aria-label="Save as scene">
       <div className="v2-card v2-modal-card">
         <div className="v2-h">Save as scene</div>
-        <p className="v2-muted">{onlyOn ? "Remembers the lights that are on now and their levels. Running the scene turns those on and leaves everything else alone." : "Full snapshot: running the scene also turns off the other lights in this area and moves the shades back to where they are now."}</p>
+        <p className="v2-muted">{onlyOn ? "Remembers the lights that are on now and their levels, plus yard and pool light colours. Running the scene turns those on and leaves everything else alone." : "Full snapshot: running the scene also turns off the other lights in this area and moves the shades back to where they are now."}</p>
         <label className="v2-field">Name
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Dinner" autoFocus />
         </label>

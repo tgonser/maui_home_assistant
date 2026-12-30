@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.198
+- Save as scene: the pool, step and spa lights are now included with the yard lights, and scenes remember yard and pool light colours as well as brightness. Re-capture older scenes to add them.
+
 ## 1.0.197
 - Lights → Yard: each yard light group has a colour button (15 Luxor colours).
 - Yard schedule: save the yard lights as they are now as a named look (up to 6), pick a look for the nightly schedule instead of one colour, Edit to delete looks.
