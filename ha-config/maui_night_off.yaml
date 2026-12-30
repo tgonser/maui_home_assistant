@@ -11,7 +11,8 @@
 #   • Other non-bedroom lights (powder, pantry, mudroom, utility, outside)
 #                                  → off when ALL indoor motion quiet 15 min
 #   • Beach, Molokini, Mauka suites (incl. their baths; Beach uses an id list where the
-#     Lutron import mixed up ids — see houseMap.ts LIGHT_FIXUPS) → off when that suite's own
+#     Lutron import mixed up ids — see houseMap.ts LIGHT_FIXUPS; the Beach bath toe kick is
+#     named "exterior", so the outside rule skips it) → off when that suite's own
 #     UniFi motion sensor has been quiet 30 min (T2, Dec 9 2026: 30 because people
 #     lie still in bed)
 #   • Master suite (bed, sitting, bath, closets) → off when the upstairs sitting room
@@ -27,14 +28,16 @@ automation:
     alias: Maui Night Lights Off
     mode: single
     triggers:
-      - trigger: time
-        at: "01:00:00"
       - trigger: time_pattern
         minutes: "/5"
     conditions:
       - condition: time
         after: "01:00:00"
         before: "05:00:00"
+      # Here rather than in the actions, so the activity log only shows the checks
+      # that switch something off (T2, Dec 30 2026).
+      - condition: template
+        value_template: "{{ to_off | count > 0 }}"
     variables:
       # Lights to switch off now (see the rules at the top).
       to_off: >-
@@ -76,14 +79,13 @@ automation:
              or (master and e.startswith('light.floor_2_master_suite_'))
              or (all_quiet and (e.startswith('light.floor_1_powder_') or e.startswith('light.floor_1_pantry_')
                                 or e.startswith('light.floor_1_mudroom_') or e.startswith('light.floor_1_equipment_')
-                                or e.startswith('light.floor_1_exterior_') or e.startswith('light.floor_2_exterior_'))) %}
+                                or (e.startswith('light.floor_1_exterior_')
+                                    and e != 'light.floor_1_exterior_bed_2_ext_sconces') or e.startswith('light.floor_2_exterior_'))) %}
             {% set ns.ids = ns.ids + [e] %}
           {% endif %}
         {% endfor %}
         {{ ns.ids }}
     actions:
-      - condition: template
-        value_template: "{{ to_off | count > 0 }}"
       - action: light.turn_off
         target:
           entity_id: "{{ to_off }}"
