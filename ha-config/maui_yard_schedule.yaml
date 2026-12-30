@@ -18,9 +18,10 @@
 #   - OFF at input_datetime.maui_yard_off_time (may be after midnight), unless people
 #     are still up (T2, Dec 29 2026): then it waits, checks every 5 min, and goes off
 #     once it's been quiet for 20 min, 1 AM at the latest. "Still up" = motion in the
-#     kitchen, bar, stairs, sitting room or BBQ, a person seen by the great room (G6
+#     kitchen, bar, stairs or BBQ, a person seen by the great room (G6
 #     Instant), patio (G6 Turret, South Pool), BBQ or master lanai camera, or the spa
-#     pump running. Guest bedrooms don't count. An off time of
+#     pump running. Guest bedrooms and the sitting room
+#     (master suite) don't count. An off time of
 #     1 AM or later goes off right then. While waiting,
 #     input_boolean.maui_yard_off_waiting is on.
 # Groups are sent one at a time (the controller drops requests that arrive
@@ -322,8 +323,8 @@ automation:
       people_up: >-
         {% set ns = namespace(up=is_state('switch.back_yard_omnilogic_spa_spa_pump', 'on')) %}
         {% for id in ['binary_sensor.makena_alarm_zone_2', 'binary_sensor.usl_motion_motion',
-                      'binary_sensor.up_stair_motion_motion', 'binary_sensor.usl_motion_sitting',
-                      'binary_sensor.makena_alarm_zone_5', 'binary_sensor.bbq_g6_ptz_person_detected',
+                      'binary_sensor.up_stair_motion_motion',
+                      'binary_sensor.bbq_g6_ptz_person_detected',
                       'binary_sensor.south_pool_g6_ptz_person_detected',
                       'binary_sensor.g6_instant_person_detected',
                       'binary_sensor.g6_turret_person_detected',
