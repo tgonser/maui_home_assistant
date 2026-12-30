@@ -256,7 +256,37 @@ export function sceneConfigIsLightsOnly(body: unknown): boolean {
   const entities = rec.entities;
   if (!entities || typeof entities !== "object" || Array.isArray(entities)) return false;
   const keys = Object.keys(entities as Record<string, unknown>);
-  return keys.length > 0 && keys.every((k) => /^(?:light|cover)\.[a-z0-9_]+$/.test(k));
+  return keys.length > 0 && keys.every((k) => /^(?:light|cover)\.[a-z0-9_]+$/.test(k) || LUXOR_THEME_SWITCH_ENTITY.test(k));
+}
+
+/** Scene ids of a plain "run this scene" call, or [] for anything else (other
+ *  services, area/device targets, non-scene ids). The proxy then asks Home
+ *  Assistant what those scenes hold: HA names a saved scene from its title
+ *  (scene.whole_house_night), so the id alone can't show that it's safe. */
+export function sceneTurnOnIds(path: unknown, body: unknown): string[] {
+  const match = apiPathname(path).match(/^\/api\/services\/scene\/turn_on$/);
+  if (!match || hasBroadTargetSelector(body)) return [];
+  const ids = bodyEntityIds(body);
+  return ids.length > 0 && ids.length <= 5 && ids.every((id) => /^scene\.[a-z0-9_]{1,120}$/.test(id)) ? ids : [];
+}
+
+/** True when a scene's own HA state lists only lights and window shades (plus
+ *  Luxor themes and lighting switches). Gates and garage doors are covers too:
+ *  never those. */
+export function sceneStateIsLightsOnly(state: unknown): boolean {
+  if (!state || typeof state !== "object") return false;
+  const attributes = (state as Record<string, unknown>).attributes;
+  if (!attributes || typeof attributes !== "object") return false;
+  const ids = (attributes as Record<string, unknown>).entity_id;
+  if (!Array.isArray(ids) || ids.length === 0) return false;
+  return ids.every((id) => {
+    if (typeof id !== "string") return false;
+    if (/^light\.[a-z0-9_]+$/.test(id)) return true;
+    if (/^cover\.[a-z0-9_]+$/.test(id)) return !/(gate|garage|door|remootio)/.test(id);
+    if (LUXOR_THEME_SWITCH_ENTITY.test(id)) return true;
+    if (id === "switch.floor_1_exterior_zone_12") return true; // left colour-niche light
+    return /^switch\.[a-z0-9_]+$/.test(id) && LIGHTING_SWITCH_ENTITY.test(id) && !BATTERY_CONTROL_ENTITY.test(id);
+  });
 }
 
 function hasBroadTargetSelector(body: unknown): boolean {

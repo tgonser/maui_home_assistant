@@ -10,6 +10,8 @@ import {
   potentialStormPrepControlEntityIds,
   potentialStormPrepWsControlEntityIds,
   PROTECTED_STORM_PREP_CONTROL_HELPERS,
+  sceneStateIsLightsOnly,
+  sceneTurnOnIds,
   stormPrepSessionCookie,
   stormPrepSessionExpiry,
   verifyStormPrepPin,
@@ -232,6 +234,22 @@ export function resolveHaCredentials(clientUrl: unknown, clientToken: unknown) {
   return { url: clientUrl, token: clientToken };
 }
 
+/** Every scene holds only lights and shades, by its own HA state. Any doubt = no. */
+async function scenesAreLightsOnly(baseUrl: string, token: string, ids: string[]): Promise<boolean> {
+  try {
+    const states = await Promise.all(ids.map(async (id) => {
+      const r = await fetch(`${baseUrl}/api/states/${id}`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+        signal: AbortSignal.timeout(5_000),
+      });
+      return r.ok ? ((await r.json()) as unknown) : null;
+    }));
+    return states.every(sceneStateIsLightsOnly);
+  } catch {
+    return false;
+  }
+}
+
 router.post("/ha/call", async (req, res) => {
   const { url: clientUrl, token: clientToken, path, method, body, binary } = req.body ?? {};
 
@@ -260,7 +278,10 @@ router.post("/ha/call", async (req, res) => {
     });
   }
 
-  if (isSensitiveStormPrepCall(path, body)) {
+  const sensitive = isSensitiveStormPrepCall(path, body);
+  // Running a scene is decided below, once we can ask HA what it holds.
+  const scenesToCheck = sensitive ? sceneTurnOnIds(path, body) : [];
+  if (sensitive && scenesToCheck.length === 0) {
     const accessError = stormPrepAccessError(
       req.headers.cookie,
       hasProtectedStormPrepTransport(req),
@@ -299,6 +320,20 @@ router.post("/ha/call", async (req, res) => {
   const baseUrl = `${base.origin}${basePath}`;
   const target = `${baseUrl}${path}`;
   const httpMethod = (typeof method === "string" ? method : "GET").toUpperCase();
+
+  if (scenesToCheck.length > 0 && !(await scenesAreLightsOnly(baseUrl, token, scenesToCheck))) {
+    const accessError = stormPrepAccessError(
+      req.headers.cookie,
+      hasProtectedStormPrepTransport(req),
+    );
+    if (accessError) {
+      return res.status(accessError.status).json({
+        ok: false,
+        code: accessError.code,
+        error: "This scene changes more than lights and shades, so it needs the homeowner PIN.",
+      });
+    }
+  }
 
   const possibleControlIds = potentialStormPrepControlEntityIds(path, body);
   if (possibleControlIds.length > 0) {

@@ -118,8 +118,9 @@ function Scenes({ states, status }: { states: Map<string, HAState>; status: Retu
   const run = async (it: SceneItem) => {
     if (it.kind === "planned") { setCapture({ name: it.name }); return; }
     setBusy(it.key);
-    await haCallService(it.kind === "script" ? "script" : "scene", "turn_on", { entity_id: it.entity });
+    const r = await haCallService(it.kind === "script" ? "script" : "scene", "turn_on", { entity_id: it.entity });
     setBusy(null);
+    if (!r.ok) { setMsg(`${it.name} didn't run: ${r.error}`); window.setTimeout(() => setMsg(null), 10000); }
   };
 
   return (

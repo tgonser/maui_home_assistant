@@ -10,6 +10,8 @@ import {
   potentialStormPrepControlEntityIds,
   potentialStormPrepWsControlEntityIds,
   PROTECTED_STORM_PREP_CONTROL_HELPERS,
+  sceneStateIsLightsOnly,
+  sceneTurnOnIds,
   stormPrepSessionExpiry,
   stormPrepSessionCookie,
 } from "./stormPrepSecurity.ts";
@@ -348,4 +350,26 @@ test("Luxor theme switches are everyday wall controls; mixed with a battery swit
   }
   assert.equal(isSensitiveStormPrepCall("/api/services/switch/turn_on", { entity_id: ["switch.luxor_theme_normal", "switch.4680_system_2_storm_watch"] }), true);
   assert.equal(isSensitiveStormPrepCall("/api/services/switch/turn_on", { entity_id: "switch.luxor_theme_x.y" }), true);
+});
+
+test("sceneTurnOnIds only recognises a plain scene run", () => {
+  const p = "/api/services/scene/turn_on";
+  assert.deepEqual(sceneTurnOnIds(p, { entity_id: "scene.sunset" }), ["scene.sunset"]);
+  assert.deepEqual(sceneTurnOnIds(p, { entity_id: "scene.sunset", area_id: "x" }), []);
+  assert.deepEqual(sceneTurnOnIds(p, { entity_id: ["scene.sunset", "script.x"] }), []);
+  assert.deepEqual(sceneTurnOnIds(p, {}), []);
+  assert.deepEqual(sceneTurnOnIds("/api/services/scene/apply", { entity_id: "scene.sunset" }), []);
+  assert.deepEqual(sceneTurnOnIds("/api/services/script/turn_on", { entity_id: "scene.sunset" }), []);
+});
+
+test("a scene runs without the PIN only if it holds lights and shades", () => {
+  const s = (entity_id: unknown) => ({ attributes: { entity_id } });
+  assert.equal(sceneStateIsLightsOnly(s(["light.a", "cover.floor_1_bar_shade_group_1", "switch.luxor_theme_normal", "switch.floor_1_exterior_color_niche_right", "switch.floor_1_exterior_zone_12"])), true);
+  assert.equal(sceneStateIsLightsOnly(s(["light.a", "number.gonser_4680_system_1_backup_reserve"])), false);
+  assert.equal(sceneStateIsLightsOnly(s(["light.a", "switch.span_panel_2_lights_breaker"])), false);
+  assert.equal(sceneStateIsLightsOnly(s(["light.a", "cover.car_gate_remootio_garage_door_channel_1"])), false);
+  assert.equal(sceneStateIsLightsOnly(s(["light.a", "lock.front"])), false);
+  assert.equal(sceneStateIsLightsOnly(s([])), false);
+  assert.equal(sceneStateIsLightsOnly({ attributes: {} }), false);
+  assert.equal(sceneStateIsLightsOnly(null), false);
 });

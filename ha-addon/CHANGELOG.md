@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.199
+- Lights → Scenes: scenes saved on the Wall now run when tapped. The safety filter only knew scenes whose id starts with "wall_", but Home Assistant names them from their title, so taps were silently refused. The Wall now asks Home Assistant what the scene holds: only lights and shades = runs; anything else (batteries, gates, garage doors) still needs the PIN. A scene that doesn't run says why.
+
 ## 1.0.198
 - Save as scene: the pool, step and spa lights are now included with the yard lights, and scenes remember yard and pool light colours as well as brightness. Re-capture older scenes to add them.
 
