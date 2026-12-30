@@ -15,7 +15,13 @@
 #     "Name|grp:colour:intensity,…"; input_text.maui_yard_look_active holds the
 #     slot the schedule uses ("" = one colour for every group). Saved and
 #     picked on the Wall (Lights → Yard).
-#   - OFF at input_datetime.maui_yard_off_time (may be after midnight).
+#   - OFF at input_datetime.maui_yard_off_time (may be after midnight), unless people
+#     are still up (T2, Dec 29 2026): then it waits, checks every 5 min, and goes off
+#     once it's been quiet for 20 min, 1 AM at the latest. "Still up" = motion in the
+#     kitchen, bar, stairs or sitting room, a person seen by the BBQ, pool or master
+#     lanai camera, or the spa pump running. Guest bedrooms don't count. An off time of
+#     1 AM or later goes off right then. While waiting,
+#     input_boolean.maui_yard_off_waiting is on.
 # Groups are sent one at a time (the controller drops requests that arrive
 # together), then read back; any group that didn't take is sent again, up to
 # two more passes. If HA restarts inside the on-window, the lights come on.
@@ -36,6 +42,10 @@ input_boolean:
   maui_yard_pool_lights:
     name: "Yard lights — include pool, step and spa lights"
     icon: mdi:pool
+  # Set by the schedule, not by hand: past the off time, waiting for people to go in.
+  maui_yard_off_waiting:
+    name: "Yard lights — waiting for people to go in"
+    icon: mdi:account-clock
 
 input_text:
   maui_yard_look_active:
@@ -288,18 +298,91 @@ automation:
         state: "on"
       - action: script.maui_yard_on
 
+  # Off time, or people went in. The waiting flag is a helper (not a long delay) so a
+  # restart or reload while waiting can't leave the lights on all night.
   - id: maui_yard_schedule_off
     alias: "Maui Yard Schedule (off)"
     mode: single
     trigger:
       - trigger: time
         at: input_datetime.maui_yard_off_time
+        id: off_time
+      - trigger: time_pattern
+        minutes: "/5"
+        id: check
     conditions:
       - condition: state
         entity_id: input_boolean.maui_yard_schedule
         state: "on"
+      - condition: template
+        value_template: "{{ trigger.id == 'off_time' or is_state('input_boolean.maui_yard_off_waiting', 'on') }}"
+    variables:
+      too_late: "{{ 1 <= now().hour < 12 }}"
+      people_up: >-
+        {% set ns = namespace(up=is_state('switch.back_yard_omnilogic_spa_spa_pump', 'on')) %}
+        {% for id in ['binary_sensor.makena_alarm_zone_2', 'binary_sensor.usl_motion_motion',
+                      'binary_sensor.up_stair_motion_motion', 'binary_sensor.usl_motion_sitting',
+                      'binary_sensor.makena_alarm_zone_5', 'binary_sensor.bbq_g6_ptz_person_detected',
+                      'binary_sensor.south_pool_g6_ptz_person_detected',
+                      'binary_sensor.master_lanai_g6_ptz_person_detected'] %}
+          {% set st = states[id] %}
+          {% if st is not none and (st.state == 'on' or (st.state == 'off' and st.last_changed > now() - timedelta(minutes=20))) %}
+            {% set ns.up = true %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.up }}
     actions:
-      - action: script.maui_yard_off
+      - if:
+          - condition: template
+            value_template: "{{ people_up and not too_late }}"
+        then:
+          - if:
+              - condition: state
+                entity_id: input_boolean.maui_yard_off_waiting
+                state: "off"
+            then:
+              - action: input_boolean.turn_on
+                target: {entity_id: input_boolean.maui_yard_off_waiting}
+              - action: logbook.log
+                data:
+                  name: Maui Yard Schedule
+                  entity_id: input_boolean.maui_yard_off_waiting
+                  message: "Off time, but people are still up — staying on until it's quiet (1 AM at the latest)."
+        else:
+          - action: input_boolean.turn_off
+            target: {entity_id: input_boolean.maui_yard_off_waiting}
+          - action: script.maui_yard_off
+          - action: logbook.log
+            data:
+              name: Maui Yard Schedule
+              entity_id: input_boolean.maui_yard_off_waiting
+              message: "Yard lights off ({{ 'latest time' if people_up else 'nobody up' }})."
+
+  # Stop waiting when the schedule is switched off, a new night starts, or the off time
+  # is moved later (it then acts at the new time).
+  - id: maui_yard_off_waiting_clear
+    alias: "Maui Yard Schedule (stop waiting)"
+    mode: queued
+    trigger:
+      - trigger: state
+        entity_id: input_boolean.maui_yard_schedule
+        to: "off"
+      - trigger: sun
+        event: sunset
+      - trigger: state
+        entity_id: input_datetime.maui_yard_off_time
+        id: moved
+    conditions:
+      - condition: state
+        entity_id: input_boolean.maui_yard_off_waiting
+        state: "on"
+      - condition: template
+        value_template: >-
+          {{ trigger.id != 'moved'
+             or 0 < (as_timestamp(today_at(states('input_datetime.maui_yard_off_time'))) - as_timestamp(now())) % 86400 < 21600 }}
+    actions:
+      - action: input_boolean.turn_off
+        target: {entity_id: input_boolean.maui_yard_off_waiting}
 
   # HA restarted (or the schedule was switched on) inside tonight's on-window.
   - id: maui_yard_schedule_catch_up
