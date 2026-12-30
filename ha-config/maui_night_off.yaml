@@ -59,7 +59,8 @@ automation:
         {% set mauka = quiet(['binary_sensor.usl_motion_mauka_motion'], 30) == 'True' %}
         {% set master = quiet(['binary_sensor.usl_motion_sitting', 'binary_sensor.makena_alarm_zone_5'], 30) == 'True' %}
         {% set ns = namespace(ids=[]) %}
-        {% for s in states.light if s.state == 'on' and s.attributes.entity_id is not defined %}
+        {% for s in states.light if s.state == 'on' and s.attributes.entity_id is not defined
+              and not (s.entity_id == 'light.floor_1_entry_gable_lights' and is_state('input_boolean.maui_drive_gable_lit', 'on')) %}
           {% set e = s.entity_id %}
           {% if (kitchen and e.startswith('light.floor_1_great_room_'))
              or (bar and e.startswith('light.floor_1_bar_'))

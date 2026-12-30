@@ -10,6 +10,11 @@
 # white (colour slot 3) at 90%. Five minutes after the last sighting they go
 # back to the colour and brightness they had before, so themes (Christmas
 # etc.) keep their colours. (T2, Dec 16 2026)
+#   - The Lutron gable lights (entry) also come on, at 25%, if they were off, and go
+#     off again with the rest. If they're already on they're left alone. (T2, Dec 29)
+#   - If the yard lights went off meanwhile (schedule, or a scene), these three go off
+#     too instead of back to "on"; the schedule leaves them lit for the visitor. If the
+#     yard lights came on meanwhile, the evening's own settings win. (Dec 29)
 #
 # Cars that carry on down the neighbour's driveway may also trigger it; T2 is
 # OK with that. To limit it, set a vehicle detection zone on the Garage G5 PTZ
@@ -24,6 +29,12 @@ input_text:
   maui_drive_saved:
     name: "Drive lights — saved colours"
     max: 100
+
+# On while the gable lights are lit by this automation (they were off before).
+input_boolean:
+  maui_drive_gable_lit:
+    name: "Drive lights — gable lights lit for a visitor"
+    icon: mdi:home-roof
 
 automation:
   - id: maui_drive_lights_person
@@ -66,6 +77,17 @@ automation:
       # the end; while it's running, further calls are ignored.
       - action: script.turn_on
         target: {entity_id: script.maui_drive_white}
+      - if:
+          - condition: state
+            entity_id: light.floor_1_entry_gable_lights
+            state: "off"
+        then:
+          - action: input_boolean.turn_on
+            target: {entity_id: input_boolean.maui_drive_gable_lit}
+          - action: light.turn_on
+            continue_on_error: true
+            target: {entity_id: light.floor_1_entry_gable_lights}
+            data: {brightness_pct: 25}
       # 5 minutes after the cameras stop seeing anyone (a new sighting
       # restarts this automation, and with it the 5 minutes)
       - wait_template: >
@@ -84,7 +106,9 @@ automation:
         event: start
     condition:
       - condition: template
-        value_template: "{{ states('input_text.maui_drive_saved') not in ['', 'unknown', 'unavailable'] }}"
+        value_template: >-
+          {{ states('input_text.maui_drive_saved') not in ['', 'unknown', 'unavailable']
+             or is_state('input_boolean.maui_drive_gable_lit', 'on') }}
     action:
       - delay: 60
       - action: script.maui_drive_restore
@@ -120,18 +144,41 @@ script:
       names: {18: "Front steps", 19: "Front gate", 20: "Front drive"}
       saved: "{{ states('input_text.maui_drive_saved').split(';') | select('search', ':') | list }}"
     sequence:
+      # Gable lights: off again, unless someone has since changed their level.
+      - if:
+          - condition: state
+            entity_id: input_boolean.maui_drive_gable_lit
+            state: "on"
+        then:
+          - if:
+              - condition: template
+                value_template: "{{ 50 <= (state_attr('light.floor_1_entry_gable_lights', 'brightness') | int(0)) <= 78 }}"
+            then:
+              - action: light.turn_off
+                continue_on_error: true
+                target: {entity_id: light.floor_1_entry_gable_lights}
+          - action: input_boolean.turn_off
+            target: {entity_id: input_boolean.maui_drive_gable_lit}
       - wait_template: "{{ is_state('script.maui_drive_white', 'off') }}"
         timeout: "00:01:00"
+      - action: homeassistant.update_entity
+        continue_on_error: true
+        target: {entity_id: sensor.luxor_groups}
+      - delay: 1
       - repeat:
           for_each: "{{ saved }}"
           sequence:
             - variables:
                 p: "{{ repeat.item.split(':') }}"
+                # Switched off while it was white (a scene, the Wall): leave it off.
+                lit: >-
+                  {{ (state_attr('sensor.luxor_groups','GroupList') or []) | selectattr('Grp','eq', p[0] | int)
+                     | map(attribute='Inten') | first | default(1) | int > 0 }}
             - action: rest_command.luxor_group_color
               data: {name: "{{ names[p[0] | int] }}", group: "{{ p[0] | int }}", color: "{{ p[1] | int(6) }}"}
             - delay: 1
             - action: rest_command.luxor_group
-              data: {group: "{{ p[0] | int }}", intensity: "{{ p[2] | int(0) }}"}
+              data: {group: "{{ p[0] | int }}", intensity: "{{ p[2] | int(0) if lit else 0 }}"}
             - delay: 1
       - action: input_text.set_value
         target: {entity_id: input_text.maui_drive_saved}

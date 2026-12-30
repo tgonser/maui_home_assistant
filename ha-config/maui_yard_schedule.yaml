@@ -173,6 +173,11 @@ script:
         {% endif %}
         {{ ns.d }}
     sequence:
+      # Tonight's settings replace whatever the drive lights were going to put back
+      # after a visitor (maui_drive_lights.yaml).
+      - action: input_text.set_value
+        target: {entity_id: input_text.maui_drive_saved}
+        data: {value: ""}
       - if:
           - condition: state
             entity_id: input_boolean.maui_yard_pool_lights
@@ -244,7 +249,24 @@ script:
   maui_yard_off:
     alias: "Yard lights — all off"
     mode: restart
+    variables:
+      # A visitor is being lit up the drive (maui_drive_lights.yaml): leave front steps,
+      # gate and drive on; they go off when that finishes, not back to "on".
+      visitor: "{{ states('input_text.maui_drive_saved') not in ['', 'unknown', 'unavailable'] }}"
     sequence:
+      - if:
+          - condition: template
+            value_template: "{{ visitor }}"
+        then:
+          - action: input_text.set_value
+            target: {entity_id: input_text.maui_drive_saved}
+            data:
+              value: >-
+                {% set ns = namespace(out=[]) %}
+                {% for g in states('input_text.maui_drive_saved').split(';') if ':' in g %}
+                  {% set ns.out = ns.out + [g.split(':')[0] ~ ':' ~ g.split(':')[1] ~ ':0'] %}
+                {% endfor %}
+                {{ ns.out | join(';') }}
       - if:
           - condition: state
             entity_id: input_boolean.maui_yard_pool_lights
@@ -261,7 +283,7 @@ script:
                 todo: >-
                   {% set ns = namespace(out=[]) %}
                   {% for g in state_attr('sensor.luxor_groups', 'GroupList') or [] %}
-                    {% if repeat.index == 1 or (g.Inten | int) > 0 %}
+                    {% if (repeat.index == 1 or (g.Inten | int) > 0) and not (visitor and g.Grp | int in [18, 19, 20]) %}
                       {% set ns.out = ns.out + [g.Grp | int] %}
                     {% endif %}
                   {% endfor %}
