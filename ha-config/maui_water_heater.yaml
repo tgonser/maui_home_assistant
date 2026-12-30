@@ -16,7 +16,11 @@
 #     4-5 PM     last call for the evening and the morning: heats to 140F even with solar on
 #                (starts under 136F). The one exception to the 110F rule. Was 120/130F on
 #                Dec 27: the tank started at 125F and was 99F by 7 AM (T2, Dec 28 2026).
-#     5 PM-9 AM  off.
+#     Morning    hot by 6 AM for guests' showers (T2, Dec 29 2026: cold at 6 AM, tank was
+#                80F after a full-house evening). Starts just early enough to reach 125F by
+#                6 AM (about 4 min per degree for the whole tank, 2 AM at the earliest);
+#                6-9 AM reheats if it falls under 115F. Costs the 49c night rate.
+#     5 PM-2 AM  off.
 #   Heat now (input_boolean.maui_water_heater_heat_now): any hour, heats to 110F once, then
 #   switches itself off (also after 2 h, or if the tank probe stops).
 #   Solar probe missing -> tank rules only.
@@ -81,6 +85,13 @@ automation:
         {{ has_value(solar_probe) and solar >= (110 if is_on else 105)
            and (now() - states[solar_probe].last_reported).total_seconds() < 1800 }}
       last_call: "{{ now().hour == 16 }}"
+      morning: "{{ 2 <= now().hour < 9 }}"
+      morning_on: >-
+        {% if not morning %}{{ false }}
+        {%- elif not probe_ok %}{{ now().hour >= 3 }}
+        {%- elif is_on %}{{ tank < 125 }}
+        {%- elif now().hour >= 6 %}{{ tank < 115 }}
+        {%- else %}{{ tank < 122 and now() >= today_at('06:00') - timedelta(minutes=(125 - tank) * 4) }}{% endif %}
       heat_now: "{{ is_state('input_boolean.maui_water_heater_heat_now', 'on') and probe_ok and tank < 110 }}"
       stop_at: "{{ 140 if last_call else (120 if now().hour < 15 else 130) }}"
       start_below: "{{ 110 if now().hour < 15 else 125 }}"
@@ -88,6 +99,7 @@ automation:
       want_on: >-
         {% if not is_state('input_boolean.maui_water_heater_schedule', 'on') %}{{ true }}
         {%- elif heat_now %}{{ true }}
+        {%- elif morning %}{{ morning_on }}
         {%- elif not 9 <= now().hour < 17 %}{{ false }}
         {%- elif not probe_ok %}{{ true }}
         {%- elif last_call and tank < (stop_at if is_on else 136) %}{{ true }}
@@ -97,7 +109,10 @@ automation:
       why: >-
         {% if not is_state('input_boolean.maui_water_heater_schedule', 'on') %}schedule off — always on
         {%- elif heat_now %}heat now: tank {{ tank | round(0) }}°F, heating to 110°F
-        {%- elif not 9 <= now().hour < 17 %}outside 9 AM–5 PM
+        {%- elif morning and not probe_ok %}tank probe not reporting — morning hot water
+        {%- elif morning and want_on %}morning showers: tank {{ tank | round(0) }}°F, heating to 125°F
+        {%- elif morning %}tank {{ tank | round(0) }}°F, not needed yet or warm enough
+        {%- elif not 9 <= now().hour < 17 %}outside heating hours
         {%- elif not probe_ok %}tank probe not reporting — plain 9 AM–5 PM
         {%- elif want_on %}tank {{ tank | round(0) }}°F, heating to {{ stop_at }}°F
         {%- elif solar_hot %}solar water {{ solar | round(0) }}°F is doing the heating, tank {{ tank | round(0) }}°F
