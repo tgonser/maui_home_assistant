@@ -23,7 +23,8 @@
 #     pump running. Guest bedrooms and the sitting room
 #     (master suite) don't count. An off time of
 #     1 AM or later goes off right then. While waiting,
-#     input_boolean.maui_yard_off_waiting is on.
+#     input_boolean.maui_yard_off_waiting is on. When nobody is up, the house lights go
+#     off with them, bedrooms excepted (script.maui_house_quiet_off).
 # Groups are sent one at a time (the controller drops requests that arrive
 # together), then read back; any group that didn't take is sent again, up to
 # two more passes. If HA restarts inside the on-window, the lights come on.
@@ -378,6 +379,14 @@ automation:
         else:
           - action: input_boolean.turn_off
             target: {entity_id: input_boolean.maui_yard_off_waiting}
+          # House lights too, bedrooms excepted (maui_house_quiet_off.yaml). Not if people
+          # are still up at the 1 AM limit: maui_night_off.yaml goes room by room then.
+          - if:
+              - condition: template
+                value_template: "{{ not people_up }}"
+            then:
+              - action: script.turn_on
+                target: {entity_id: script.maui_house_quiet_off}
           - action: script.maui_yard_off
           - action: logbook.log
             data:

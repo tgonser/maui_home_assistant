@@ -1,0 +1,50 @@
+# =============================================================================
+# Maui House Quiet Off — house lights go off with the yard lights at bedtime
+# =============================================================================
+# T2, Dec 29 2026: "House lights can follow the same process other than bedrooms."
+# Called by the yard schedule (maui_yard_schedule.yaml) when it switches the yard off
+# because nobody is up: at the off time, or once it's been quiet for 20 min after it.
+# NOT called when the yard goes off at its 1 AM limit with people still up: from 1 AM
+# maui_night_off.yaml clears the house room by room as each one goes quiet.
+#
+# Off: kitchen, great room, atrium, bar, entry, stairs, halls, powder, pantry, mudroom,
+#      utility, and the lanai / outside-wall lights.
+# Left alone: all bedroom suites (Master incl. sitting room, Beach, Boardroom, Molokini,
+#      Mauka), eFilm privacy glass, the constant-hot niche circuit, and the gable lights
+#      while they're lit for a visitor (maui_drive_lights.yaml).
+# =============================================================================
+
+script:
+  maui_house_quiet_off:
+    alias: "House lights — off, bedrooms left alone"
+    mode: single
+    max_exceeded: silent
+    variables:
+      to_off: >-
+        {% set ns = namespace(ids=[]) %}
+        {% for s in states.light if s.state == 'on' and s.attributes.entity_id is not defined %}
+          {% set e = s.entity_id %}
+          {% set n = e[6:] %}
+          {% if (n.startswith(('floor_1_entry_', 'floor_1_great_room_', 'floor_1_bar_', 'floor_1_powder_',
+                               'floor_1_pantry_', 'floor_1_mudroom_', 'floor_1_equipment_', 'floor_1_elevator_',
+                               'floor_1_exterior_', 'floor_2_exterior_', 'floor_2_stairs_', 'floor_2_upstairs_hall_'))
+                 or n in ['floor_1_bedroom_2_suite_bed_2_hall_downlight1', 'floor_1_lp2_unknown_loads_2_6_2'])
+                and 'efilm' not in n
+                and n not in ['floor_1_exterior_bed_2_ext_sconces', 'floor_1_exterior_bed_3_ext_sconces']
+                and not (n == 'floor_1_entry_gable_lights' and is_state('input_boolean.maui_drive_gable_lit', 'on')) %}
+            {% set ns.ids = ns.ids + [e] %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.ids }}
+    sequence:
+      - condition: template
+        value_template: "{{ to_off | count > 0 }}"
+      - action: light.turn_off
+        continue_on_error: true
+        target:
+          entity_id: "{{ to_off }}"
+      - action: logbook.log
+        data:
+          name: House lights
+          entity_id: script.maui_house_quiet_off
+          message: "Nobody up — turned off {{ to_off | count }} house light(s), bedrooms left alone."
