@@ -567,3 +567,5 @@ button.v2-live { background: none; border: 0; font: inherit; color: inherit; cur
 .v2-lux-palette { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0 4px; }
 .v2-lux-palette button { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #FFF; box-shadow: 0 0 0 1.5px #C9BFAE; cursor: pointer; }
 .v2-lux-palette button.on { box-shadow: 0 0 0 3px var(--teal); }
+.v2-scene.current { background: #E3EEF0; box-shadow: inset 0 0 0 2.5px var(--teal); }
+.v2-scene-tag { align-self: flex-start; font-size: 11px; font-weight: 700; color: #FFF; background: var(--teal); border-radius: 999px; padding: 2px 8px; }

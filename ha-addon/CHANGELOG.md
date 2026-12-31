@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.200
+- Lights → Scenes: the scene you picked last (within 12 hours) is highlighted with a "✓ Last picked" tag.
+
 ## 1.0.199
 - Lights → Scenes: scenes saved on the Wall now run when tapped. The safety filter only knew scenes whose id starts with "wall_", but Home Assistant names them from their title, so taps were silently refused. The Wall now asks Home Assistant what the scene holds: only lights and shades = runs; anything else (batteries, gates, garage doors) still needs the PIN. A scene that doesn't run says why.
 

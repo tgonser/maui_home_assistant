@@ -100,6 +100,7 @@ function Scenes({ states, status }: { states: Map<string, HAState>; status: Retu
   const [busy, setBusy] = useState<string | null>(null);
   const [capture, setCapture] = useState<{ name: string } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [tapped, setTapped] = useState<{ key: string; at: number } | null>(null);
 
   const items: SceneItem[] = useMemo(() => {
     const list: SceneItem[] = [];
@@ -115,8 +116,20 @@ function Scenes({ states, status }: { states: Map<string, HAState>; status: Retu
     return list;
   }, [states, now]);
 
+  // The scene picked last (within 12 h) is highlighted, so you can see what's on (T2, Dec 30).
+  const ranAt = (key: string) => {
+    const st = states.get(key);
+    const t = Date.parse(String(key.startsWith("script.") ? st?.attributes.last_triggered ?? "" : st?.state ?? ""));
+    return Number.isFinite(t) ? t : 0;
+  };
+  let current: string | null = null;
+  let best = now - 12 * 3600_000;
+  for (const it of items) if (it.kind !== "planned") { const t = ranAt(it.key); if (t > best) { best = t; current = it.key; } }
+  if (tapped && tapped.at >= best - 5_000 && now - tapped.at < 12 * 3600_000) current = tapped.key;
+
   const run = async (it: SceneItem) => {
     if (it.kind === "planned") { setCapture({ name: it.name }); return; }
+    setTapped({ key: it.key, at: Date.now() });
     setBusy(it.key);
     const r = await haCallService(it.kind === "script" ? "script" : "scene", "turn_on", { entity_id: it.entity });
     setBusy(null);
@@ -128,8 +141,9 @@ function Scenes({ states, status }: { states: Map<string, HAState>; status: Retu
       {msg && <div className="v2-alert" role="status">{msg}</div>}
       <div className="v2-scene-grid">
         {items.map((it) => (
-          <div key={it.key} className={`v2-scene${it.kind === "planned" ? " planned" : ""}`}>
-            <button type="button" className="v2-scene-run" disabled={busy === it.key} onClick={() => run(it)} aria-label={it.kind === "planned" ? `Set up ${it.name}` : `Run ${it.name}`}>
+          <div key={it.key} className={`v2-scene${it.kind === "planned" ? " planned" : ""}${current === it.key ? " current" : ""}`}>
+            <button type="button" className="v2-scene-run" disabled={busy === it.key} onClick={() => run(it)} aria-label={it.kind === "planned" ? `Set up ${it.name}` : `Run ${it.name}`} aria-current={current === it.key ? "true" : undefined}>
+              {current === it.key && <span className="v2-scene-tag">✓ Last picked</span>}
               <span className="v2-scene-name">{it.name}</span>
               <span className="v2-scene-sub">{busy === it.key ? "Running…" : it.sub}</span>
             </button>
