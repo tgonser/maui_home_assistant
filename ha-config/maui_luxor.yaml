@@ -1,7 +1,7 @@
 # =============================================================================
 # Maui Luxor — FX Luminaire landscape lighting (yard, palms, tub, front)
 # =============================================================================
-# Controller lxtwo-6577 at 192.168.1.161, local JSON API (POST, no login).
+# Controller lxtwo-6577 at 192.168.1.202, local JSON API (POST, no login).
 #   - sensor.luxor_groups / _themes: read back every 60 s (colours, name hourly)
 #   - light.luxor_<group>: each of the 21 Luxor groups, on/off + brightness
 #   - switch.luxor_theme_<name>: the Luxor themes
@@ -12,7 +12,7 @@
 # =============================================================================
 
 rest:
-  - resource: "http://192.168.1.161/ControllerName.json"
+  - resource: "http://192.168.1.202/ControllerName.json"
     method: POST
     headers:
       Content-Type: application/json
@@ -24,7 +24,7 @@ rest:
         unique_id: maui_luxor_controller
         value_template: "{{ value_json.Status if value_json is defined else 'error' }}"
         json_attributes: ["ControllerName"]
-  - resource: "http://192.168.1.161/GroupListGet.json"
+  - resource: "http://192.168.1.202/GroupListGet.json"
     method: POST
     headers:
       Content-Type: application/json
@@ -36,7 +36,7 @@ rest:
         unique_id: maui_luxor_groups
         value_template: "{{ value_json.Status if value_json is defined else 'error' }}"
         json_attributes: ["GroupList"]
-  - resource: "http://192.168.1.161/ThemeListGet.json"
+  - resource: "http://192.168.1.202/ThemeListGet.json"
     method: POST
     headers:
       Content-Type: application/json
@@ -48,7 +48,7 @@ rest:
         unique_id: maui_luxor_themes
         value_template: "{{ value_json.Status if value_json is defined else 'error' }}"
         json_attributes: ["ThemeList"]
-  - resource: "http://192.168.1.161/ColorListGet.json"
+  - resource: "http://192.168.1.202/ColorListGet.json"
     method: POST
     headers:
       Content-Type: application/json
@@ -63,7 +63,7 @@ rest:
 
 rest_command:
   luxor_group:
-    url: "http://192.168.1.161/IlluminateGroup.json"
+    url: "http://192.168.1.202/IlluminateGroup.json"
     method: post
     content_type: "application/json"
     payload: '{"GroupNumber": {{ group | int }}, "Intensity": {{ intensity | int }}}'
@@ -71,13 +71,13 @@ rest_command:
   # Change a group's saved colour (slot number from sensor.luxor_colors).
   # Name must be sent too or the controller blanks it.
   luxor_group_color:
-    url: "http://192.168.1.161/GroupListEdit.json"
+    url: "http://192.168.1.202/GroupListEdit.json"
     method: post
     content_type: "application/json"
     payload: '{"Name": "{{ name }}", "GroupNumber": {{ group | int }}, "Color": {{ color | int }}}'
     timeout: 10
   luxor_theme:
-    url: "http://192.168.1.161/IlluminateTheme.json"
+    url: "http://192.168.1.202/IlluminateTheme.json"
     method: post
     content_type: "application/json"
     payload: '{"ThemeIndex": {{ theme | int }}, "OnOff": {{ onoff | int }}}'
