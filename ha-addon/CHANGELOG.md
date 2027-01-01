@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.201
+- Rooms → Outside: added Maui island (its lights).
+
 ## 1.0.200
 - Lights → Scenes: the scene you picked last (within 12 hours) is highlighted with a "✓ Last picked" tag.
 

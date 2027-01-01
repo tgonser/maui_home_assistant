@@ -36,6 +36,7 @@ export const ROOMS: RoomDef[] = [
   { id: "ext_lanai", name: "Great Room lanai", area: "Outside", lights: ["ext_lanai"], media: "media_player.great_room_lanai", guest: true },
   { id: "ext_bbq", name: "BBQ", area: "Outside", lights: ["ext_bbq"], media: "media_player.bbq_lanai", guest: true },
   { id: "ext_master", name: "Master lanais", area: "Outside", lights: ["ext_master"], media: "media_player.master_lanai", guest: false },
+  { id: "ext_island", name: "Maui island", area: "Outside", lights: ["ext_island"], guest: true },
 ];
 
 export const GUEST_SUITE_IDS = ["beach", "boardroom", "molokini", "mauka"];
